@@ -1,0 +1,95 @@
+"""Second-stage service selection under fixed-duration, validated load."""
+
+import math
+import subprocess
+
+from .measure import medians_of
+from .service import measure_service
+
+
+def normalized(row, duration):
+    for key in ("seconds", "cpu_seconds", "tree_pss_kib", "observed_seconds"):
+        value = row[key]
+        if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+            raise ValueError("Sürekli yük ölçümü geçersiz")
+    if (
+        type(row["ok"]) is not int
+        or row["ok"] < 1
+        or type(row["errors"]) is not int
+        or row["errors"]
+    ):
+        raise ValueError("Sürekli yükte doğrulanmış başarılı istekler gerekli")
+    if not duration <= row["seconds"] <= duration * 1.1:
+        raise ValueError("İstemci süresi istenen yük süresiyle uyuşmuyor")
+    if not 0 <= row["observed_seconds"] - row["seconds"] <= max(0.25, duration * 0.1):
+        raise ValueError("İstemci süre bildirimi dış ölçümle uyuşmuyor")
+    return dict(
+        seconds=row["seconds"] / row["ok"],
+        cpu_seconds=row["cpu_seconds"] / row["ok"],
+        tree_pss_kib=row["tree_pss_kib"],
+    )
+
+
+def evaluate(candidate, samples, runs, duration):
+    from .optimize import joint_choice
+
+    if candidate == "release" or not samples or type(duration) is not int or duration < 1:
+        raise ValueError("Sürekli yük aday bilgisi eksik")
+    scaled = []
+    for case in samples:
+        if set(case) != {"release", candidate} or any(len(rows) != runs for rows in case.values()):
+            raise ValueError("Sürekli yük tekrar sayısı tutarsız")
+        scaled.append(
+            {name: [normalized(r, duration) for r in rows] for name, rows in case.items()}
+        )
+    medians = [medians_of(case) for case in scaled]
+    winner, evidence = joint_choice(scaled, medians, "tree_pss_kib")
+    return dict(
+        candidate=candidate,
+        duration=duration,
+        samples=samples,
+        medians=medians,
+        comparison=evidence,
+        recommended=winner,
+    )
+
+
+def confirm(a, work, candidate, cases):
+    samples = []
+    for i, args in enumerate(cases):
+        case = {"release": [], candidate: []}
+        samples.append(case)
+        for turn in range(a.runs):
+            order = list(case)
+            if (i + turn) % 2:
+                order.reverse()
+            for name in order:
+                try:
+                    row = measure_service(
+                        a,
+                        [work / ("run-" + name)],
+                        [*args, "-duration", f"{a.sustain_seconds}s"],
+                        timed=True,
+                    )
+                    normalized(row, a.sustain_seconds)
+                except (ValueError, OSError, subprocess.SubprocessError) as error:
+                    return dict(
+                        candidate=candidate, failed=name, reason=str(error), recommended="release"
+                    )
+                case[name].append(row)
+    return evaluate(candidate, samples, a.runs, a.sustain_seconds)
+
+
+def validate(result, candidate, runs):
+    if result["candidate"] != candidate or candidate == "release":
+        raise ValueError("Sürekli yük adayı ilk seçimle uyuşmuyor")
+    if "failed" in result:
+        if (
+            result["failed"] not in ("release", candidate)
+            or not result["reason"]
+            or result["recommended"] != "release"
+        ):
+            raise ValueError("Sürekli yük hata kaydı geçersiz")
+    elif evaluate(candidate, result["samples"], runs, result["duration"]) != result:
+        raise ValueError("Sürekli yük kararı ölçümlerle uyuşmuyor")
+    return result["recommended"]

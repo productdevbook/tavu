@@ -1,0 +1,28 @@
+# Tavu 2 geliştirme günlüğü
+
+## 2.0.0-dev.1 · Sürekli yükte seçim doğrulaması
+
+Önceki API deneyinde sabit sayıda istekte daha az bellek kullanan bir aday sürekli yükte daha fazla bellek kullandı. Yeni ikinci aşama, yalnızca ilk seçimi geçen adayı özgün komutla tekrar karşılaştırır.
+
+```bash
+out=$(mktemp -d)
+TAVU=./tavu TAVU_SUSTAIN_SECONDS=10 scripts/tune_api.sh "$out"
+```
+
+Kendi sunucunuzda `optimize --probe` komutuna `--sustain-seconds 10` ekleyin. İsteğe bağlı `--sustain-cases` dosyası her yük için bir argüman dizisi içerir. Örneğin `[["-route","batch"]]`. Dosya yoksa argümansız tek yük kullanılır. Tavu bu argümanların sonuna `-duration 10s` ekler. Sabit iş miktarıyla yapılan ilk ölçümün çıktı doğrulaması aynen sürer. Zamanlı modda istemci her yanıtı doğrulamalı, yalnızca `{"ok":1234,"errors":0,"seconds":10.002}` biçiminde tek JSON yazmalı ve hata akışını boş bırakmalıdır.
+
+- Her girdi için özgün komut ve aday, sıraları dönüşümlü olarak `--runs` defa çalışır. İstek başına süre ve tepe PSS medyanı en az %3 düşmelidir. İstek başına sunucu CPU maliyeti artmamalıdır. Eşleşen turların en az üçte ikisinde süre ve PSS birlikte düşmelidir.
+- Sunucunun CPU süresi ve tepe PSS ölçümü açılışı da kapsar. İstemcinin süre bildirimi dışarıdan gözlenen süreyle denetlenir. İstemcinin kendi yanıt doğrulamasını doğru uyguladığı varsayılır.
+- İstemci hata bildirirse, ölçüm tutarsızsa veya eşikler geçilemezse özgün komut korunur. İkinci aşamada diğer adaylar denenmez. Denetim istenmezse ilk aşamanın kararı geçerlidir.
+- `report.json` içindeki `sustained` alanı ayrı ölçümleri kaydeder. `verify` kararı tekrar hesaplar. HTML raporu sabit iş miktarıyla sabit süreli deneyi ayrı gösterir.
+
+## Dayanıklılık deneyi
+
+`scripts/soak_api.py` girdi dizininde `load` istemcisini, `products.cjs`, `server.cjs` ve Tavu tarafından üretilen `optimized.cjs` dosyalarını bekler. `--until` Unix zamanı cinsinden bitiş sınırıdır. 30, 90 ve 180 saniyelik yüklerde dokuz komutu sırayla dener, her koşuyu `trials.jsonl` dosyasına kaydeder. Isınma süresi 2 saniyedir. Sunucu CPU zamanı ısınmadan sonra başlar. PSS yaklaşık 250 ms aralıkla örneklenir, eğri için her 20 örnekten biri kaydedilir. Bu verileri farklı CPU sınırlarıyla alınmış [Namespace sonuçlarıyla](api-namespace.md) doğrudan karşılaştırmayın.
+
+## Açık çalışmalar
+
+1. Dayanıklılık kayıtlarından süre ve komut bazında karşılaştırma üret, eksik blokları ve bozuk kayıtları belirt.
+2. Yeni adayların gerçekçi API yüklerinde etkisini ölç. Eşdeğerlik testlerine hata yanıtları ve sınır girdileri ekle.
+3. Sürekli yükte başarısız adayın ardından diğer uygun adayların sınırlı sayıda denenmesini ve çevrimdışı doğrulamasını geliştir.
+4. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları raporla. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.

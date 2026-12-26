@@ -220,6 +220,29 @@ def native_profile(info):
     return text + table(["Hedef işlev", "Giriş sayısı"], rows)
 
 
+def sustained_section(result, runs):
+    candidate = result["candidate"]
+    text = f"<h3>Sürekli yük kontrolü · {name(candidate)}</h3>"
+    if "failed" in result:
+        return text + f'<p class="neg">{name(result["failed"])} · {escape(result["reason"])}</p>'
+    text += f"<p>Koşu başına {int(result['duration'])} saniye. Süre ve CPU maliyeti başarılı istek başına hesaplandı. PSS sunucu ağacının tepe değeridir.</p>"
+    for index, case in enumerate(result["medians"]):
+        rows = []
+        for key in ("release", candidate):
+            row = case[key]
+            rows.append(
+                [
+                    name(key),
+                    number(1 / row["seconds"]),
+                    number(row["cpu_seconds"] * 1e6),
+                    number(row["tree_pss_kib"] / 1024),
+                ]
+            )
+        text += table([f"Girdi {index + 1}", "İstek/sn", "CPU (µs/istek)", "PSS (MiB)"], rows)
+        text += decision(dict(result, runs=runs), index, "tree_pss_kib")
+    return text
+
+
 def show_performance(report):
     selected = report.get("recommended", report.get("winner"))
     cases = report["medians"]
@@ -253,6 +276,9 @@ def show_performance(report):
     warning = report.get("analysis", {}).get("warning")
     if warning:
         text += f'<p class="neg">{escape(warning)}</p>'
+    if "sustained" in report:
+        text += sustained_section(report["sustained"], report["runs"])
+        text += "<h3>İlk seçim · sabit iş miktarı</h3>"
     if "tabs" in report:
         text += (
             f"<p>{escape(report.get('version', 'Chromium'))} · {int(report['tabs'])} sekme, {int(report['sites'])} yerel site. "

@@ -8,11 +8,16 @@ for route in products batch; do
   if [[ $route == batch ]]; then script=server count=400; fi
   printf '[["-route","%s","-n","%s"]]\n' "$route" "$count" > "$out/cases.json"
   printf '[["-route","%s","-n","37","-offset","3"]]\n' "$route" > "$out/check.json"
+  extra=()
+  if [[ -n ${TAVU_SUSTAIN_SECONDS:-} ]]; then
+    printf '[["-route","%s"]]\n' "$route" > "$out/$route-timed.json"
+    extra=(--sustain-seconds "$TAVU_SUSTAIN_SECONDS" --sustain-cases "$out/$route-timed.json")
+  fi
   for runtime in node bun; do
     target="$out/$route-$runtime"
     "${TAVU:-dist/tavu-linux}" optimize --no-bolt --runs 5 --warmup-ms 200 --tree-ms 20 \
       --probe "$out/load" --cases "$out/cases.json" --verify-cases "$out/check.json" \
-      -o "$target" -- "$runtime" "example/$script.cjs"
+      "${extra[@]}" -o "$target" -- "$runtime" "example/$script.cjs"
     "${TAVU:-dist/tavu-linux}" verify "$target"
   done
 done

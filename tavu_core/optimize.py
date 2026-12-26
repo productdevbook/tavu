@@ -26,6 +26,7 @@ from .report import write_report
 from .search import load_cases
 from .service import measure_service
 from .source import JS_RUNTIMES, script_offset, source_copy
+from .sustain import confirm
 from .verify import seal, verify_bundle
 
 ERRORS = (OSError, ValueError, subprocess.SubprocessError, SyntaxError)
@@ -387,6 +388,15 @@ def command(a):
             a.tree_ms = 25
     if a.tree_ms is not None and a.tree_ms < 1:
         raise ValueError("Örnekleme aralığı en az 1 ms olmalı")
+    if a.sustain_cases and not a.sustain_seconds:
+        raise ValueError("--sustain-cases için --sustain-seconds gerekli")
+    if a.sustain_seconds is not None and (
+        not a.probe or a.sustain_seconds < 1 or a.sustain_seconds + a.warmup_ms / 1000 >= a.timeout
+    ):
+        raise ValueError("Sürekli yük için --probe ve zaman aşımından kısa pozitif süre gerekli")
+    sustained = (
+        load_cases(argparse.Namespace(cases=a.sustain_cases, arg=[])) if a.sustain_cases else [[]]
+    )
     kind = runtime(program)
     if a.output_file is not None:
         if (
@@ -442,6 +452,12 @@ def command(a):
         if any(ref[0] == EMPTY and (len(ref) == 2 or ref[2] == EMPTY) for ref in refs):
             analysis["warning"] = "Çıktı boş. İşlevsel eşdeğerlik doğrulanamadı."
             winner = "release"
+        sustained_result = None
+        if a.sustain_seconds and winner != "release":
+            sustained_result = confirm(a, work, winner, sustained)
+            winner = sustained_result["recommended"]
+            if winner == "release":
+                analysis["warning"] = "Sürekli yük doğrulaması geçilmedi. Özgün komut korundu."
         selected = next(v for v in variants if v.name == winner)
         report = dict(
             runtime=kind,
@@ -465,6 +481,8 @@ def command(a):
                 extra_cases=len(extra), stdout_sha256=[ref[0] for ref in refs[len(cases) :]]
             ),
         )
+        if sustained_result:
+            report["sustained"] = sustained_result
         if a.output_file:
             report["workload"] = "file"
             report["file_sha256"] = [r[2] for r in refs[: len(cases)]]
@@ -525,6 +543,12 @@ def add_optimize(commands):
     p.add_argument("--tree-ms", type=int)
     p.add_argument("--stdin", type=Path)
     p.add_argument("--output-file", help="Geçici çıktı dosya adı. Komuttaki {output} yerine geçer")
+    p.add_argument(
+        "--sustain-seconds", type=int, help="İlk seçimi sabit süreli istemci yüküyle doğrula"
+    )
+    p.add_argument(
+        "--sustain-cases", type=Path, help="Sabit süreli istemci için JSON argüman dizileri"
+    )
     p.add_argument("--probe", type=Path, help="Sunucu çalışırken koşacak test istemcisi")
     p.add_argument("--warmup-ms", type=int, default=500, help="Test istemcisi öncesi bekleme")
     p.add_argument("--tabs", type=int, default=18, help="Chromium için yerel sekme sayısı")

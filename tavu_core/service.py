@@ -1,6 +1,7 @@
 """Measure a foreground service using a separate user-supplied, finite client."""
 
 import hashlib
+import json
 import os
 import signal
 import subprocess
@@ -42,7 +43,7 @@ def tail(stream):
     return stream.read().decode("utf-8", errors="replace").strip()
 
 
-def measure_service(a, command, case):
+def measure_service(a, command, case, *, timed=False):
     with (
         tempfile.TemporaryDirectory() as state,
         tempfile.TemporaryFile() as logs,
@@ -101,6 +102,19 @@ def measure_service(a, command, case):
             raise ValueError("Sunucu ölçümü eksik")
         out.seek(0)
         err.seek(0)
+        if timed:
+            raw = out.read(4097)
+            if len(raw) > 4096 or err.read(1):
+                raise ValueError("Sürekli yük istemcisi yalnızca kısa bir JSON sonucu yazmalı")
+            result = json.loads(raw)
+            if not isinstance(result, dict) or set(result) != {"ok", "errors", "seconds"}:
+                raise ValueError("İstemci JSON alanları ok, errors ve seconds olmalı")
+            return dict(
+                **result,
+                observed_seconds=elapsed,
+                cpu_seconds=usage.ru_utime + usage.ru_stime,
+                tree_pss_kib=peak,
+            )
         return dict(
             seconds=elapsed,
             cpu_seconds=usage.ru_utime + usage.ru_stime,
