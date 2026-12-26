@@ -1,0 +1,366 @@
+"""Offline Turkish HTML reports. No remote content or client-side scripts."""
+
+import json
+import math
+from html import escape
+from pathlib import Path
+
+CSS = """
+:root{color-scheme:light;--text:#132d32;--muted:#476165;--line:#cbdcdb;--green:#00694e}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f8f7;color:var(--text);font:15px/1.53 system-ui,sans-serif}
+main{width:min(1040px,94%);margin:38px auto 68px}
+header{margin-bottom:28px}
+.brand{font-weight:760;letter-spacing:-.05em;font-size:26px;color:var(--green)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.13;letter-spacing:-.035em;margin:28px 0 12px}
+h2{font-size:21px;letter-spacing:-.02em;overflow-wrap:anywhere;margin:0}
+h3{font-size:15px;margin:20px 0 8px}
+p{margin:8px 0;max-width:80ch;color:var(--muted)}
+section{padding:24px;margin-top:18px;border:1px solid var(--line);border-radius:14px;background:white}
+.table{overflow-x:auto;margin:14px 0 6px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+th,td{text-align:right;padding:10px 12px;border-bottom:1px solid #e4edec}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;font-weight:600;color:var(--muted)}
+.pick{background:#e2f5ee;font-weight:630}
+small{display:block;color:var(--muted);font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin:18px 0}
+.tile{border-left:3px solid #5b998b;padding:4px 12px}
+.tile b{display:block;font-size:23px;font-variant-numeric:tabular-nums}
+.pos{color:var(--green)} .neg{color:#934318}
+summary{cursor:pointer;color:var(--green);font-weight:600;padding:10px 0}
+li{margin:6px 0;overflow-wrap:anywhere}
+details{margin-top:16px}nav{display:flex;flex-wrap:wrap;gap:6px 16px}
+a{color:var(--green);text-underline-offset:3px;overflow-wrap:anywhere}
+section{scroll-margin:20px}.back{display:inline-block;margin-top:18px;font-size:13px}
+nav{padding:10px 0}.overview{background:#e8f4f0;border-radius:12px;padding:4px 16px}
+.overview .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+@media(max-width:500px){.overview .tile{font-size:13px;padding:0 6px}.overview{padding:1px 6px}}
+code{font-size:.92em;overflow-wrap:anywhere}
+@media(max-width:600px){main{margin-top:16px}section{padding:14px}td,th{padding:8px}}
+@media print{body{background:white}main{width:100%;margin:0}section{break-inside:avoid}
+nav{display:none}table{font-size:11px}th,td{padding:5px}}
+"""
+
+NAMES = {
+    "release": "Özgün",
+    "source": "Kaynak kopyası",
+    "arenas": "Bellek havuzları",
+    "trim": "Belleği iade et",
+    "combined": "Birleşik ayarlar",
+    "mmap": "Bellek eşleme",
+    "workers6": "Süreç hedefi 6",
+    "workers10": "Süreç hedefi 10",
+    "client": "Kısa JVM işi",
+    "serial-gc": "Seri çöp toplama",
+    "candidate": "Aday",
+    "bolt": "BOLT",
+    "inline": "Küçük işlevler",
+    "inline32": "BOLT · 32 bayt eşiği",
+    "profile": "Profil",
+}
+MEMORY = {"tree_pss_kib": "Tepe PSS", "peak_kib": "Tepe RSS", "anon_rss_kib": "Anonim RSS toplamı"}
+
+
+def name(key):
+    if "+" in key:
+        return " + ".join(name(part) for part in key.split("+"))
+    if key.startswith("omp-") and key[4:].isdigit():
+        return f"OpenMP · {int(key[4:])} iş parçacığı"
+    return escape(NAMES.get(key, key))
+
+
+def number(value):
+    return f"{value:,.1f}".replace(",", " ").replace(".", ",")
+
+
+def tile(label, value, note=""):
+    return f'<div class="tile">{escape(label)}<b>{value}</b><small>{note}</small></div>'
+
+
+def comparison(value, base):
+    if not base:
+        return "—"
+    change = (value / base - 1) * 100
+    if abs(change) < 0.05:
+        return "Aynı"
+    return (
+        f'<span class="{"pos" if change < 0 else "neg"}">'
+        f"{'−' if change < 0 else '+'}%{number(abs(change))}</span>"
+    )
+
+
+def table(headers, rows, highlight=None):
+    text = '<div class="table"><table><thead><tr>'
+    text += "".join(f"<th>{escape(title)}</th>" for title in headers)
+    text += "</tr></thead><tbody>"
+    for i, row in enumerate(rows):
+        text += '<tr class="pick">' if i == highlight else "<tr>"
+        text += "".join(f"<td>{value}</td>" for value in row) + "</tr>"
+    return text + "</tbody></table></div>"
+
+
+def show_analysis(report):
+    files = [entry for entry in report["files"] if entry["format"] == "ELF"]
+    counts = report["files_with_possible_loop_calls"]
+    total = sum(entry["static_counts"]["instructions"] for entry in files)
+    text = '<div class="tiles">'
+    text += tile("Derlenmiş dosya", str(len(files)))
+    text += tile("Makine komutu", f"{total:,}".replace(",", " "))
+    text += tile("Kopyalama", str(int(counts.get("copy", 0))), "Dosya sayısı")
+    text += tile("Bellek ayırma", str(int(counts.get("allocate", 0))), "Dosya sayısı")
+    text += "</div><p>Son iki sütun, 512 bayta kadar geriye atlayan dallarda adı çözülebilen çağrıların görüldüğü bölgeleri sayar. Sayılar çalışma sıklığını veya bir hatayı kanıtlamaz.</p>"
+    rows = []
+    for entry in files:
+        count = entry["static_counts"]
+        sites = entry["short_backward_edges_with_calls"]
+        rows.append(
+            [
+                escape(entry["name"]),
+                escape(entry["arch"]),
+                f"{count['instructions']:,}".replace(",", " "),
+                str(int(sites.get("copy", 0))),
+                str(int(sites.get("allocate", 0))),
+            ]
+        )
+    if files:
+        text += table(["Program", "Mimari", "Komut", "Kopyalama", "Ayırma"], rows)
+    else:
+        text = ""
+    scripts = []
+    for entry in report["files"]:
+        if "source" not in entry:
+            continue
+        detail = entry["source"]
+        lines = ", ".join(str(int(n)) for n in detail.get("lines", []))
+        rules = detail.get("rules", [detail.get("rule", "")])
+        labels = {
+            "array-spread-to-push": "Dizinin tümünü kopyalama",
+            "array-concat-to-push": "Her adımda dizi birleştirme",
+            "list-copy-to-append": "Listenin tümünü kopyalama",
+            "stream-sum": "Ara liste üzerinden toplama",
+        }
+        note = ", ".join(escape(labels.get(key, key)) for key in rules)
+        scripts.append(
+            [
+                escape(entry["name"]),
+                lines or "—",
+                note or ("Atlandı" if detail.get("skip") else "Eşleşme yok"),
+            ]
+        )
+    if scripts:
+        text += "<h3>Kaynak kodda adaylar</h3>" + table(["Betik", "Satır", "İşlem"], scripts)
+    if report.get("errors"):
+        text += f'<p class="neg">{len(report["errors"])} dosya analiz edilemedi.</p>'
+    return text
+
+
+def decision(report, index, memory):
+    evidence = report.get("comparison")
+    if not evidence or not report.get("runs"):
+        return ""
+    runs = int(report["runs"])
+    required = math.ceil(runs * 2 / 3)
+    items = []
+    for key, results in evidence.items():
+        check = results[index]
+        reasons = []
+        ratios = check.get("ratios", {})
+        if not ratios:
+            reasons.append("Özgün ölçüm sıfır, oran hesaplanamadı")
+        else:
+            if ratios["seconds"] > 0.97:
+                reasons.append("süre kazancı %3 altında")
+            if ratios[memory] > 0.97:
+                reasons.append("bellek kazancı %3 altında")
+            if ratios["cpu_seconds"] > 1:
+                reasons.append("CPU süresi arttı")
+            wins = int(check["paired_wins"])
+            if wins < required:
+                reasons.append(f"birlikte kazanç {wins}/{runs}, gereken en az {required}")
+        result = ", ".join(reasons) or f"ölçütler sağlandı ({wins}/{runs})"
+        items.append(f"<li><strong>{name(key)}</strong> · {result}</li>")
+    return "<details><summary>Seçim gerekçesi</summary><ul>" + "".join(items) + "</ul></details>"
+
+
+def show_performance(report):
+    selected = report.get("recommended", report.get("winner"))
+    cases = report["medians"]
+    if isinstance(cases, dict):
+        cases = [cases]
+    memory = report.get("memory", "peak_kib")
+    unit = MEMORY[memory]
+    if not selected or not cases:
+        raise ValueError("Karşılaştırma sonucu eksik")
+    label = (
+        "Özgün sürüm korundu."
+        if selected == "release"
+        else f"Seçilen sürüm <strong>{name(selected)}</strong>."
+    )
+    text = f"<p>{label} {len(cases)} girdi grubu."
+    if report.get("runs"):
+        text += f" Her sürüm için {int(report['runs'])} tekrar."
+    text += "</p>"
+    extra = (
+        report.get("verification", {}).get("extra_cases")
+        if isinstance(report.get("verification"), dict)
+        else 0
+    )
+    if extra:
+        text += f"<p>Seçilen sürüm ayrıca {int(extra)} girdide çıktı kontrolünden geçti. Bu girdiler süre hesabına katılmadı.</p>"
+    if report.get("analysis", {}).get("combinations"):
+        text += "<p>Birleşik adaylar bir kod değişikliğini ve bir çalışma ayarını birlikte uygular. Seçim için ön denemeden ayrı ölçümler kullanıldı.</p>"
+    warning = report.get("analysis", {}).get("warning")
+    if warning:
+        text += f'<p class="neg">{escape(warning)}</p>'
+    if "tabs" in report:
+        text += (
+            f"<p>{escape(report.get('version', 'Chromium'))} · {int(report['tabs'])} sekme, {int(report['sites'])} yerel site. "
+            f"Yükleme sonrası bekleme {int(report.get('settle_seconds', 0))} saniye. "
+            "Süre tarayıcının başlamasını ve sayfaların yüklenmesini kapsar. "
+            "RssAnon toplamı bazı paylaşılan sayfaları birden fazla kez sayabilir.</p>"
+        )
+    if report.get("workload") == "service":
+        text += "<p>Süre istemci iş yüküne, CPU ve örneklenen PSS sunucuya aittir.</p>"
+    for i, stats in enumerate(cases, 1):
+        base, pick = stats["release"], stats[selected]
+        if len(cases) > 1:
+            text += f"<h3>Girdi {i}</h3>"
+        if selected != "release":
+            text += '<div class="tiles">'
+            for key, title, scale, suffix in (
+                ("seconds", "Süre", 1000, "ms"),
+                ("cpu_seconds", "CPU süresi", 1000, "ms"),
+                (memory, unit, 1 / 1024, "MiB"),
+            ):
+                text += tile(
+                    title,
+                    comparison(pick[key], base[key]),
+                    f"{number(base[key] * scale)} → {number(pick[key] * scale)} {suffix}",
+                )
+            text += "</div>"
+        rows = []
+        for key, values in stats.items():
+            rows.append(
+                [
+                    name(key),
+                    number(values["seconds"] * 1000),
+                    comparison(values["seconds"], base["seconds"]),
+                    number(values["cpu_seconds"] * 1000),
+                    number(values[memory] / 1024),
+                    comparison(values[memory], base[memory]),
+                ]
+            )
+        text += table(
+            ["Sürüm", "Süre (ms)", "Fark", "CPU (ms)", unit + " (MiB)", "Fark"],
+            rows,
+            list(stats).index(selected),
+        )
+        text += decision(report, i - 1, memory)
+    if report.get("rejected"):
+        text += (
+            "<p>Testi tamamlayamayanlar " + ", ".join(name(k) for k in report["rejected"]) + ".</p>"
+        )
+    return text
+
+
+def show_profile(report):
+    measured = report["measured"]
+    text = "<p>Tek koşu. İşlev dağılımı ayrı bir profil koşusundan gelir.</p>"
+    text += '<div class="tiles">'
+    for key, title, scale, unit in (
+        ("seconds", "Süre", 1000, "ms"),
+        ("cpu_seconds", "CPU süresi", 1000, "ms"),
+        ("peak_kib", "Tepe RSS", 1 / 1024, "MiB"),
+    ):
+        text += tile(title, number(measured[key] * scale) + " " + unit)
+    text += "</div>"
+    if report.get("hotspots"):
+        node = report.get("runtime") == "node"
+        labels = ["Örnek", "Örnek payı (%)"] if node else ["Çağrı", "Kendi süresi (ms)"]
+        rows = []
+        for fn in report["hotspots"]:
+            where = escape(fn["file"]) + " · " + str(int(fn["line"])) if fn["line"] else "—"
+            count = fn["samples" if node else "calls"]
+            cost = fn["sample_percent" if node else "self_ms"]
+            rows.append([escape(fn["function"]), where, str(int(count)), number(cost)])
+        text += table(["İşlev", "Dosya ve satır", *labels], rows)
+    return text
+
+
+def show_tabs(report):
+    text = "<p>Her aşamanın son 120 saniyesindeki anonim RSS toplamının medyanı. Aynı sayfaları gösteren iki ayrı tarayıcı karşılaştırıldı. Bellek sayfaları birden fazla sayılabilir.</p>"
+    rows = []
+    for sample in report["tab_stages"]:
+        base = sample["baseline_kib"]
+        test = sample["extension_kib"]
+        rows.append(
+            [str(int(sample[key])) for key in ("trial", "tabs", "discarded")]
+            + [number(base / 1024), number(test / 1024), comparison(test, base)]
+        )
+    text += table(["Deney", "Sekme", "Boşaltılan", "Özgün (MiB)", "Uzantı (MiB)", "Fark"], rows)
+    if report["checks_passed"]:
+        text += "<p>Deneylerin sonunda form verisi korundu ve seçilen boşaltılmış sekme yeniden yüklendi.</p>"
+    return text
+
+
+def section_body(report):
+    if "files" in report:
+        return show_analysis(report)
+    if "measured" in report:
+        return show_profile(report)
+    if "tab_stages" in report:
+        return show_tabs(report)
+    return show_performance(report)
+
+
+def page(reports):
+    sections = []
+    links = []
+    back = '<a class="back" href="#top">↑ Başa dön</a>' if len(reports) > 3 else ""
+    for i, (title, report) in enumerate(reports):
+        section = section_body(report)
+        sections.append(f'<section id="r{i}"><h2>{escape(title)}</h2>{section}{back}</section>')
+        links.append(f'<a href="#r{i}">{escape(title)}</a>')
+    menu = "<nav>" + "".join(links) + "</nav>" if len(links) > 1 else ""
+    if len(links) > 5:
+        decisions = [r["recommended"] for _, r in reports if "recommended" in r]
+        menu = f"<details><summary>Tüm bölümler ({len(links)})</summary>{menu}</details>"
+        if decisions:
+            original = decisions.count("release")
+            totals = tile("Karşılaştırma", str(len(decisions)))
+            totals += tile("Aday seçildi", str(len(decisions) - original))
+            totals += tile("Özgün kaldı", str(original))
+            menu = '<div class="overview"><div class="tiles">' + totals + "</div></div>" + menu
+    return f"""<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Tavu · Ölçümler</title><style>{CSS}</style></head>
+<body><main id="top"><header><div class="brand">Tavu</div><h1>Performans ölçümleri</h1>
+<p>Sürüm karşılaştırmaları medyan değerleri gösterir. Eksi değerler özgün sürüme göre azalmayı belirtir.
+Sonuçlar kullanılan makineye ve test girdilerine bağlıdır.</p></header>
+{menu}{"".join(sections)}</main></body></html>"""
+
+
+def write_report(destination, reports):
+    try:
+        text = page(reports)
+    except (AttributeError, IndexError, KeyError, TypeError, ArithmeticError) as error:
+        raise ValueError("Karşılaştırma, profil veya analiz raporu bekleniyor") from error
+    with destination.open("x", encoding="utf-8") as file:
+        file.write(text)
+
+
+def report_command(a):
+    rows = [(path.stem, json.loads(path.read_text(encoding="utf-8"))) for path in a.inputs]
+    write_report(a.output, rows)
+    print(a.output.absolute())
+
+
+def add_report(commands):
+    p = commands.add_parser(
+        "report", help="Analiz ve karşılaştırma sonuçlarından çevrimdışı HTML oluştur"
+    )
+    p.add_argument("inputs", nargs="+", type=Path)
+    p.add_argument("-o", "--output", required=True, type=Path)
+    p.set_defaults(handler=report_command)

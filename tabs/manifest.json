@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Tavu Sekmeler",
+  "description": "Seçtiğiniz okuma sitelerinde kullanılmayan sekmeleri bellekten çıkarır.",
+  "version": "0.1.0",
+  "minimum_chrome_version": "120",
+  "permissions": ["activeTab", "scripting", "storage", "alarms"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "action": { "default_title": "Tavu Sekmeler", "default_popup": "popup.html" }
+}

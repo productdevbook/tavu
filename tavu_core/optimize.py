@@ -1,0 +1,441 @@
+"""One command for repeatable foreground jobs in different runtimes."""
+
+import argparse
+import difflib
+import hashlib
+import json
+import math
+import mmap
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+from .bolt import bolt_path, make_candidate
+from .elf import prepare_input, safe_mode
+from .measure import medians_of, run_sample
+from .memory import PROFILES
+from .report import write_report
+from .search import load_cases
+from .service import measure_service
+from .source import source_copy
+
+ERRORS = (OSError, ValueError, subprocess.SubprocessError, SyntaxError)
+EMPTY = hashlib.sha256(b"").hexdigest()
+
+
+@dataclass
+class Variant:
+    name: str
+    argv: list
+    env: dict | None = None
+    artifact: Path | None = None
+
+
+def runtime(program):
+    name = program.name.lower()
+    if name in ("node", "nodejs"):
+        return "node"
+    if re.fullmatch(r"python(?:3(?:\.\d+)?)?", name):
+        return "python"
+    if name in ("java", "ruby"):
+        return name
+    if name in ("chrome", "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
+        return "chromium"
+    with program.open("rb") as stream:
+        return "elf" if stream.read(4) == b"\x7fELF" else "command"
+
+
+def openmp_limits(program):
+    """Detect linked runtimes and tools that read the OpenMP limit directly."""
+    if {"OMP_NUM_THREADS", "OMP_THREAD_LIMIT"} & os.environ.keys():
+        return []
+    cpus = len(os.sched_getaffinity(0))
+    if cpus < 2:
+        return []
+    try:
+        table = subprocess.check_output(
+            ["readelf", "-dW", program],
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+            env=dict(os.environ, LC_ALL="C"),
+        )
+    except ERRORS:
+        table = b""
+    limits = {1, 2, cpus // 2}
+    if not re.search(rb"\(NEEDED\).*\[lib(?:gomp|omp|iomp5)\.so(?:\.[0-9]+)*\]", table):
+        # Also recognize tools that query available workers without linking libgomp.
+        try:
+            with (
+                Path(program).open("rb") as stream,
+                mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data,
+            ):
+                if data.find(b"OMP_NUM_THREADS\0") < 0:
+                    return []
+        except ERRORS:
+            return []
+        limits.add(4)
+    return sorted(n for n in limits if 0 < n < cpus)
+
+
+def runtime_variants(kind, argv):
+    yield Variant("release", argv)
+    program, *args = argv
+    if kind == "elf":
+        for n in openmp_limits(program):
+            yield Variant(f"omp-{n}", argv, {"OMP_NUM_THREADS": n})
+    flags = {
+        "node": {"v8-small": ["--optimize-for-size"], "v8-young": ["--max-semi-space-size=4"]},
+        "java": {
+            "serial-gc": ["-XX:+UseSerialGC"],
+            "client": ["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"],
+        },
+    }
+    for name, options in flags.get(kind, {}).items():
+        if not any(flag.split("=")[0] == arg.split("=")[0] for flag in options for arg in args):
+            yield Variant(name, [program, *options, *args])
+    if kind == "python" and "PYTHONMALLOC" not in os.environ:
+        yield Variant("python-malloc", argv, {"PYTHONMALLOC": "malloc"})
+    for name in ("arenas", "trim", "combined"):
+        if not PROFILES[name].keys() & os.environ.keys():
+            yield Variant(name, argv, PROFILES[name])
+
+
+def build_variants(a, argv, kind, work, rejected, analysis):
+    variants = list(runtime_variants(kind, argv))
+    program, *args = argv
+    if not a.no_source and kind in ("python", "node"):
+        try:
+            path, info = source_copy(kind, program, args, work)
+            analysis["source"] = info
+            if path:
+                variants.append(Variant("source", [program, path, *args[1:]], artifact=path))
+        except ERRORS as error:
+            rejected["source"] = str(error)
+    if kind == "elf" and not a.no_bolt:
+        try:
+            bolt = bolt_path()
+            source, sections, extra = prepare_input(program, None, work)
+            inlining = ["--inline-small-functions", "--simplify-rodata-loads", "--frame-opt=all"]
+            passes = [("bolt", []), ("inline", inlining)]
+            if ".rela.text" in sections and not extra:
+                passes.append(("inline32", [*inlining, "--inline-small-functions-bytes=32"]))
+            for name, flags in passes:
+                artifact = work / (name + ".bin")
+                try:
+                    make_candidate(
+                        bolt, source, extra, ["--peepholes=all", *flags], artifact, program
+                    )
+                    variants.append(Variant(name, [artifact, *args], artifact=artifact))
+                except ERRORS as error:
+                    rejected[name] = str(error)
+        except ERRORS as error:
+            rejected["bolt"] = str(error)
+    return variants
+
+
+def write_launcher(path, variant, cwd):
+    lines = ["#!/bin/sh", "set -eu"]
+    if variant.artifact:
+        lines.append('root=$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd)')
+    lines.append("cd " + shlex.quote(str(cwd)))
+    for key, value in (variant.env or {}).items():
+        lines.append("export " + key + "=" + shlex.quote(str(value)))
+    args = [
+        '"$root/' + arg.name + '"' if arg == variant.artifact else shlex.quote(str(arg))
+        for arg in variant.argv
+    ]
+    lines.append("exec " + " ".join(args) + ' "$@"')
+    with path.open("x", encoding="utf-8") as out:
+        out.write("\n".join(lines) + "\n")
+    path.chmod(0o700)
+
+
+def joint_choice(samples, medians, memory):
+    """Both goals must improve on every input, including a majority of paired runs."""
+    scores = {}
+    evidence = {}
+    for name in medians[0]:
+        if name == "release":
+            continue
+        evidence[name] = []
+        ratios = []
+        for runs, stats in zip(samples, medians):
+            base, row = stats["release"], stats[name]
+            metrics = ("seconds", memory, "cpu_seconds")
+            if any(base[k] <= 0 for k in metrics):
+                evidence[name].append({"passes": False, "reason": "zero-baseline"})
+                continue
+            ratio = {k: row[k] / base[k] for k in metrics}
+            wins = sum(
+                r["seconds"] < b["seconds"] and r[memory] < b[memory]
+                for b, r in zip(runs["release"], runs[name])
+            )
+            passed = (
+                ratio["seconds"] <= 0.97
+                and ratio[memory] <= 0.97
+                and ratio["cpu_seconds"] <= 1.0
+                and wins >= math.ceil(len(runs[name]) * 2 / 3)
+            )
+            evidence[name].append(dict(passes=passed, ratios=ratio, paired_wins=wins))
+            if passed:
+                ratios.append(ratio["seconds"] * ratio[memory])
+        if len(ratios) == len(samples):
+            scores[name] = math.prod(ratios) ** (1 / len(ratios))
+    return min(scores, key=scores.get, default="release"), evidence
+
+
+def verify_run(a, path, args, reference):
+    result = measure_service(a, [path], args) if a.probe else run_sample(a, path, args)
+    if (result.pop("stdout"), result.pop("stderr")) != reference:
+        raise ValueError("Standart çıktı veya hata akışı değişti")
+    return result
+
+
+def combinations(variants, pilot, memory):
+    """Nominate at most one complementary setting per rewritten program. Only fresh measurements can select it."""
+    base = pilot["release"]
+    metrics = ("seconds", memory)
+    if any(row[key] <= 0 for row in base for key in metrics):
+        return
+
+    def ratio(variant, key):
+        return max(
+            row[key] / original[key]
+            for row, original in zip(pilot[variant.name], base, strict=True)
+        )
+
+    settings = [v for v in variants if v.env and not v.artifact and v.name in pilot]
+    if not settings:
+        return
+    for code in variants:
+        if not code.artifact or code.env or code.name not in pilot:
+            continue
+        # A first run is noisy. Use it to prioritize settings, never to accept a winner.
+        target = "seconds" if ratio(code, memory) <= 0.97 else memory
+        setting = min(settings, key=lambda v: ratio(v, target))
+        if ratio(setting, target) <= 0.97:
+            yield Variant(code.name + "+" + setting.name, code.argv, setting.env, code.artifact)
+
+
+def search(a, variants, cases, refs, rejected, work, checks, analysis):
+    entries = {}
+    pilot = {}
+
+    def prepare(variant):
+        launcher = work / ("run-" + variant.name)
+        write_launcher(launcher, variant, Path.cwd())
+        try:
+            measurements = []
+            for i, (args, reference) in enumerate(checks):
+                sample = verify_run(a, launcher, args, reference)
+                if i < len(cases):
+                    measurements.append(sample)
+            pilot[variant.name] = measurements
+            entries[variant.name] = launcher
+        except ERRORS as error:
+            if variant.name == "release":
+                raise
+            rejected[variant.name] = str(error)
+
+    for variant in variants:
+        prepare(variant)
+    if not a.no_combine:
+        pairs = list(combinations(variants, pilot, "tree_pss_kib" if a.tree_ms else "peak_kib"))
+        if pairs:
+            analysis["combinations"] = {
+                "names": [pair.name for pair in pairs],
+                "pilot": pilot.copy(),
+            }
+        for pair in pairs:
+            variants.append(pair)
+            prepare(pair)
+    samples = [{key: [] for key in entries} for _ in cases]
+    for run in range(a.runs):
+        print(
+            f"Ölçüm {run + 1}/{a.runs} · {len(entries)} sürüm · {len(cases)} girdi",
+            file=sys.stderr,
+            flush=True,
+        )
+        for i, args in enumerate(cases):
+            names = list(entries)
+            start = (i + run) % len(names)
+            for name in names[start:] + names[:start]:
+                try:
+                    samples[i][name].append(verify_run(a, entries[name], args, refs[i]))
+                except ERRORS as error:
+                    if name == "release":
+                        raise
+                    rejected[name] = str(error)
+                    del entries[name]
+                    for case in samples:
+                        del case[name]
+    return samples
+
+
+def resolve_command(command):
+    argv = command[1:] if command[:1] == ["--"] else command
+    if not argv:
+        raise ValueError("Çalıştırma komutu gerekli. Örnek: tavu optimize -- node app.js")
+    script = Path(argv[0])
+    interpreters = {
+        ".js": ["node"],
+        ".mjs": ["node"],
+        ".cjs": ["node"],
+        ".py": ["python3"],
+        ".jar": ["java", "-jar"],
+    }
+    if script.suffix in interpreters and script.is_file():
+        argv = [*interpreters[script.suffix], str(script.absolute()), *argv[1:]]
+    path = shutil.which(argv[0])
+    if not path and Path(argv[0]).is_file() and os.access(argv[0], os.X_OK):
+        path = argv[0]
+    if not path:
+        raise ValueError(f"Program bulunamadı — {argv[0]}")
+    program = Path(path).absolute()
+    safe_mode(program)
+    return [program, *argv[1:]]
+
+
+def command(a):
+    argv = resolve_command(a.command)
+    program = argv[0]
+    if a.runs < 3 or a.timeout < 1:
+        raise ValueError("En az üç tekrar ve pozitif bir zaman aşımı gerekli")
+    if a.probe:
+        a.probe = a.probe.absolute()
+        if not a.probe.is_file() or not os.access(a.probe, os.X_OK):
+            raise ValueError("Test istemcisi çalıştırılabilir olmalı")
+        if a.stdin or not 0 <= a.warmup_ms < a.timeout * 1000:
+            raise ValueError(
+                "Sunucu testinde --stdin kullanılamaz. Bekleme süresi sınırdan kısa olmalı."
+            )
+        if a.tree_ms is None:
+            a.tree_ms = 25
+    if a.tree_ms is not None and a.tree_ms < 1:
+        raise ValueError("Örnekleme aralığı en az 1 ms olmalı")
+    kind = runtime(program)
+    target = a.out.absolute()
+    if target.exists() or target.is_symlink():
+        raise ValueError(f"Yeni bir çıktı dizini seçin — {target}")
+    if kind == "chromium" and not a.probe:
+        if len(argv) != 1:
+            raise ValueError(
+                "Yerel tarayıcı testi için yalnız program yolunu verin. --tabs ve --sites seçeneklerini -- öncesine yazın."
+            )
+        from .chromium import browser_search
+
+        return browser_search(a, program, target)
+    cases = load_cases(a)
+    extra = load_cases(argparse.Namespace(cases=a.verify_cases, arg=[])) if a.verify_cases else []
+    if any(item in cases for item in extra):
+        raise ValueError("Doğrulama girdileri ölçüm girdilerinden ayrı olmalı")
+    refs = []
+    for args in cases + extra:
+        row = (
+            measure_service(a, argv, args)
+            if a.probe
+            else run_sample(a, program, [*argv[1:], *args])
+        )
+        refs.append((row["stdout"], row["stderr"]))
+    checks = list(zip(cases + extra, refs, strict=True))
+    rejected = {}
+    analysis = {}
+    with tempfile.TemporaryDirectory(dir=target.parent) as temp:
+        work = Path(temp)
+        variants = build_variants(a, argv, kind, work, rejected, analysis)
+        samples = search(a, variants, cases, refs, rejected, work, checks, analysis)
+        medians = [medians_of(rows) for rows in samples]
+        memory = "tree_pss_kib" if a.tree_ms else "peak_kib"
+        winner, evidence = joint_choice(samples, medians, memory)
+        if any(out == EMPTY for out, _ in refs):
+            analysis["warning"] = "Çıktı boş. İşlevsel eşdeğerlik doğrulanamadı."
+            winner = "release"
+        selected = next(v for v in variants if v.name == winner)
+        report = dict(
+            runtime=kind,
+            recommended=winner,
+            memory=memory,
+            runs=a.runs,
+            workload="service" if a.probe else "command",
+            analysis=analysis,
+            medians=medians,
+            comparison=evidence,
+            rejected=rejected,
+            samples=samples,
+            stdout_sha256=[ref[0] for ref in refs[: len(cases)]],
+            verification=dict(
+                extra_cases=len(extra), stdout_sha256=[ref[0] for ref in refs[len(cases) :]]
+            ),
+        )
+        bundle = work / "bundle"
+        bundle.mkdir(mode=0o700)
+        if selected.artifact:
+            shutil.copy(selected.artifact, bundle / selected.artifact.name)
+        if selected.name.partition("+")[0] == "source":
+            original = Path(argv[1])
+            patch = difflib.diff_bytes(
+                difflib.unified_diff,
+                original.read_bytes().splitlines(True),
+                selected.artifact.read_bytes().splitlines(True),
+                fromfile=os.fsencode(original.name),
+                tofile=os.fsencode(selected.artifact.name),
+            )
+            (bundle / "change.diff").write_bytes(b"".join(patch))
+        report["settings"] = {key: value for key, value in (selected.env or {}).items()}
+        if len(selected.argv) > len(argv):
+            report["runtime_flags"] = selected.argv[1 : 1 + len(selected.argv) - len(argv)]
+        write_launcher(bundle / "run", selected, Path.cwd())
+        for args, reference in checks:
+            verify_run(a, bundle / "run", args, reference)
+        (bundle / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+        write_report(bundle / "report.html", [(program.name, report)])
+        bundle.rename(target)
+    if winner == "release":
+        print(
+            analysis.get(
+                "warning", "Hem süre hem bellek ölçütlerini geçen aday yok. Özgün komut korundu."
+            )
+        )
+    elif winner.partition("+")[0] == "source":
+        print(f"Kaynak farkı → {target / 'change.diff'}")
+    print(f"{kind} · {winner} → {target / 'run'}")
+    for index, row in enumerate(medians):
+        base, pick = row["release"], row[winner]
+        print(
+            f"Girdi {index + 1} · {base['seconds'] * 1000:.1f} → {pick['seconds'] * 1000:.1f} ms"
+            f" · {base[memory] / 1024:.1f} → {pick[memory] / 1024:.1f} MiB"
+        )
+    print(f"Rapor → {target / 'report.json'}")
+
+
+def add_optimize(commands):
+    p = commands.add_parser("optimize", help="Komutun hızını ve belleğini birlikte iyileştir")
+    p.set_defaults(handler=command, diagnostics=True, arg=[])
+    p.add_argument("-o", "--out", type=Path, default=Path("tavu-result"))
+    p.add_argument("--cases", type=Path, help="Komuta eklenecek JSON argüman dizileri")
+    p.add_argument(
+        "--verify-cases", type=Path, help="Yalnız doğruluk kontrolü için farklı JSON girdileri"
+    )
+    p.add_argument("--runs", type=int, default=7)
+    p.add_argument("--timeout", type=int, default=120)
+    p.add_argument("--tree-ms", type=int)
+    p.add_argument("--stdin", type=Path)
+    p.add_argument("--probe", type=Path, help="Sunucu çalışırken koşacak test istemcisi")
+    p.add_argument("--warmup-ms", type=int, default=500, help="Test istemcisi öncesi bekleme")
+    p.add_argument("--tabs", type=int, default=18, help="Chromium için yerel sekme sayısı")
+    p.add_argument("--sites", type=int, default=3, help="Chromium için yerel site sayısı")
+    p.add_argument("--settle", type=int, default=3, help="Yükleme sonrası bekleme (saniye)")
+    p.add_argument(
+        "--no-source", action="store_true", help="Kaynak kopyası üzerinde değişiklik deneme"
+    )
+    p.add_argument(
+        "--no-combine", action="store_true", help="Kod ve çalışma ayarını birlikte denemeyi kapat"
+    )
+    p.add_argument("--no-bolt", action="store_true", help="ELF yeniden yazmayı atla")
+    p.add_argument("command", nargs=argparse.REMAINDER, help="-- PROGRAM ARG ...")

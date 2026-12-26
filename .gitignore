@@ -1,0 +1,14 @@
+.tools/
+__pycache__/
+tavu-out/
+*.tavu
+*.tar.gz
+.work/
+.ruff_cache/
+
+/dist/
+/sonuclar/
+/tavu-result/
+.env
+.env.*
+.venv/

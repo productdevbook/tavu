@@ -1,0 +1,229 @@
+{
+  "runtime": "chromium",
+  "version": "Chrome/149.0.7827.114",
+  "tabs": 24,
+  "sites": 3,
+  "settle_seconds": 14,
+  "recommended": "release",
+  "flags": [],
+  "memory": "anon_rss_kib",
+  "medians": [
+    {
+      "release": {
+        "seconds": 0.7623912850394845,
+        "anon_rss_kib": 1001496,
+        "processes": 38,
+        "cpu_seconds": 2.7
+      },
+      "workers6": {
+        "seconds": 0.688667026348412,
+        "anon_rss_kib": 568648,
+        "processes": 17,
+        "cpu_seconds": 1.84
+      },
+      "workers10": {
+        "seconds": 0.783865312114358,
+        "anon_rss_kib": 651272,
+        "processes": 21,
+        "cpu_seconds": 2.12
+      }
+    }
+  ],
+  "samples": [
+    {
+      "release": [
+        {
+          "seconds": 1.1273968433961272,
+          "anon_rss_kib": 1001496,
+          "processes": 38,
+          "cpu_seconds": 2.93
+        },
+        {
+          "seconds": 0.7623912850394845,
+          "anon_rss_kib": 1001744,
+          "processes": 38,
+          "cpu_seconds": 2.7
+        },
+        {
+          "seconds": 1.500670158304274,
+          "anon_rss_kib": 981272,
+          "processes": 37,
+          "cpu_seconds": 2.71
+        },
+        {
+          "seconds": 0.6191763188689947,
+          "anon_rss_kib": 1001636,
+          "processes": 38,
+          "cpu_seconds": 2.55
+        },
+        {
+          "seconds": 1.0016706017777324,
+          "anon_rss_kib": 1003312,
+          "processes": 38,
+          "cpu_seconds": 2.98
+        },
+        {
+          "seconds": 0.7367453118786216,
+          "anon_rss_kib": 1001460,
+          "processes": 38,
+          "cpu_seconds": 2.62
+        },
+        {
+          "seconds": 0.6197672160342336,
+          "anon_rss_kib": 1001268,
+          "processes": 38,
+          "cpu_seconds": 2.58
+        },
+        {
+          "seconds": 0.8067176342010498,
+          "anon_rss_kib": 1002868,
+          "processes": 38,
+          "cpu_seconds": 2.86
+        },
+        {
+          "seconds": 0.6279512299224734,
+          "anon_rss_kib": 1001276,
+          "processes": 38,
+          "cpu_seconds": 2.61
+        }
+      ],
+      "workers6": [
+        {
+          "seconds": 0.6123506361618638,
+          "anon_rss_kib": 567524,
+          "processes": 17,
+          "cpu_seconds": 1.84
+        },
+        {
+          "seconds": 0.8655378157272935,
+          "anon_rss_kib": 568648,
+          "processes": 17,
+          "cpu_seconds": 2.06
+        },
+        {
+          "seconds": 0.6731905853375793,
+          "anon_rss_kib": 568380,
+          "processes": 17,
+          "cpu_seconds": 1.89
+        },
+        {
+          "seconds": 0.5624194191768765,
+          "anon_rss_kib": 568824,
+          "processes": 17,
+          "cpu_seconds": 1.72
+        },
+        {
+          "seconds": 1.1446746634319425,
+          "anon_rss_kib": 569004,
+          "processes": 17,
+          "cpu_seconds": 1.89
+        },
+        {
+          "seconds": 0.6183096673339605,
+          "anon_rss_kib": 568304,
+          "processes": 17,
+          "cpu_seconds": 1.83
+        },
+        {
+          "seconds": 0.688667026348412,
+          "anon_rss_kib": 568624,
+          "processes": 17,
+          "cpu_seconds": 1.81
+        },
+        {
+          "seconds": 0.8498622160404921,
+          "anon_rss_kib": 568712,
+          "processes": 17,
+          "cpu_seconds": 1.79
+        },
+        {
+          "seconds": 1.0785637516528368,
+          "anon_rss_kib": 569252,
+          "processes": 17,
+          "cpu_seconds": 1.98
+        }
+      ],
+      "workers10": [
+        {
+          "seconds": 0.7553737862035632,
+          "anon_rss_kib": 650800,
+          "processes": 21,
+          "cpu_seconds": 2.11
+        },
+        {
+          "seconds": 1.013491247780621,
+          "anon_rss_kib": 651280,
+          "processes": 21,
+          "cpu_seconds": 2.18
+        },
+        {
+          "seconds": 0.783865312114358,
+          "anon_rss_kib": 651248,
+          "processes": 21,
+          "cpu_seconds": 2.12
+        },
+        {
+          "seconds": 0.5714066345244646,
+          "anon_rss_kib": 651272,
+          "processes": 21,
+          "cpu_seconds": 1.97
+        },
+        {
+          "seconds": 0.9305829470977187,
+          "anon_rss_kib": 652156,
+          "processes": 21,
+          "cpu_seconds": 1.98
+        },
+        {
+          "seconds": 0.9838107824325562,
+          "anon_rss_kib": 651744,
+          "processes": 21,
+          "cpu_seconds": 2.34
+        },
+        {
+          "seconds": 0.7747642500326037,
+          "anon_rss_kib": 651480,
+          "processes": 21,
+          "cpu_seconds": 2.15
+        },
+        {
+          "seconds": 0.6105777136981487,
+          "anon_rss_kib": 650900,
+          "processes": 21,
+          "cpu_seconds": 1.91
+        },
+        {
+          "seconds": 1.9969028821215034,
+          "anon_rss_kib": 630316,
+          "processes": 20,
+          "cpu_seconds": 2.18
+        }
+      ]
+    }
+  ],
+  "comparison": {
+    "workers6": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 0.9032986602315971,
+          "anon_rss_kib": 0.5677985733342918,
+          "cpu_seconds": 0.6814814814814815
+        },
+        "paired_wins": 4
+      }
+    ],
+    "workers10": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.02816667437871,
+          "anon_rss_kib": 0.650299152467908,
+          "cpu_seconds": 0.7851851851851852
+        },
+        "paired_wins": 5
+      }
+    ]
+  },
+  "runs": 9
+}

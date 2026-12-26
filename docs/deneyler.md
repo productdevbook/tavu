@@ -1,0 +1,91 @@
+# Tavu deneyleri
+
+Bu ölçümler Ubuntu 24.04 x86-64, AMD Ryzen 5 3600, Python 3.12.3, Node.js 24.22.1 ve OpenJDK 21 ile alındı. Tarayıcı sürümleri ilgili raporlarda bulunur. Makine başka işlerde de kullanılıyordu. Bazı deneylerin çalışma süreleri kesişti. Her grubun özgün sürümü aynı deney içinde ölçüldü. Ayrı deneyler arasında küçük farklara anlam yüklemeyin.
+
+[Çevrimdışı raporu açın](sonuclar.html). Rapor seçeneğin neden kabul veya reddedildiğini gösterir. Her örnek yalnız çalıştırıldığı girdiler için kanıt sağlar. Test grupları program nüfusunu temsil etmez. Kaynak arşivindeki ham JSON dosyalarından raporu yeniden oluşturmak için depo kökünde `python3 scripts/summary.py` çalıştırın. Bu komut yalnızca türetilmiş HTML ve sekme özeti dosyalarını yeniler. Ölçümleri baştan almak için aşağıdaki örneklerde yeni çıktı dizinleri kullanın.
+
+## Tarayıcı
+
+```bash
+./scripts/bench_chromium.sh /yol/chrome seri
+./tavu optimize -o kurulu --runs 9 --tabs 24 --sites 3 --settle 14 -- google-chrome
+./tavu optimize -o yuz --runs 5 --tabs 100 --sites 4 --settle 5 -- google-chrome
+```
+
+Her denemede yeni profil ve başsız tarayıcı başlatılır. Deney 8 MiB dizi ve 300 paragraf oluşturan yerel sayfalar kullanır. Farklı .test alan adları yerel sunucuya yönlendirilir. Her sayfanın ürettiği sekme başlığı doğrulanır. Deney gerçek internet gecikmesini, video oynatımını, kaydırma akıcılığını veya sekme değiştirme süresini ölçmez.
+
+Chrome for Testing 156 ile 24 sekme ve 3 site, 24 sekme ve 24 site, 48 sekme ve 4 site senaryolarında her seçenek dokuz kez ölçüldü. Bellek başlık kontrolünden 18 saniye sonra okundu. İlk ve son grupta altı oluşturucu süreç hedefi seçildi. 24 ayrı siteyle on süreç hedefi dokuz koşunun beşinde iki ölçüyü birlikte düşürdü. Tavu altı başarı aradığı için özgün ayar kaldı. Süreç sayısı sınırı tarayıcının site izolasyonu kararlarını geçersiz kılmaz. Testin özel otomasyon bayrakları masaüstü başlatıcısına taşınmaz.
+
+Kurulu Chrome 149'da 24 sekme ve 3 siteyle altı süreç hedefi dokuz eşleştirmenin dördünde süre ve belleği birlikte düşürdü. Tavu özgün sürümü seçti. 100 sekme ve 4 siteyle aynı hedef beş koşunun tamamında kazandı. Bu ikinci grupta medyan yükleme süresi 2,247 saniyeden 1,629 saniyeye, CPU süresi 9,48 saniyeden 5,45 saniyeye ve anonim RSS toplamı 3.380 MiB'den 1.326 MiB'ye indi. İki sonuç farklı iş yükleri için geçerlidir. Bekleme süreleri sırasıyla 14 ve 5 saniyedir.
+
+Tarayıcı deneyinde /proc üzerinden her sürecin RssAnon alanı toplanır. Ölçü tepe değer veya tüm sistemin fiziksel bellek farkı olarak yorumlanmamalı. Tarayıcı korumaları nedeniyle tüm süreçlerin PSS değerleri okunamadı. CPU ölçüsü o anda erişilebilen süreçlerin işlemci zamanından türetilir. Başlangıç, sayfa yükleme ve bekleme süresini kapsar. Gruplar arasında bekleme süreleri farklıdır.
+
+### Uzantı deneyi
+
+```bash
+python3 scripts/bench_tabs.py --chrome /yol/chrome --out sekmeler.jsonl
+```
+
+Uzantı yüklemeyi destekleyen Chrome for Testing kullanıldı. İki tarayıcı yan yana çalıştı. Birinde kural kapalı, diğerinde açıktı. Sıra ikinci deneyde değiştirildi. Uzantının test kopyası yalnız yerel sunucu için hazır izin içeriyordu. Her iki deney 12, 24 ve 36 arka plan sekmesiyle üçer 400 saniyelik aşamadan oluştu. Her sayfa 12 MiB diziye erişir. Test uzantısında altı sekme hedefi ve bir dakika bekleme ayarlandı.
+
+`benchmarks/tabs.jsonl` her 20 saniyedeki örneği kaydeder. Özet her aşamanın son altı örneğinin medyanıdır. İki deneyde de 36 sekmenin 30'u boşaltıldı. Form içeren sayfa korundu ve bir sekme yeniden yüklendi. Altı aşamanın her birinde RssAnon farkı %1 altında kaldı. Uzantının bu ölçümde anlamlı bellek kazancı gösterdiği söylenemez. Bu sonuç süreç hedefi deneyinden bağımsızdır.
+
+## Kurulu araçlar
+
+```bash
+./tavu optimize -o javap --runs 9 --cases example/javap-cases.json --verify-cases example/javap-verify.json -- java -m jdk.jdeps/com.sun.tools.javap.Main -c
+./tavu optimize -o toplu --runs 9 --cases example/javap-batch.json --verify-cases example/javap-verify.json -- java -m jdk.jdeps/com.sun.tools.javap.Main -c
+python3 scripts/bench_linux.py linux-deney --joint --runs 9 --lines 1200000 --cpu 8
+```
+
+Java sınıflarını inceleyen javap için kısa JVM işlerine yönelik seçenekler her iki deneyde de seçildi. Aynı ayarlar uzun ömürlü sunucularda aynı sonucu vermeyebilir. Bellekteki çalıştırma kodu ve çöp toplama davranışı zamana göre değişebilir. javap testleri sınıf dosyalarına yazmaz.
+
+Linux programları için `--cpu 8` makinede erişilebilir bir mantıksal işlemciyi seçer. Makinenizde yoksa kaldırın. Sabit tohumlu 1,2 milyon satırla gzip, sort, mawk, sed, zstd ve bzip2 için ikişer girdi denendi. Altı araçta da özgün sürüm seçildi. Seçimden sonra farklı ve daha küçük veriyle çıktı kontrolü geçti. Ham sonuçlar `benchmarks/real/joint/` altında. `real/start/` önceki tek hedefli deneye aittir.
+
+## Derlenmiş örnekler
+
+```bash
+gcc -O3 -fopenmp -Wl,--emit-relocs example/histogram.c -o histogram
+taskset -c 0-5 ./tavu optimize -o renk --runs 11 --cases example/histogram-cases.json --verify-cases example/histogram-verify.json -- ./histogram
+javac -d siniflar example/Rows.java
+jar --create --file rows.jar --main-class Rows -C siniflar .
+./tavu optimize -o java-deney --runs 9 --cases example/jar-cases.json -- rows.jar
+python3 scripts/check_arm64.py --count 128
+```
+
+OpenMP örneğinde her iş parçacığı kendi renk dağılımını tutar. Altı mantıksal işlemciye izin verilen testte üç iş parçacığı seçildi. Bu, çalışma ayarındaki bir değişikliktir. Tavu derlenmiş uygulamaya kaynak kodunu okumadan uygular. ARM64 örneğinde LLVM BOLT dönüşümü sonrası QEMU altında 128 girdi eşleşti. Dosya boyutu 9.144 bayttan 333.808 bayta çıktı. ARM donanımında hız ölçülmedi.
+
+WebAssembly boyut deneyinde modül 556 bayttan 316 bayta indi. Ayrı çalışma deneyinde bellek ölçütü sağlanmadığından özgün sürüm korundu. `benchmarks/counter.json` ile `benchmarks/heap.json` sırasıyla CPU ve tepe bellek hedefli ayrı deneylerdir. İkisini birlikte iyileştirme ölçütü bu sonuçlara uygulanmadı.
+
+## Kaynak taraması ve Node.js
+
+```bash
+./tavu analyze node python3 java gzip sort mawk sed zstd bzip2 example/rows.cjs example/rows.py --report tarama.json
+./tavu profile --report profil.json -- example/rows.cjs 16000
+./tavu optimize -o kayitlar --cases example/rows-cases.json --verify-cases example/verify.json -- example/rows.cjs
+./tavu optimize -o servis --probe example/probe.py --warmup-ms 150 --tree-ms 20 -- node example/server.cjs
+```
+
+Tam taramada iki Chrome sürümü dahil 14 ELF dosyasındaki yaklaşık 138 milyon komut incelendi. Kısa geri dallanma bölgelerinde 11 dosyada kopyalama, 11 dosyada bellek ayırma çağrıları görüldü. Sembolleri kayıp ve satır içine alınmış işlemler gözden kaçabilir. Gereksizliği yalnızca komut dizisine bakarak belirlemek mümkün değildir.
+
+Kasıtlı olarak her adımda dizi kopyalayan Node.js örneğinde CPU örneklerinin yaklaşık %71'i collect içinde, %20'si çöp toplamada görüldü. Dönüşüm her turda kopyalamayı kaldırdı. `benchmarks/node-verified.json` son ölçümdür. İki ölçüm girdisinden ayrı dört küçük doğrulama girdisi kullanıldı. Sunucu örneğinde istemci üç yanıtı bağımsız hesaplanan değerlerle karşılaştırdı.
+
+Node.js çalıştırıcısının tamamını BOLT ile yeniden yazan ilk deneyde program çöktü. Bu dosya dağıtıma alınmadı. Sonraki geçiş Node.js sembolleri tespit edildiğinde dönüşümü seçili yerel Node işlevlerine sınırlar. Sınırlı kopya üç iş yükünde 11 tekrarı geçti ancak ortak kazanç koşulunu sağlayamadı. `benchmarks/node-scoped.json` özgün çalıştırıcıyı seçti. JS örneğinin kazancı betiğin değişmesinden gelir. Python dizi ve toplama örneklerinde de iki hedef birlikte sağlanmadı.
+
+## Paket doğrulaması
+
+100 sekme ve dört site deneyi tek dosyalı Tavu ile beşer kez tekrarlandı. Aynı altı süreç hedefi seçildi. Medyan yükleme 4,26 saniyeden 2,90 saniyeye, CPU süresi 10,45 saniyeden 5,94 saniyeye düştü. Anonim RSS toplamı yaklaşık %61 azaldı. İlk seriyle mutlak süreler farklı olduğundan her grubu kendi özgün sürümüyle karşılaştırın.
+
+## Derlenmiş dosyada iki değişikliği birleştirme
+
+Aşağıdaki örnek iki ayrı C dosyasını tek bir Linux ELF programına derler. Tavu yalnızca derlenmiş programı alır. Deneyde işlemci 9 kullanıldı. Kendi makinenizde erişilebilir bir işlemci seçebilir veya `taskset -c 9` bölümünü kaldırabilirsiniz.
+
+```bash
+gcc -O2 -Wl,--emit-relocs -DEXTERNAL_PIXEL example/heap.c example/pixel.c -o pixels
+taskset -c 9 ./tavu optimize -o aday --cases example/heap-cases.json --verify-cases example/pixel-verify.json --runs 9 -- ./pixels
+./aday/run 320
+```
+
+İlk deneyde altı ayrı sürümden hiçbiri iki hedefi birlikte geçmedi. Sonraki deneyde on sürüm arasından `inline32+trim` seçildi. Bu aday, BOLT'un küçük işlevleri çağrı yerine yerleştirme eşiğini 32 bayta getirir ve glibc bellek ayarlarını başlatıcıda uygular. 192 parçalık girdide süre 239,2 ms'den 199,2 ms'ye, tepe RSS 74,0 MiB'den 38,7 MiB'ye indi. 320 parçalık girdide süre 409,2 ms'den 343,8 ms'ye, tepe RSS 122,5 MiB'den 63,7 MiB'ye indi. 2, 17 ve 100 parçalık girdiler ayrıca doğrulandı. Bu sentetik örnekte iki deneydeki aday listesi farklıdır. Doğrudan karşılaştırma için ikinci deneyin kendi özgün sürümünü kullanın.
+
+GNU sort için ayrı deneyde 1,2 milyon satır ve iki sıralama biçimi kullanıldı. Önceki Linux taramasından farklı olarak işlemci ve iş parçacığı sayısı sabitlenmedi. Tavu çalıştırılabilir dosyada OMP_NUM_THREADS metnini gördüğü için farklı iş parçacığı sınırlarını denedi. Ters sıralamada dört iş parçacığıyla medyan tepe RSS 159,1 MiB'den 122,6 MiB'ye düştü, süre 399,5 ms'den 413,0 ms'ye uzadı. Bu deneyde birleşik adaylar denenmedi. Özgün sürüm korundu.

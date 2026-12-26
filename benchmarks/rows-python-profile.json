@@ -1,0 +1,83 @@
+{
+  "runtime": "python",
+  "measured": {
+    "seconds": 0.5568251581862569,
+    "cpu_seconds": 0.5026809999999999,
+    "peak_kib": 12160,
+    "stdout": "41a8aad0d34115ea84a1fa728e504a3aacc845983674a2fef205103735717e10",
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "hotspots": [
+    {
+      "function": "collect",
+      "file": "rows.py",
+      "line": 4,
+      "calls": 1,
+      "self_ms": 474.051,
+      "cumulative_ms": 474.051
+    },
+    {
+      "function": "<built-in method builtins.sum>",
+      "file": "~",
+      "line": 0,
+      "calls": 1,
+      "self_ms": 1.99,
+      "cumulative_ms": 3.784
+    },
+    {
+      "function": "<genexpr>",
+      "file": "rows.py",
+      "line": 12,
+      "calls": 16001,
+      "self_ms": 1.794,
+      "cumulative_ms": 1.794
+    },
+    {
+      "function": "<module>",
+      "file": "rows.py",
+      "line": 1,
+      "calls": 1,
+      "self_ms": 0.036,
+      "cumulative_ms": 477.882
+    },
+    {
+      "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+      "file": "~",
+      "line": 0,
+      "calls": 1,
+      "self_ms": 0.022,
+      "cumulative_ms": 0.022
+    },
+    {
+      "function": "<built-in method builtins.print>",
+      "file": "~",
+      "line": 0,
+      "calls": 1,
+      "self_ms": 0.008,
+      "cumulative_ms": 0.008
+    },
+    {
+      "function": "<built-in method builtins.exec>",
+      "file": "~",
+      "line": 0,
+      "calls": 1,
+      "self_ms": 0.003,
+      "cumulative_ms": 477.885
+    },
+    {
+      "function": "<built-in method builtins.len>",
+      "file": "~",
+      "line": 0,
+      "calls": 2,
+      "self_ms": 0.002,
+      "cumulative_ms": 0.002
+    }
+  ],
+  "source": {
+    "lines": [
+      7
+    ],
+    "skip": false,
+    "rule": "list-copy-to-append"
+  }
+}

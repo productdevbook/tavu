@@ -1,0 +1,124 @@
+# Tavu ile ELF, CMake ve Chromium
+
+Tavu derlenmiş Linux x86-64 ve uygun ARM64 ELF programlarını LLVM BOLT ile işler. Kaynak kod gerekmez. Girdi dosyasını korur ve yeni bir çalıştırılabilir dosya üretir. Python 3.11+ gerekir.
+
+## Hızlı başlangıç
+
+Ubuntu 24.04 üzerinde bağımlılıkları kurun. BOLT bağımlılıkları dağıtım paketine dahil değildir.
+
+```bash
+sudo apt install python3 bolt-18 binutils time elfutils
+./tavu ./program -o ./program.tavu
+```
+
+Varsayılan işlem hedef programı çalıştırmaz. BOLT makine kodunu inceler, gereksiz dallanmalar ve atlamalar gibi yerel optimizasyonları uygular. Dosya boyutu artabilir. Mevcut çıktı dosyasının üzerine yazılmaz.
+
+### Sembolleri silinmiş programlar
+
+Tavu, sembol tablosu yoksa programın yanındaki `program.debug`, `.debug/program.debug` ve sistemdeki `/usr/lib/debug/.build-id/` konumlarını denetler. Eşleşen Build ID bulduğunda `eu-unstrip` ile geçici bir kopyada sembolleri birleştirir. İnternetten otomatik indirme yapmaz. Build ID kaynak güvenilirliğini kanıtlamaz. Güvendiğiniz dosyalar ve dizinler kullanın.
+
+```bash
+./tavu ./program --symbols ./arsiv/program.debug -o ./yeni
+```
+
+Ayrı sembol bulunmazsa `.eh_frame` içeren dosyalarda BOLT'un deneysel `--allow-stripped` yolunu dener. BOLT bu modda işlev değiştirdiğini bildirmezse işlem durur. Tüm işlevler bulunamayabilir veya yanlış tanınabilir. Çıktıyı dağıtmadan önce programın kendi testlerini çalıştırın.
+
+### Ölçüm ve otomatik seçim
+
+Yalnızca güvendiğiniz, tekrarlı çalıştırılması güvenli ve kendiliğinden sonlanan programlarda ölçüm yapın. Tavu bir izolasyon ortamı sağlamaz. Programların dosya, ağ ve diğer yan etkileri her çalıştırmada tekrarlanır.
+
+```bash
+./tavu /usr/bin/sort --best --arg=-n --arg sayilar.txt -o ./sort.secim
+./tavu ./program --bench --arg veri.txt -o ./program.test
+./tavu ./program --profile --arg veri.txt --runs 9 -o ./program.profil
+```
+
+- `--best` hem ölçüm yapar hem de önerilen sürümü hedefe yazar. Kazanç yetersizse özgün dosyanın kopyasını verir. Profil çıkarma ile birlikte kullanılabilir. Ölçüm için tekrarlanabilir standart çıktı gerekir.
+- `--bench` özgün programı ve adayı dönüşümlü çalıştırır. `--profile` ayrıca geçici bir ölçüm sürümü çalıştırıp sık kullanılan kodu yeniden yerleştirir. Standart girdi için --stdin ile dosya verilebilir. Her argüman için ayrı `--arg` kullanın. Örneğin `--arg=--help`.
+- `--goal cpu_seconds` varsayılandır. `seconds` geçen süreyi, `peak_kib` tepe RSS değerini hedefler. Varsayılan 7 ölçümün medyanı alınır. Tavu, hedefte en az %3 iyileşme ve diğer ölçümlerde en fazla %5 gerileme görürse adayı önerir. Bu eşikler istatistiksel güvence sağlamaz.
+- `recommended` alanındaki `release` özgün programı, `bolt` yeni dosyayı belirtir. `--best` verilmediğinde yavaş çıksa da aday ayrı kaydedilir. Başarısız çıkış, program başına 120 saniyelik zaman aşımı (`--timeout`) veya farklı standart çıktı durumunda aday kaydedilmez. Çıktı özeti yalnızca verilen girdiyi kontrol eder. Dosya değişikliklerini ve uygulama davranışının tamamını doğrulamaz.
+- Ölçüm kısa işlemlerde gürültülüdür. CPU zamanı ölçüm aracının giderini de içerir. Tepe RSS çok süreçli tarayıcının toplam belleğini göstermez. Geçici dizinden çalıştırmak, kendi konumuna göre kütüphane veya veri bulan programları etkileyebilir.
+- Windows PE, macOS Mach-O, 32 bit ARM ve setuid/setgid desteklenmez. ARM64 için .rela.text gerekir. Yabancı mimarilerde yalnız statik dönüşüm yapılır. Profil modu hem `.symtab` hem de `.rela.text` gerektirir. BOLT bazı fonksiyonları atlayabilir. Özgün programın testlerini yeni dosyada da çalıştırın.
+
+### Birden çok adayı karşılaştırma
+
+`--auto` özgün programı ve adayları tekrar tekrar çalıştırır. Yalnızca güvendiğiniz, tekrarlı çalıştırılması güvenli programlarda kullanın.
+
+```bash
+./tavu ./program --auto --arg veri.txt -o ./program.secim
+printf '%s\n' '[["-n","sayilar.txt"],["-r","sayilar.txt"]]' > girdiler.json
+./tavu /usr/bin/sort --auto --cases girdiler.json -o ./sort.secim2
+```
+
+Her iç dizi bir çalıştırmanın komut satırı argümanlarıdır. Dosya yolları mevcut çalışma dizinine göredir. Argümansız test için `[[]]` kullanın. `--cases` ve `--arg` birlikte kullanılamaz.
+
+- `bolt` yerel makine kodu düzenlemelerini dener. `inline` ayrıca küçük fonksiyonları çağrıldıkları yere yerleştirmeyi, sabit veriye erişimi ve yığın erişimlerini iyileştirmeyi dener.
+- `profile` yalnızca uygun sembol ve yer değiştirme tabloları varsa ilk girdiyle eğitilir. Seçim tüm girdileri kapsar.
+- Her adayın her girdideki hedef medyanı özgün programın medyanına bölünür. Bu oranların eşit ağırlıklı ortalaması en fazla 0,97 olmalı. Herhangi bir girdide CPU, süre veya tepe RSS %5'ten fazla artarsa aday elenir. En düşük ortalamayı sağlayan uygun aday yazılır. Aday kalmazsa özgün dosya kopyalanır.
+- Hata veren veya farklı standart çıktı üreten adaylar elenir. Özgün programın çıktısı değişirse işlem durur. Her koşunun ham ölçümleri, medyanlar, dosya boyutları ve seçim sonucu varsayılan olarak çıktı yoluna `.json` eklenerek kaydedilir. Farklı bir yol için `--report` verin. Rapor ve çıktı yolları yeni olmalıdır.
+- 2 MiB altındaki dosyalarda BOLT için normal sayfa hizalaması kullanılır. Dosya boyutu seçim ölçütü değildir.
+
+## Deneme
+
+```bash
+sudo apt install g++ cmake make
+g++ -O2 -Wl,--emit-relocs example/*.cpp -o counter
+./tavu ./counter --profile --arg 37
+./counter.tavu 37
+./tavu ./counter --auto --cases example/cases.json -o ./counter.secim
+python3 -m unittest discover -s tests -v
+```
+
+### Otomatik seçim ölçümleri
+
+`benchmarks/counter.json` örneğinde 7 koşunun medyan CPU süresi 37 girdisinde 148,0 ms'den 72,2 ms'ye, 812 girdisinde 141,2 ms'den 82,5 ms'ye düştü. `inline` seçildi. Tepe RSS 7424 KiB kaldı. Dosya boyutu 18.600 bayttan 31.472 bayta çıktı. Bu örnek çok sayıda küçük fonksiyon çağrısı içeriyor.
+
+`benchmarks/sort.json` için Ubuntu 24.04 üzerindeki /usr/bin/sort, 250.000 sayı satırında `-n` ve `-r` ile denendi. Tavu özgün sürümü seçti. Girdiyi aynı sırayla üretmek için aşağıdaki kodu kullanabilirsiniz.
+
+```bash
+python3 - <<'PYTHON' > sayilar.txt
+import random
+rng = random.Random(12)
+for _ in range(250000):
+    print(rng.randrange(10**8))
+PYTHON
+```
+
+### Tek adayla örnek ölçüm
+
+Ubuntu 24.04 x86-64 üzerinde 250.000 rastgele sayı satırı, 7 ölçüm, varsayılan CPU hedefi. `grep` sembolsüz işlendi. `sort` ve `gzip` için aynı derlemenin ayrı sembolleri kullanıldı. Tüm standart çıktılar eşleşti.
+
+| Komut | Özgün CPU (ms) | Aday CPU (ms) | Özgün / aday RSS (KiB) | Öneri |
+|---|---:|---:|---:|---|
+| grep -c 12 | 8,24 | 8,30 | 2432 / 2432 | Özgün |
+| sort -n | 193,47 | 193,25 | 20864 / 20736 | Özgün |
+| gzip -cn | 177,87 | 179,13 | 1664 / 1920 | Özgün |
+
+Bu örneklerde belirgin CPU kazancı görülmedi. Tek bir iş yükü diğer kullanımları temsil etmeyebilir.
+
+## Kaynak koddan derleme
+
+```bash
+./tavu tune example counter counter --arg 37 --out deneme
+./deneme/best 37
+```
+
+Parametreler CMake projesi, hedef adı ve derleme dizinindeki çalıştırılabilir dosya yoludur. GCC ile -O3, profil destekli -O3 ve LTO, ayrıca -Os ve LTO ölçülür. Yeni bir çıktı dizini kullanın. Sonuçlar report.json dosyasına yazılır. Bu mod da programı tekrar tekrar çalıştırır.
+
+## Chromium
+
+Hazırlanmış bir Chromium src deposu ve depot_tools gerekir. [Linux derleme kılavuzu](https://chromium.googlesource.com/chromium/src/+/main/docs/linux/build_instructions.md) ortam gereksinimlerini açıklar.
+
+```bash
+./tavu chromium /yol/src check
+./tavu chromium /yol/src build --jobs 2
+./tavu chromium /yol/src undo
+```
+
+`build` yamayı uygular ve out/Tavu/chrome hedefini derler. Yalnızca yama için `apply` kullanın. Derleme başarısız olsa bile yama kalır. `undo` kaynak değişikliğini geri alır.
+
+Masaüstünde Bellek Tasarrufu açıkken her 30 saniyede yüklü ve boşta olan gizli sekmeler sayılır. Altı üzerindeki sekmeler için Chromium'un izin verdiği en eski en fazla dört sekme bellekten çıkarılır. Tekrar açıldığında sayfa yeniden yüklenebilir. Korumalı, yeni gizlenmiş ve yüklenmekte olan sekmeler yüzünden hedef aşılabilir. Chromium'un mevcut zamanlayıcıları ayrıca çalışır.
+
+Yama 4cb81f66587504ba944af308d98bd9d21b2cb335 sürümünün iki kaynak dosyasında uygulama ve geri alma testinden geçti. Seçim metodu sahte Chromium nesneleriyle sınandı. Tam Chromium derlemesi ve tarayıcı performansı doğrulanmadı.
+
+[BOLT belgeleri](https://github.com/llvm/llvm-project/blob/main/bolt/README.md)

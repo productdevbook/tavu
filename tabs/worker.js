@@ -1,0 +1,76 @@
+import {candidate, originOf, patternFor, readOnlyDocument, select} from "./policy.mjs"
+
+const alarmName = "tavu.trim"
+let busy = false
+
+async function settings() {
+  const {sites = [], keep = 6, minutes = 5} = await chrome.storage.local.get(
+    ["sites", "keep", "minutes"])
+  return {
+    enabled: new Set(sites),
+    keep: Number.isInteger(keep) && keep >= 1 && keep <= 100 ? keep : 6,
+    delay: Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440 ?
+      minutes * 60000 : 300000
+  }
+}
+
+async function schedule() {
+  const config = await settings()
+  const current = await chrome.alarms.get(alarmName)
+  if (config.enabled.size && !current) {
+    await chrome.alarms.create(alarmName, {periodInMinutes: 0.5})
+  } else if (!config.enabled.size && current) {
+    await chrome.alarms.clear(alarmName)
+  }
+}
+
+async function trim() {
+  if (busy) return
+  busy = true
+  try {
+    const {enabled, keep, delay} = await settings()
+    if (!enabled.size) return
+    const tabs = await chrome.tabs.query({})
+    const {limit, ordered} = select(tabs, enabled, Date.now(), delay, keep)
+    let removed = 0
+    for (const tab of ordered) {
+      if (removed >= limit) break
+      try {
+        const origin = originOf(tab.url)
+        const permission = {origins: [patternFor(origin)]}
+        if (!await chrome.permissions.contains(permission)) continue
+        const results = await chrome.scripting.executeScript({
+          target: {tabId: tab.id}, func: readOnlyDocument
+        })
+        if (results.length !== 1 || results[0].result !== true) continue
+        const fresh = await settings()
+        if (fresh.keep !== keep || fresh.delay !== delay) return
+        const current = await chrome.tabs.get(tab.id)
+        if (current.url !== tab.url || current.lastAccessed !== tab.lastAccessed ||
+            !candidate(current, fresh.enabled, Date.now(), delay)) continue
+        if ((await chrome.tabs.discard(tab.id))?.discarded) removed++
+      } catch {
+        // Navigation, closure, permission changes and browser vetoes are normal.
+      }
+    }
+  } finally {
+    busy = false
+  }
+}
+
+chrome.alarms.onAlarm.addListener(alarm => {
+  if (alarm.name === alarmName) void trim()
+})
+chrome.runtime.onInstalled.addListener(schedule)
+chrome.runtime.onStartup.addListener(schedule)
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.sites) void schedule()
+})
+chrome.permissions.onRemoved.addListener(async () => {
+  const {enabled} = await settings()
+  const sites = []
+  for (const site of enabled) {
+    if (await chrome.permissions.contains({origins: [patternFor(site)]})) sites.push(site)
+  }
+  if (sites.length !== enabled.size) await chrome.storage.local.set({sites})
+})

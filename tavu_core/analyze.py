@@ -1,0 +1,255 @@
+"""Static performance review, streamed one text section at a time."""
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from collections import Counter, deque
+from pathlib import Path
+
+from .elf import architecture, build_id, sections_of
+from .source import source_copy
+
+CALL_COSTS = {}
+for group, names in {
+    "allocate": "malloc calloc realloc reallocarray aligned_alloc posix_memalign _Znwm _Znam",
+    "release": "free _ZdlPv _ZdaPv _ZdlPvm _ZdaPvm",
+    "copy": "memcpy memmove strdup strndup strcpy strncpy __memcpy_chk __memmove_chk",
+    "io": "read write pread pwrite recv send fread fwrite",
+    "sync": "pthread_mutex_lock pthread_cond_wait pthread_rwlock_rdlock pthread_rwlock_wrlock",
+}.items():
+    for name in names.split():
+        CALL_COSTS[name.encode()] = group
+
+X64_SAME = re.compile(rb"(r(?:[a-d]x|[sb]p|[sd]i|[89]|1[0-5])),\1$")
+ARM_SAME = re.compile(rb"(x(?:[12]?\d|30)),\s*\1$")
+
+
+def scan_lines(lines, arm):
+    """Count static sites only. Backward edges are possible loops, not iteration counts."""
+    counts = Counter()
+    costs = Counter()
+    recent = deque()
+    nearby = Counter()
+    previous_jump = None
+    for line in lines:
+        if b":" not in line:
+            continue
+        address, rest = line.split(b":", 1)
+        if not address or address[0] != 32:
+            previous_jump = None
+            continue
+        fields = rest.split(None, 1)
+        if not fields:
+            continue
+        op = fields[0]
+        if op == b"...":
+            continue
+        counts["instructions"] += 1
+        if previous_jump:
+            if address.strip() == previous_jump:
+                counts["jump_to_next"] += 1
+            previous_jump = None
+        if op.startswith(b"nop"):
+            counts["nop_sites"] += 1
+            continue
+        if op == b"mov" and len(fields) == 2:
+            if (ARM_SAME if arm else X64_SAME).fullmatch(fields[1].strip()):
+                counts["same_register_moves"] += 1
+            continue
+        call = op in (b"bl", b"blr") if arm else op in (b"call", b"callq")
+        if call:
+            counts["calls"] += 1
+            if len(fields) > 1 and b"<" in fields[1]:
+                label = fields[1].split(b"<", 1)[1].split(b">", 1)[0]
+                # A stripped ELF often shows the *nearest* symbol plus a large
+                # offset. Such labels do not identify a call to that function.
+                if b"+" in label or b"-" in label:
+                    continue
+                cost = CALL_COSTS.get(label.split(b"@", 1)[0])
+                if cost:
+                    costs[cost] += 1
+                    recent.append((int(address, 16), cost))
+                    if len(recent) > 128:
+                        recent.popleft()
+            continue
+        branch = (
+            (op == b"b" or op.startswith((b"b.", b"tbz", b"tbnz", b"cbz", b"cbnz")))
+            if arm
+            else op.startswith(b"j")
+        )
+        if not branch or len(fields) < 2:
+            continue
+        counts["branches"] += 1
+        operand = fields[1]
+        if arm:
+            operand = operand.rsplit(b",", 1)[-1].lstrip()
+        token = operand.split(None, 1)[0].removeprefix(b"0x")
+        try:
+            dest = int(token, 16)
+        except ValueError:
+            continue
+        if op in (b"jmp", b"b"):
+            previous_jump = token
+        source = int(address, 16)
+        if dest < source:
+            counts["back_edges"] += 1
+            if 0 < source - dest <= 512:
+                found = set()
+                for addr, cost in reversed(recent):
+                    if addr < dest:
+                        break
+                    found.add(cost)
+                nearby.update(found)
+    if not counts["instructions"]:
+        raise ValueError("Makine kodu çözümlenemedi")
+    return dict(
+        static_counts=dict(counts),
+        named_call_sites=dict(costs),
+        short_backward_edges_with_calls=dict(nearby),
+    )
+
+
+def native_report(path):
+    arch = architecture(path)
+    names = sections_of(path)
+    if ".text" not in names:
+        raise ValueError(".text bölümü yok")
+    arm = arch == "aarch64"
+    if arm:
+        tool = shutil.which("llvm-objdump-18") or shutil.which("llvm-objdump")
+        if not tool:
+            raise ValueError("ARM64 analizi için llvm-objdump gerekli")
+        cmd = [tool, "-d", "--no-show-raw-insn", "-j", ".text", path]
+    else:
+        cmd = ["objdump", "-d", "-w", "--no-show-raw-insn", "-M", "intel", "-j", ".text", path]
+    with (
+        tempfile.TemporaryFile() as err,
+        subprocess.Popen(
+            cmd, env=dict(os.environ, LC_ALL="C"), stdout=subprocess.PIPE, stderr=err
+        ) as process,
+    ):
+        try:
+            metrics = scan_lines(process.stdout, arm)
+        except BaseException:
+            process.kill()
+            raise
+        if process.wait():
+            raise ValueError("Makine kodu çözümlemesi tamamlanamadı")
+    return dict(
+        format="ELF",
+        arch=arch,
+        build_id=build_id(path),
+        symbols=".symtab" in names,
+        relocations=".rela.text" in names,
+        **metrics,
+    )
+
+
+def analyze_one(name, previous=None):
+    path = Path(name)
+    if not path.is_file():
+        resolved = shutil.which(name)
+        if not resolved:
+            raise ValueError("Dosya veya komut bulunamadı")
+        path = Path(resolved)
+    path = path.resolve()
+    with path.open("rb") as stream:
+        magic = stream.read(4)
+        stream.seek(0)
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    result = dict(name=path.name, bytes=path.stat().st_size, sha256=digest)
+    if magic == b"\x7fELF":
+        if previous and digest in previous:
+            cached = previous[digest]
+            if isinstance(cached.get("static_counts"), dict) and cached.get("arch") == architecture(
+                path
+            ):
+                return {**cached, **result, "reused": True}
+        result.update(native_report(path))
+    elif path.suffix in (".py", ".js", ".cjs", ".mjs"):
+        kind = "python" if path.suffix == ".py" else "node"
+        if path.stat().st_size > 4 * 1024**2:
+            raise ValueError("Betik analizi sınırı 4 MiB")
+        with tempfile.TemporaryDirectory() as work:
+            _, info = source_copy(kind, "node", [str(path)], Path(work))
+        result.update(format=kind, source=info)
+    else:
+        raise ValueError("Tanımlanan dosya türleri ELF, JS ve Python")
+    return result
+
+
+def analyze_command(a):
+    if a.report and (a.report.exists() or a.report.is_symlink()):
+        raise ValueError("Rapor dosyası zaten var")
+    reports = []
+    failed = []
+    previous = {}
+    if a.reuse:
+        stored = json.loads(a.reuse.read_text(encoding="utf-8"))
+        if not isinstance(stored, dict) or not isinstance(stored.get("files"), list):
+            raise ValueError("Önceki analiz raporu geçersiz")
+        for entry in stored["files"]:
+            if (
+                isinstance(entry, dict)
+                and entry.get("format") == "ELF"
+                and isinstance(entry.get("sha256"), str)
+                and isinstance(entry.get("static_counts"), dict)
+                and all(isinstance(value, int) for value in entry["static_counts"].values())
+                and entry["static_counts"].get("instructions", 0) > 0
+            ):
+                previous[entry["sha256"]] = entry
+    for name in a.files:
+        try:
+            result = analyze_one(name, previous)
+            reports.append(result)
+            if result["format"] == "ELF":
+                previous[result["sha256"]] = result
+                counts = result["static_counts"]
+                if result.get("reused"):
+                    print("Önceki ölçüm · ", end="")
+                print(
+                    f"{name} · {result['arch']} · {counts['instructions']:,} komut · "
+                    f"{counts.get('calls', 0):,} çağrı noktası · "
+                    f"{counts.get('jump_to_next', 0):,} sonraki komuta atlama",
+                    flush=True,
+                )
+            else:
+                print(
+                    f"{name} · {result['format']} · {result['source'].get('lines', [])}", flush=True
+                )
+        except (OSError, ValueError, SyntaxError, subprocess.SubprocessError) as error:
+            failed.append(dict(name=name, error=str(error)))
+            print(f"{name} · hata — {error}", flush=True)
+    total = sum(r["format"] == "ELF" for r in reports)
+    groups = Counter(
+        group for r in reports for group in r.get("short_backward_edges_with_calls", {})
+    )
+    summary = dict(
+        elf_count=total, files_with_possible_loop_calls=dict(groups), files=reports, errors=failed
+    )
+    if total:
+        for group, description in [
+            ("copy", "kopyalama"),
+            ("allocate", "bellek ayırma"),
+            ("io", "giriş/çıkış"),
+            ("sync", "kilitleme"),
+        ]:
+            print(f"Olası kısa döngülerde {description} · {groups[group]}/{total} dosya")
+    print("Statik bulgular çalışma sıklığını veya hata olduğunu göstermez.")
+    if a.report:
+        with a.report.open("x", encoding="utf-8") as file:
+            json.dump(summary, file, ensure_ascii=False, indent=2)
+    if failed:
+        raise ValueError(f"{len(failed)} girdi analiz edilemedi")
+
+
+def add_analyze(commands):
+    p = commands.add_parser("analyze", help="Dosyaları çalıştırmadan ortak maliyetleri tara")
+    p.add_argument("files", nargs="+")
+    p.add_argument("--report", type=Path)
+    p.add_argument("--reuse", type=Path, help="İçeriği aynı ELF dosyaları için eski raporu kullan")
+    p.set_defaults(handler=analyze_command)

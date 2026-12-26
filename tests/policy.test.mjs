@@ -1,0 +1,42 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import {originOf, patternFor, candidate, select} from "../tabs/policy.mjs"
+
+const site = "https://example.test"
+const enabled = new Set([site])
+const now = 1234567
+const delay = 60000
+const tab = {id: 5, url: site + "/notes", lastAccessed: now - delay, autoDiscardable: true, status: "complete"}
+
+test("site permission is scoped to the exact origin", () => {
+  assert.equal(originOf("chrome://settings/"), null)
+  assert.equal(originOf("file:///example"), null)
+  assert.equal(originOf("bad url"), null)
+  assert.equal(originOf(site + ":8080/path"), site + ":8080")
+  assert.equal(patternFor(site + ":8080"), site + "/*")
+  assert.equal(candidate(tab, enabled, now, delay), true)
+  for (const url of [site + ".net", "http://example.test/", site + ":8080", undefined]) {
+    assert.equal(candidate({...tab, url}, enabled, now, delay), false)
+  }
+})
+
+test("protect active, recent, private, playing, pinned and navigating tabs", () => {
+  for (const fields of [
+    {active:true}, {audible:true}, {pinned:true}, {highlighted:true},
+    {incognito:true}, {autoDiscardable:false}, {discarded:true}, {status:"loading"},
+    {lastAccessed:now-delay+1}, {lastAccessed:undefined}, {pendingUrl:site}, {id:-1}
+  ]) {
+    assert.equal(candidate({...tab, ...fields}, enabled, now, delay), false)
+  }
+})
+
+test("preserve the six newest background pages and release at most four", () => {
+  const tabs = Array.from({length: 1000}, (_, id) => ({...tab, id, lastAccessed: id})).reverse()
+  for (const n of [0,1,6,7,9,10,500,1000]) {
+    const {limit, ordered} = select(tabs.slice(0,n), enabled, now, delay, 6)
+    assert.equal(limit, Math.min(4, Math.max(0, n-6)))
+    if (n > 0) assert.equal(ordered[0].id, tabs[ n - 1 ].id)
+  }
+  const other = tabs.map(t=>({...t, url: "https://other.example"}))
+  assert.equal(select([...other, ...tabs.slice(0,5)], enabled, now, delay, 6).limit, 0)
+})
