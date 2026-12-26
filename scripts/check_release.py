@@ -76,6 +76,16 @@ def main():
     with zipfile.ZipFile(DIST / "tavu-tabs.zip") as archive:
         if archive.testzip() or "manifest.json" not in archive.namelist():
             raise ValueError("extension package invalid")
+        files = {
+            path.relative_to(ROOT / "tabs").as_posix(): path
+            for path in (ROOT / "tabs").rglob("*")
+            if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
+        }
+        if sorted(archive.namelist()) != sorted(files):
+            raise ValueError("extension package file list outdated")
+        for name, path in files.items():
+            if archive.read(name) != path.read_bytes():
+                raise ValueError(f"extension package outdated: {name}")
     with tarfile.open(ROOT / "tavu.tar.gz") as archive:
         for member in archive:
             if set(Path(member.name).parts) & {
