@@ -140,6 +140,7 @@ def show_analysis(report):
             "array-concat-to-push": "Her adımda dizi birleştirme",
             "list-copy-to-append": "Listenin tümünü kopyalama",
             "copy-sum": "Dizi kopyalamadan doğrudan toplama",
+            "sum-range": "range değerlerini ara kopya olmadan toplama",
             "stream-sum": "Ara liste üzerinden toplama",
         }
         note = ", ".join(escape(labels.get(key, key)) for key in rules)

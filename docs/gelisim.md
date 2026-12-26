@@ -80,6 +80,20 @@ Derlenmiş Go istemcisi `-n 37 -boundaries` modunda önce yükten ayrı olarak �
 
 `scripts/bench_api.py --concurrency` ve Go istemcisinin `-concurrency` seçeneği 1–256 arası paralel istek kabul eder. Varsayılan 16’dır. `scripts/namespace_gate.sh .work/yeni-gecikme latency` ürün API’sini 1, 16 ve 64 eşzamanlı istekle, her ayar için dört kez ölçer. Node.js ve Bun özgün ayarlarıyla ve ayrı bellek seçenekleriyle çalışır. İstemci p50, p95, p99 ve en yüksek gecikmeyi mikrosaniye cinsinden kaydeder. Bu işlem süreli bir Namespace makinesi açar.
 
+## 2.0.0-dev.7 · Python range toplamlarında ara kopyayı kaldırma
+
+Tek dönüş deyiminden oluşan bir işlevde `sum(list(range(...)))` ve `sum(tuple(range(...)))` ifadeleri için `sum(range(...))` adayını üretir. Sayılar aynı sırayla toplanır. Kural bir, iki veya üç basit aralık argümanıyla sınırlıdır. Kodda yerleşik işlevlerin adlarına bağlama yapılmışsa ilgili dönüşüm atlanır. Dinamik olarak değiştirilen yerleşik işlevler ve bellek yetersizliğinde ortaya çıkan istisnalar için davranış eşitliği garanti edilmez.
+
+[Yerel ölçüm](../benchmarks/range-sum-python.json) beş tekrar ve iki ayrı doğrulama girdisi içerir. [Örnek işlev](../example/range_sum.py) bir milyon tamsayıyı artan sırada toplarken medyan süre 99,3 ms’den 42,4 ms’ye, tepe RSS medyanı 48,4 MiB’den 10,1 MiB’ye indi. İkinci girdi 3.000.000’dan başlayıp ikişer azalan 1,5 milyon tamsayıydı. Medyan süre 109,7 ms’den 57,2 ms’ye, tepe RSS medyanı 67,6 MiB’den 10,1 MiB’ye indi. Deney diğer işlerin de çalıştığı makinede iki mantıksal işlemciye bağlandı. Sonuçlar bu örneğe özgüdür.
+
+```bash
+out=$(mktemp -d)
+echo '[["0","1000000","1"],["3000000","0","-2"]]' > "$out/cases.json"
+echo '[["3","3","1"],["-7","20","3"]]' > "$out/check.json"
+taskset -c 2,3 ./tavu optimize --runs 5 --cases "$out/cases.json" --verify-cases "$out/check.json" -o "$out/result" -- python3 example/range_sum.py
+./tavu verify "$out/result"
+```
+
 ## Açık çalışmalar
 
 1. Gerçekçi yükte yavaş yanıtları karşılaştırırken bellek kazancının gecikme bedelini incele.

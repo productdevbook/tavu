@@ -88,7 +88,7 @@ def candidate_loop(function):
     return update, name, item
 
 
-def materialized_sum(fn):
+def sum_argument(fn):
     if fn.decorator_list or len(fn.body) != 1 or not isinstance(fn.body[0], ast.Return):
         return None
     call = fn.body[0].value
@@ -99,7 +99,67 @@ def materialized_sum(fn):
         and not call.keywords
     ):
         return None
-    seq = call.args[0]
+    return call.args[0]
+
+
+def copied_range(seq):
+    """Match only a direct list/tuple copy of the built-in integer range."""
+    if not (
+        isinstance(seq, ast.Call)
+        and isinstance(seq.func, ast.Name)
+        and seq.func.id in ("list", "tuple")
+        and len(seq.args) == 1
+        and not seq.keywords
+        and seq.lineno == seq.end_lineno
+    ):
+        return None
+    inner = seq.args[0]
+    if not (
+        isinstance(inner, ast.Call)
+        and is_name(inner.func, "range")
+        and 1 <= len(inner.args) <= 3
+        and not inner.keywords
+    ):
+        return None
+    for part in inner.args:
+        if isinstance(part, ast.UnaryOp) and isinstance(part.op, (ast.USub, ast.UAdd)):
+            part = part.operand
+        if not (
+            isinstance(part, ast.Name)
+            or (isinstance(part, ast.Constant) and type(part.value) is int)
+        ):
+            return None
+    return inner
+
+
+def bound_name(node):
+    """Conservatively detect bindings anywhere in the input, including pattern captures."""
+    if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+        return node.id
+    if isinstance(node, ast.arg):
+        return node.arg
+    if isinstance(
+        node,
+        (
+            ast.FunctionDef,
+            ast.AsyncFunctionDef,
+            ast.ClassDef,
+            ast.ExceptHandler,
+            ast.MatchAs,
+            ast.MatchStar,
+        ),
+    ):
+        return node.name
+    if isinstance(node, ast.MatchMapping):
+        return node.rest
+    if isinstance(node, ast.alias):
+        return node.asname or node.name.split(".")[0]
+    if isinstance(node, ast.Attribute) and not isinstance(node.ctx, ast.Load):
+        return node.attr
+    return None
+
+
+def materialized_sum(seq):
     if not (
         isinstance(seq, ast.ListComp) and len(seq.generators) == 1 and seq.lineno == seq.end_lineno
     ):
@@ -143,7 +203,13 @@ def python_copy(source, output):
         encoding = stream.encoding
         code = stream.read()
     tree = ast.parse(code)
+    available = {"sum", "range", "list", "tuple"}
     for node in ast.walk(tree):
+        binding = bound_name(node)
+        if binding == "*":
+            available.clear()
+        else:
+            available.discard(binding)
         if isinstance(node, ast.Name) and node.id in (
             "__file__",
             "eval",
@@ -162,13 +228,7 @@ def python_copy(source, output):
             return {"skip": True, "lines": []}
     lines = code.splitlines(keepends=True)
     changes, rules = [], []
-    shadow = any(
-        (isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and n.id in ("sum", "range"))
-        or (isinstance(n, ast.arg) and n.arg in ("sum", "range"))
-        or (isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name in ("sum", "range"))
-        or (isinstance(n, ast.alias) and (n.asname or n.name) in ("sum", "range", "*"))
-        for n in ast.walk(tree)
-    )
+    shadow = not {"sum", "range"}.issubset(available)
     for fn in tree.body:
         if not isinstance(fn, ast.FunctionDef):
             continue
@@ -185,7 +245,20 @@ def python_copy(source, output):
             ).decode()
             changes.append(update.lineno)
             rules.append("list-copy-to-append")
-        if not shadow and (seq := materialized_sum(fn)):
+        if shadow:
+            continue
+        argument = sum_argument(fn)
+        if (inner := copied_range(argument)) and argument.func.id in available:
+            i = argument.lineno - 1
+            before = lines[i].encode("utf-8")
+            lines[i] = (
+                before[: argument.col_offset]
+                + before[inner.col_offset : inner.end_col_offset]
+                + before[argument.end_col_offset :]
+            ).decode()
+            changes.append(argument.lineno)
+            rules.append("sum-range")
+        elif seq := materialized_sum(argument):
             i = seq.lineno - 1
             before = lines[i].encode("utf-8")
             lines[i] = (
