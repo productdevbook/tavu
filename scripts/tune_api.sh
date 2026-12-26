@@ -7,7 +7,7 @@ for route in products batch; do
   script=products count=16000
   if [[ $route == batch ]]; then script=server count=400; fi
   printf '[["-route","%s","-n","%s"]]\n' "$route" "$count" > "$out/cases.json"
-  printf '[["-route","%s","-n","37","-offset","3"]]\n' "$route" > "$out/check.json"
+  printf '[["-route","%s","-n","37","-offset","3","-boundaries"]]\n' "$route" > "$out/check.json"
   extra=()
   if [[ -n ${TAVU_SUSTAIN_SECONDS:-} ]]; then
     printf '[["-route","%s"]]\n' "$route" > "$out/$route-timed.json"

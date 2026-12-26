@@ -13,14 +13,31 @@ cleanup() {
   python3 -c 'import shutil,sys; shutil.rmtree(sys.argv[1])' "$tmp"
 }
 trap cleanup EXIT
-mkdir -p "$tmp"/{bin,dist,example,out}
+mkdir -p "$tmp"/{bin,dist,example,out,scripts}
 cp -L "$(command -v node)" "$(command -v bun)" "$tmp/bin/"
-cp dist/tavu-linux "$tmp/dist/"
-cp example/server.cjs "$tmp/example/"
+if [[ ${2:-gate} == latency ]]; then
+  cp scripts/bench_{latency,api}.py "$tmp/scripts/"
+  cp example/products.cjs "$tmp/example/"
+elif [[ ${2:-gate} == gate ]]; then
+  cp dist/tavu-linux "$tmp/dist/"
+  cp example/server.cjs "$tmp/example/"
+else
+  echo 'Expected gate or latency' >&2
+  exit 1
+fi
 go build -trimpath -o "$tmp/out/load" scripts/api_load.go
 cd "$tmp"
+if [[ ${2:-gate} == latency ]]; then
+  cat > gate.sh <<'LATENCY'
+set -eu
+export PATH=/bench/bin:$PATH
+sha256sum -c hashes
+python3 scripts/bench_latency.py out
+tar -czf /tmp/reports.tgz out/latency.json
+LATENCY
+else
 printf '%s\n' '[["-route","batch","-n","300"]]' >fixed.json
-printf '%s\n' '[["-route","batch","-n","37","-offset","3"]]' >check.json
+printf '%s\n' '[["-route","batch","-n","37","-offset","3","-boundaries"]]' >check.json
 printf '%s\n' '[["-route","batch"]]' >timed.json
 cat > gate.sh <<'GATE'
 set -eu
@@ -35,9 +52,11 @@ for r in node bun; do
 done
 tar -czf /tmp/reports.tgz out/node/report.json out/bun/report.json
 GATE
-sha256sum bin/* dist/* example/* out/load *.json gate.sh > hashes
+fi
+shopt -s nullglob
+sha256sum bin/* dist/* scripts/* example/* out/load *.json gate.sh > hashes
 cp hashes "$out/"
-tar -I 'gzip -1' -cf payload.tgz bin dist example out *.json hashes gate.sh
+tar -I 'gzip -1' -cf payload.tgz bin dist scripts example out *.json hashes gate.sh
 if [[ ${TAVU_PREPARE_ONLY:-0} == 1 ]]; then
   tar -tzf payload.tgz
   exit 0

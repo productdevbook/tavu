@@ -1,6 +1,8 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 )
@@ -30,5 +32,30 @@ func TestEmptyAndCeiling(t *testing.T) {
 	h.observe(1001 * time.Nanosecond)
 	if h.percentile(2, 50) != 1 || h.percentile(2, 95) != 2 {
 		t.Fatal("expected upper bounds")
+	}
+}
+
+func TestResponseContract(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" || r.URL.RequestURI() != "/products/0" {
+			w.WriteHeader(400)
+			return
+		}
+		w.WriteHeader(404)
+		w.Write([]byte("bad"))
+	}))
+	defer srv.Close()
+	for _, tc := range []struct {
+		method string
+		status int
+		body   string
+		want   bool
+	}{
+		{"POST", 404, "bad", true}, {"GET", 404, "bad", false}, {"POST", 200, "bad", false},
+		{"POST", 404, "ba", false}, {"POST", 404, "BAD", false}, {"POST", 404, "", false},
+	} {
+		if check(srv.Client(), tc.method, srv.URL+"/products/0", tc.status, []byte(tc.body)) != tc.want {
+			t.Errorf("unexpected check result for %+v", tc)
+		}
 	}
 }

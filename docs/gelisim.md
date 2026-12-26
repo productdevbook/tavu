@@ -74,9 +74,15 @@ Dizi API’si yol bileşenini yalnız ondalık pozitif tamsayı olarak kabul ede
 
 Node.js üzerinde özgün ve güvenli kaynak dönüşümünden geçmiş sunucu; geçerli `/1` yanıtının yanında alt/üst sınırlar, kesir, işaretli sayı, başında sıfır, onaltılık sayı ve bozuk yollarla ayrı ayrı sınandı. Ürün API’sinde katı yol eşleşmesi, sorgu eki ve POST hata yanıtı da kontrol edildi. Bunlar doğruluk regresyon testleridir; performans seçimine katılmaz ve seçim eşikleri değişmedi.
 
+## 2.0.0-dev.6 · HTTP sözleşmesi ve eşzamanlılık
+
+Derlenmiş Go istemcisi `-n 37 -boundaries` modunda önce yükten ayrı olarak ürün API’sinde sekiz, dizi API’sinde on bir istek gönderir. HTTP yöntemi ve yol için beklenen durum kodu ile gövdeyi denetler. Yanlış veya beklenenden uzun içerik testi durdurur. 37 normal istek ayrı sayılır. Bu ek kontroller yalnız doğrulamaya ayrılmış girdilerde kullanılır. Ölçülen sabit iş sayısını veya zamanlı testleri değiştirmez.
+
+`scripts/bench_api.py --concurrency` ve Go istemcisinin `-concurrency` seçeneği 1–256 arası paralel istek kabul eder. Varsayılan 16’dır. `scripts/namespace_gate.sh .work/yeni-gecikme latency` ürün API’sini 1, 16 ve 64 eşzamanlı istekle, her ayar için dört kez ölçer. Node.js ve Bun özgün ayarlarıyla ve ayrı bellek seçenekleriyle çalışır. İstemci p50, p95, p99 ve en yüksek gecikmeyi mikrosaniye cinsinden kaydeder. Bu işlem süreli bir Namespace makinesi açar.
+
 ## Açık çalışmalar
 
-1. Go API istemcisinin sabit iş doğrulamasına beklenen hata yanıtlarını ekle; yöntem, durum kodu ve gövdeyi derlenmiş istemciyle doğrula.
+1. Gerçekçi yükte yavaş yanıtları karşılaştırırken bellek kazancının gecikme bedelini incele.
 2. İstek gecikmesini ayrı, yalıtılmış bir deneyde incele. Yük artınca p95 ve p99 gerilemesini görünür kıl.
 3. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları gerçek deney tamamlandığında değerlendir. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.
 4. Node.js ve Bun dışındaki çalışma ortamlarında ölçümlü adaylar geliştir.

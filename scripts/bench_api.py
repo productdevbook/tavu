@@ -14,6 +14,8 @@ def measure(command, route, args):
     with tempfile.TemporaryDirectory() as state:
         env = dict(os.environ, TAVU_RUN_DIR=state)
         client = ["taskset", "-c", args.client, args.out / "load", "-route", route]
+        if args.concurrency != 16:
+            client.extend(["-concurrency", str(args.concurrency)])
         if args.latency:
             client.append("-latency")
         with subprocess.Popen(["taskset", "-c", args.server, *command], env=env) as server:
@@ -79,6 +81,7 @@ def main():
     parser.add_argument(
         "--latency", action="store_true", help="Collect client latency percentiles per trial"
     )
+    parser.add_argument("--concurrency", type=int, default=16)
     parser.add_argument("--server", default="0,1,2,6,7,8")
     parser.add_argument("--client", default="3,4,5,9,10,11")
     parser.add_argument(
@@ -87,10 +90,12 @@ def main():
         help="Compare batch source changes without runtime flags or allocator settings",
     )
     args = parser.parse_args()
+    if not 1 <= args.concurrency <= 256:
+        parser.error("--concurrency must be 1..256")
     data = dict(
         server_cpus=args.server,
         client_cpus=args.client,
-        concurrency=16,
+        concurrency=args.concurrency,
         latency=args.latency,
         warmup_seconds=1,
         trial_seconds=5,

@@ -47,14 +47,39 @@ func fixture(route string, i int) (string, []byte) {
 	return "/products/" + strconv.Itoa(i), b
 }
 
-func check(client *http.Client, url string, expected []byte) bool {
-	resp, err := client.Get(url)
+type boundary struct {
+	method, path string
+	status       int
+	body         string
+}
+
+func boundaries(route string) []boundary {
+	if route == "batch" {
+		cases := []boundary{{"GET", "/1", 200, "0"}, {"GET", "/2", 200, "19"}}
+		for _, path := range []string{"/0", "/20001", "/1.5", "/", "/-1", "/01", "/0x10", "//1", "/1?x=1"} {
+			cases = append(cases, boundary{"GET", path, 400, ""})
+		}
+		return cases
+	}
+	cases := []boundary{{"POST", "/products/0", 404, ""}}
+	for _, path := range []string{"/products/8", "/products/-1", "/products/x", "/products/", "/products/00", "/products/1?x=1", "/other/1"} {
+		cases = append(cases, boundary{"GET", path, 404, ""})
+	}
+	return cases
+}
+
+func check(client *http.Client, method, url string, status int, expected []byte) bool {
+	req, err := http.NewRequest(method, url, nil)
+	if err != nil {
+		return false
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return false
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, int64(len(expected)+1)))
-	return err == nil && resp.StatusCode == 200 && bytes.Equal(body, expected)
+	return err == nil && resp.StatusCode == status && bytes.Equal(body, expected)
 }
 
 // Decimal buckets give exact microsecond ceilings through 1 ms and at most
@@ -111,24 +136,39 @@ func main() {
 	duration := flag.Duration("duration", 0, "timed load duration")
 	latency := flag.Bool("latency", false, "measure successful timed requests including body verification")
 	offset := flag.Int("offset", 0, "first fixture")
-	const concurrency = 16
+	var concurrency int
+	flag.IntVar(&concurrency, "concurrency", 16, "HTTP workers (1 to 256)")
+	verify := flag.Bool("boundaries", false, "check method, path, status and response body separately before fixed-count work")
 	flag.Parse()
-	if (*route != "products" && *route != "batch") || (*n > 0) == (*duration > 0) || *offset < 0 || (*latency && *n > 0) || *duration < 0 || *n < 0 {
+	if flag.NArg() != 0 || concurrency < 1 || concurrency > 256 || (*verify && *n <= 0) || (*route != "products" && *route != "batch") || (*n > 0) == (*duration > 0) || *offset < 0 || (*latency && *n > 0) || *duration < 0 || *n < 0 {
 		log.Fatal("invalid route or load parameters")
 	}
 	port, err := os.ReadFile(filepath.Join(os.Getenv("TAVU_RUN_DIR"), "port"))
 	if err != nil {
 		log.Fatal(err)
 	}
+	portNumber, err := strconv.Atoi(string(port))
+	if err != nil || portNumber < 1 || portNumber > 65535 {
+		log.Fatal("invalid port")
+	}
+	base := "http://127.0.0.1:" + strconv.Itoa(portNumber)
 	var urls [8]string
 	var want [8][]byte
 	for i := range urls {
 		path, b := fixture(*route, i)
-		urls[i] = "http://127.0.0.1:" + string(port) + path
+		urls[i] = base + path
 		want[i] = b
 	}
 	client := &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: concurrency, DisableCompression: true}, Timeout: 5 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if *verify {
+		for _, test := range boundaries(*route) {
+			if !check(client, test.method, base+test.path, test.status, []byte(test.body)) {
+				log.Fatalf("unexpected response for %s %s (expected %d and %q)", test.method, test.path, test.status, test.body)
+			}
+		}
+		fmt.Println("boundaries", len(boundaries(*route)))
+	}
 	var seq atomic.Int64
 	type counts struct {
 		OK, Errors int64
@@ -153,7 +193,7 @@ func main() {
 				if *latency {
 					before = time.Now()
 				}
-				if check(client, urls[i], want[i]) {
+				if check(client, http.MethodGet, urls[i], http.StatusOK, want[i]) {
 					c.OK++
 					if *latency {
 						c.times.observe(time.Since(before))
