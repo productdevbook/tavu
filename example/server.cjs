@@ -10,8 +10,13 @@ function collect(n) {
 }
 
 const server = http.createServer((req, res) => {
-  const size = Number(req.url.slice(1))
-  if (!Number.isInteger(size) || size < 1 || size > 20000) {
+  const raw = req.url.slice(1)
+  if (!/^[1-9]\d*$/.test(raw)) {
+    res.writeHead(400).end()
+    return
+  }
+  const size = Number(raw)
+  if (size > 20000) {
     res.writeHead(400).end()
     return
   }
@@ -23,3 +28,4 @@ server.listen(0, "127.0.0.1", () => {
   if (process.env.TAVU_RUN_DIR) fs.writeFileSync(process.env.TAVU_RUN_DIR + "/port", String(port))
   else console.log("http://127.0.0.1:" + port + "/9000")
 })
+

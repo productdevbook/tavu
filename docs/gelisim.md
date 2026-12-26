@@ -68,8 +68,16 @@ Yerel işlev kontrolünde iki ortamda toplam 145.020 başarılı yanıt ölçül
 
 Hesaplara eksik bloklar katılmaz. Her dayanıklılık koşusu yeni bir sunucu başlattığı için koşular arası pozitif eğim tek başına süreç içi bellek sızıntısı kanıtı değildir. Değişen sistem koşullarını veya deney sırasını da yansıtabilir. Süreç içindeki büyüme için PSS farkı, tekrar kararlılığı için MAD ve koşular arası yön için eğim birlikte değerlendirilmelidir.
 
+## 2.0.0-dev.5 · API yol sınırları
+
+Dizi API’si yol bileşenini yalnız ondalık pozitif tamsayı olarak kabul eder. Böylece JavaScript `Number()` dönüşümünün daha önce 16 saydığı `/0x10` ve başında sıfır bulunan `/01` artık 400 döndürür.
+
+Node.js üzerinde özgün ve güvenli kaynak dönüşümünden geçmiş sunucu; geçerli `/1` yanıtının yanında alt/üst sınırlar, kesir, işaretli sayı, başında sıfır, onaltılık sayı ve bozuk yollarla ayrı ayrı sınandı. Ürün API’sinde katı yol eşleşmesi, sorgu eki ve POST hata yanıtı da kontrol edildi. Bunlar doğruluk regresyon testleridir; performans seçimine katılmaz ve seçim eşikleri değişmedi.
+
 ## Açık çalışmalar
 
-1. Yeni adayların gerçekçi API yüklerinde etkisini ölç. Eşdeğerlik testlerine hata yanıtları ve sınır girdileri ekle.
+1. Go API istemcisinin sabit iş doğrulamasına beklenen hata yanıtlarını ekle; yöntem, durum kodu ve gövdeyi derlenmiş istemciyle doğrula.
 2. İstek gecikmesini ayrı, yalıtılmış bir deneyde incele. Yük artınca p95 ve p99 gerilemesini görünür kıl.
 3. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları gerçek deney tamamlandığında değerlendir. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.
+4. Node.js ve Bun dışındaki çalışma ortamlarında ölçümlü adaylar geliştir.
+
