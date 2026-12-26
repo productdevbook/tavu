@@ -136,3 +136,48 @@ class SustainTests(unittest.TestCase):
         opts.sustain_limit = None
         confirm_mock.side_effect = [dict(recommended="release")]
         self.assertEqual(len(try_candidates(opts, Path("."), ["first", "second"], [[]])), 1)
+
+    def test_long_tail_can_veto_throughput_win(self):
+        for p95, p99, expected in [
+            (100, 200, "source"),
+            (101, 200, "release"),
+            (90, 201, "release"),
+        ]:
+            with self.subTest(p95=p95, p99=p99):
+                samples = case(row(200, 70))
+                for key, rows in samples.items():
+                    for record in rows:
+                        record["latency_us"] = dict(
+                            p50=20,
+                            p95=100 if key == "release" else p95,
+                            p99=200 if key == "release" else p99,
+                            max=1000,
+                        )
+                result = evaluate("source", [samples], 3, 2, True)
+                self.assertEqual(result["recommended"], expected)
+                html = sustained_section(result, 3)
+                self.assertIn("p95 (µs)", html)
+                self.assertEqual("gecikmesi arttı" in html, expected == "release")
+                report = dict(
+                    sustained=result,
+                    sustain_policy=dict(prior=[], limit=1, cases=1, duration=2, latency=True),
+                    comparison={
+                        "source": [dict(passes=True, ratios=dict(seconds=0.5, tree_pss_kib=0.8))]
+                    },
+                )
+                self.assertEqual(validate_attempts(report, "source", 3), expected)
+                result["medians"][0]["source"]["p95_us"] = 1
+                with self.assertRaises(ValueError):
+                    validate_attempts(report, "source", 3)
+
+    def test_malformed_latency_refused(self):
+        for values in [
+            None,
+            {},
+            dict(p50=0, p95=10, p99=10, max=20),
+            dict(p50=True, p95=10, p99=10, max=20),
+            dict(p50=5, p95=10, p99=9, max=20),
+            dict(p50=5, p95=10, p99=10, max=3_000_000),
+        ]:
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                normalized(dict(row(), latency_us=values), 2, True)

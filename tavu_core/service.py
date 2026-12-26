@@ -107,8 +107,11 @@ def measure_service(a, command, case, *, timed=False):
             if len(raw) > 4096 or err.read(1):
                 raise ValueError("Sürekli yük istemcisi yalnızca kısa bir JSON sonucu yazmalı")
             result = json.loads(raw)
-            if not isinstance(result, dict) or set(result) != {"ok", "errors", "seconds"}:
-                raise ValueError("İstemci JSON alanları ok, errors ve seconds olmalı")
+            required = {"ok", "errors", "seconds"}
+            if getattr(a, "sustain_latency", False):
+                required.add("latency_us")
+            if not isinstance(result, dict) or set(result) != required:
+                raise ValueError("Beklenen istemci JSON alanları " + ", ".join(sorted(required)))
             return dict(
                 **result,
                 observed_seconds=elapsed,

@@ -94,10 +94,20 @@ taskset -c 2,3 ./tavu optimize --runs 5 --cases "$out/cases.json" --verify-cases
 ./tavu verify "$out/result"
 ```
 
+## 2.0.0-dev.8 · Yavaş yanıtları seçimde koruma
+
+`--sustain-seconds 5 --sustain-latency` ile istemciye `-latency` de iletilir. İstemci JSON sonucundaki `latency_us` nesnesi pozitif tamsayı olarak p50, p95, p99 ve max alanlarını artan veya eşit sırada vermelidir. Süreler mikrosaniye cinsindendir. Hız, CPU ve PSS koşulları sağlansa bile herhangi bir girdide p95 ya da p99 medyanı özgün sürümden yüksekse aday elenir. Bozuk verilerle optimizasyon uygulanmaz. Ölçüm gürültüsü küçük farklarda seçimi etkileyebilir. Varsayılan istemci protokolü değişmedi.
+
+```bash
+TAVU=./tavu TAVU_SUSTAIN_SECONDS=5 TAVU_SUSTAIN_LATENCY=1 scripts/tune_api.sh "$(mktemp -d)"
+```
+
+[Namespace gecikme deneyi](gecikme.md) farklı ayarların yükle birlikte nasıl değiştiğini gösterir. Bu deneyde ayarlar doğrudan çalıştırıldı. Otomatik seçim kararı ayrı bir işlemdir.
+
 ## Açık çalışmalar
 
 1. Gerçekçi yükte yavaş yanıtları karşılaştırırken bellek kazancının gecikme bedelini incele.
-2. İstek gecikmesini ayrı, yalıtılmış bir deneyde incele. Yük artınca p95 ve p99 gerilemesini görünür kıl.
+2. Ürün API’sinde gecikme artışını önleyen yeni adayları üç yük düzeyinde doğrula.
 3. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları gerçek deney tamamlandığında değerlendir. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.
 4. Node.js ve Bun dışındaki çalışma ortamlarında ölçümlü adaylar geliştir.
 

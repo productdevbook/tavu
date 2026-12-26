@@ -47,7 +47,7 @@ dist/tavu-linux --version
 node -v
 bun --version
 for r in node bun; do
-  dist/tavu-linux optimize --probe out/load --cases fixed.json --verify-cases check.json --sustain-seconds 5 --sustain-limit 2 --sustain-cases timed.json --runs 5 --warmup-ms 200 --tree-ms 20 -o "out/$r" -- "$r" example/server.cjs
+  dist/tavu-linux optimize --probe out/load --cases fixed.json --verify-cases check.json --sustain-seconds 5 --sustain-latency --sustain-limit 2 --sustain-cases timed.json --runs 5 --warmup-ms 200 --tree-ms 20 -o "out/$r" -- "$r" example/server.cjs
   dist/tavu-linux verify "out/$r"
 done
 tar -czf /tmp/reports.tgz out/node/report.json out/bun/report.json

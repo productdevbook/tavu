@@ -383,6 +383,8 @@ def command(a):
             a.tree_ms = 25
     if a.tree_ms is not None and a.tree_ms < 1:
         raise ValueError("Örnekleme aralığı en az 1 ms olmalı")
+    if a.sustain_latency and not a.sustain_seconds:
+        raise ValueError("--sustain-latency için --sustain-seconds gerekli")
     if a.sustain_limit is not None and (not a.sustain_seconds or a.sustain_limit < 1):
         raise ValueError("--sustain-limit için --sustain-seconds ve pozitif aday sınırı gerekli")
     if a.sustain_cases and not a.sustain_seconds:
@@ -482,6 +484,7 @@ def command(a):
             report["sustained"] = sustained_result[-1]
             report["sustain_policy"] = dict(
                 limit=a.sustain_limit or 1,
+                latency=a.sustain_latency,
                 duration=a.sustain_seconds,
                 cases=len(sustained),
                 prior=sustained_result[:-1],
@@ -556,6 +559,11 @@ def add_optimize(commands):
         "--sustain-limit",
         type=int,
         help="İlk aşamayı geçen en fazla kaç aday doğrulansın (varsayılan 1)",
+    )
+    p.add_argument(
+        "--sustain-latency",
+        action="store_true",
+        help="İstek gecikmesinde p95 veya p99 artarsa adayı ele",
     )
     p.add_argument("--probe", type=Path, help="Sunucu çalışırken koşacak test istemcisi")
     p.add_argument("--warmup-ms", type=int, default=500, help="Test istemcisi öncesi bekleme")

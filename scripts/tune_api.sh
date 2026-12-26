@@ -12,6 +12,7 @@ for route in products batch; do
   if [[ -n ${TAVU_SUSTAIN_SECONDS:-} ]]; then
     printf '[["-route","%s"]]\n' "$route" > "$out/$route-timed.json"
     extra=(--sustain-seconds "$TAVU_SUSTAIN_SECONDS" --sustain-cases "$out/$route-timed.json")
+    if [[ ${TAVU_SUSTAIN_LATENCY:-0} == 1 ]]; then extra+=(--sustain-latency); fi
   fi
   for runtime in node bun; do
     target="$out/$route-$runtime"

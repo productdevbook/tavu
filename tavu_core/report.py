@@ -178,6 +178,9 @@ def decision(report, index, memory):
                 reasons.append("bellek kazancı %3 altında")
             if ratios["cpu_seconds"] > 1:
                 reasons.append("CPU süresi arttı")
+            for key in ("p95_us", "p99_us"):
+                if ratios.get(key, 1) > 1:
+                    reasons.append(f"{key[:3]} gecikmesi arttı")
             wins = int(check["paired_wins"])
             if wins < required:
                 reasons.append(f"birlikte kazanç {wins}/{runs}, gereken en az {required}")
@@ -239,7 +242,12 @@ def sustained_section(result, runs):
                     number(row["tree_pss_kib"] / 1024),
                 ]
             )
-        text += table([f"Girdi {index + 1}", "İstek/sn", "CPU (µs/istek)", "PSS (MiB)"], rows)
+        headings = [f"Girdi {index + 1}", "İstek/sn", "CPU (µs/istek)", "PSS (MiB)"]
+        if "p95_us" in case["release"]:
+            headings.extend(["p95 (µs)", "p99 (µs)"])
+            for values, key in zip(rows, ("release", candidate), strict=True):
+                values.extend([number(case[key]["p95_us"]), number(case[key]["p99_us"])])
+        text += table(headings, rows)
         text += decision(dict(result, runs=runs), index, "tree_pss_kib")
     return text
 
