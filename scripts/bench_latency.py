@@ -13,10 +13,21 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--server", default="0-3")
     parser.add_argument("--client", default="4-7")
+    parser.add_argument(
+        "--source", type=Path, help="Compare the generated products script to the original"
+    )
     args = parser.parse_args()
     args.latency = True
     commands = [["node"], ["node", "--optimize-for-size"], ["bun"], ["bun", "--smol"]]
-    groups = {workers: {" ".join(cmd): [] for cmd in commands} for workers in (1, 16, 64)}
+    variants = {" ".join(cmd): [*cmd, "example/products.cjs"] for cmd in commands}
+    if args.source:
+        variants = {
+            r + suffix: [r, str(path)]
+            for r in ("node", "bun")
+            for suffix, path in [("", "example/products.cjs"), ("+source", args.source)]
+        }
+    names = list(variants)
+    groups = {workers: {name: [] for name in names} for workers in (1, 16, 64)}
     data = {
         "versions": {
             r: subprocess.check_output([r, "--version"], text=True).strip() for r in ("node", "bun")
@@ -29,12 +40,12 @@ def main():
         for index in range(3):
             args.concurrency = (1, 16, 64)[(turn + index) % 3]
             for i in [0, 1, 3, 2]:
-                cmd = commands[(i + turn) % 4]
-                row = measure([*cmd, "example/products.cjs"], "products", args)
+                name = names[(i + turn) % 4]
+                row = measure(variants[name], "products", args)
                 if row["errors"] or not row["ok"]:
                     raise ValueError(row)
-                groups[args.concurrency][" ".join(cmd)].append(row)
-                print(turn + 1, args.concurrency, *cmd, row, flush=True)
+                groups[args.concurrency][name].append(row)
+                print(turn + 1, args.concurrency, name, row, flush=True)
         data["summary"] = {
             n: {k: summarize(rows) for k, rows in entries.items()} for n, entries in groups.items()
         }

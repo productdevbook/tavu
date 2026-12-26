@@ -139,6 +139,102 @@ function arraySum(fn) {
   return {start:init.start,end:last.end,line:init.loc.start.line,replacement,rule:append ? "copy-sum" : "stream-sum"}
 }
 
+// Specialize a closed numeric table queried by strict equality. Only the JSON
+// string is shared. Never cache misses, arbitrary request fields or large bodies.
+function staticJson() {
+  if (!code.includes("stringify") || !code.includes("filter") || !code.includes("reduce")) return
+  const refs = new Map()
+  const cache = "__tavuStaticJson"
+  let unsafe = false
+  visit(ast, n => {
+    if (n.type === "Identifier") {
+      if (!refs.has(n.name)) refs.set(n.name, new Set())
+      refs.get(n.name).add(n.start)
+      if (["Map", cache, "prototype", "__proto__", "toJSON", "globalThis", "global"].includes(n.name))
+        unsafe = true
+    }
+    if (n.type === "WithStatement") unsafe = true
+  })
+  if (unsafe || refs.get("JSON")?.size !== 1 || refs.get("Array")?.size !== 1) return
+  function declaration(stmt) {
+    if (stmt?.type === "VariableDeclaration" && stmt.kind === "const" &&
+        stmt.declarations.length === 1 && stmt.declarations[0].id.type === "Identifier")
+      return stmt.declarations[0]
+  }
+  function field(n, obj) {
+    if (n?.type === "MemberExpression" && !n.optional && !n.computed &&
+        n.object.type === "Identifier" && n.object.name === obj && n.property.type === "Identifier")
+      return n.property.name
+  }
+  function call(n, obj, method, count) {
+    return n?.type === "CallExpression" && !n.optional && n.arguments.length === count &&
+      field(n.callee, obj) === method
+  }
+  function arrow(n, arity) {
+    return n?.type === "ArrowFunctionExpression" && !n.async && n.params.length === arity &&
+      n.params.every(p => p.type === "Identifier")
+  }
+  function properties(n) {
+    return n?.type === "ObjectExpression" && n.properties.every(p =>
+      p.type === "Property" && p.kind === "init" && p.key.type === "Identifier" &&
+      !p.computed && !p.method)
+  }
+  const stmt = ast.body.find(s => call(declaration(s)?.init,"Array","from",2))
+  if (!stmt) return
+  const table = declaration(stmt)
+  const [shape, make] = table.init.arguments
+  if (refs.get(table.id.name).size !== 2 || !properties(shape) || shape.properties.length !== 1 ||
+      shape.properties[0].key.name !== "length" || !arrow(make,2) || !properties(make.body)) return
+  const size = shape.properties[0].value.value
+  const fields = make.body.properties
+  if (!Number.isSafeInteger(size) || size < 1 || size > 4096 || fields.length > 16 ||
+      !fields.every(p => integerTerm(p.value, make.params[1].name))) return
+  const columns = new Set(fields.map(p => p.key.name))
+  let match
+  visit(ast, block => {
+    if (block.type !== "BlockStatement" || block.start < stmt.end) return
+    const statements = block.body
+    for (let i=1; i+2<statements.length; i++) {
+      const key = declaration(statements[i-1])
+      const rows = declaration(statements[i])
+      const total = declaration(statements[i+1])
+      const json = declaration(statements[i+2])
+      if (!key || !rows || !total || !json || !call(rows.init,table.id.name,"filter",1) ||
+          !call(total.init,rows.id.name,"reduce",2) || !call(json.init,"JSON","stringify",1)) continue
+      const filter = rows.init.arguments[0]
+      const [reduce, zero] = total.init.arguments
+      const body = json.init.arguments[0]
+      if (!arrow(filter,1) || filter.params[0].name === key.id.name ||
+          filter.body.type !== "BinaryExpression" || filter.body.operator !== "===" ||
+          !columns.has(field(filter.body.left,filter.params[0].name)) ||
+          filter.body.right.type !== "Identifier" || filter.body.right.name !== key.id.name ||
+          !arrow(reduce,2) || zero.value !== 0 || reduce.body.type !== "BinaryExpression" ||
+          reduce.body.operator !== "+" || reduce.body.left.type !== "Identifier" ||
+          reduce.body.left.name !== reduce.params[0].name ||
+          !columns.has(field(reduce.body.right,reduce.params[1].name)) ||
+          !properties(body) || body.properties.length !== 2 ||
+          !body.properties.every(p=>p.shorthand) ||
+          body.properties[0].value.name !== rows.id.name ||
+          body.properties[1].value.name !== total.id.name ||
+          refs.get(rows.id.name).size !== 3 || refs.get(total.id.name).size !== 2) continue
+      const cut = n => code.slice(n.start,n.end)
+      const value = json.id.name
+      const arg = key.id.name
+      const replacement = `const ${value} = ${cache}.get(${arg}) ?? (() => {
+    ${cut(statements[i])}
+    ${cut(statements[i+1])}
+    ${cut(statements[i+2])}
+    if (${rows.id.name}.length && ${cache}.size < 64 && ${value}.length <= 32768)
+      ${cache}.set(${arg}, ${value})
+    return ${value}
+  })();`
+      match = {start:statements[i].start,end:statements[i+2].end,replacement,
+        line:statements[i].loc.start.line,rule:"static-table-json"}
+    }
+  })
+  if (match) return [match,{start:stmt.end,end:stmt.end,replacement:";\nconst "+cache+" = new Map();"}]
+}
+
 const edits = []
 let skip = false
 visit(ast, node => {
@@ -155,6 +251,7 @@ visit(ast, node => {
       && !node.source.value.startsWith("node:")) skip = true
 })
 if (skip) edits.length = 0
+else if (!edits.length) edits.push(...(staticJson() ?? []))
 // Never combine overlapping replacements.
 if (edits.some((a,i)=>edits.some((b,j)=>i!==j && a.start<b.end && b.start<a.end))) edits.length = 0
 let text = code
@@ -164,4 +261,5 @@ if (edits.length) {
   parse(text, {...options, sourceType:ast.sourceType})
   writeFileSync(output, text, {flag: "wx"})
 }
-console.log(JSON.stringify({lines:edits.map(e=>e.line), rules:edits.map(e=>e.rule), skip, type:ast.sourceType}))
+const changes = edits.filter(e=>e.rule)
+console.log(JSON.stringify({lines:changes.map(e=>e.line), rules:changes.map(e=>e.rule), skip, type:ast.sourceType}))

@@ -19,6 +19,8 @@ Kaynak dönüşümü için `.js`, `.mjs` veya `.cjs` dosyasını doğrudan `node
 
 Yeni `copy-sum` kuralı, bir döngüde her adımda kopyalanan ve ardından yalnızca sayısal toplam almak için kullanılan yerel diziyi kaldırır. [Örnek işlevde](example/copy-sum.cjs) aynı sırada doğrudan toplama yapar. `--no-source` kaynak değişikliklerini kapatır. `--no-combine` birleşik denemeleri kapatır.
 
+[Sabit ürün tablosu deneyi](docs/products.md) Node.js ve Bun için üç yük düzeyinde istek sayısını, RAM tüketimini ve p99 gecikmesini karşılaştırır. Tavu ölçümlerde yeterli kazanç sağlayamayan dönüşümü uygulamaz.
+
 ## Kodu nereden okumalı?
 
 1. [Komut satırı](tavu.py) istenen işlemi seçer.

@@ -75,3 +75,11 @@ class GoProbeTests(unittest.TestCase):
                 self.check_probe(runtime, server, "batch", 11)
                 self.check_probe(runtime, rewritten, "batch", 11)
                 self.check_probe(runtime, ROOT / "example/products.cjs", "products", 8)
+            with (
+                self.subTest(runtime=runtime, route="cached products"),
+                tempfile.TemporaryDirectory() as tmp,
+            ):
+                products = ROOT / "example/products.cjs"
+                generated, details = source_copy(runtime, runtime, [str(products)], Path(tmp))
+                self.assertEqual(details["rules"], ["static-table-json"])
+                self.check_probe(runtime, generated, "products", 8)

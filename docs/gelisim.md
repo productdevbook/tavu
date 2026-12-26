@@ -104,10 +104,14 @@ TAVU=./tavu TAVU_SUSTAIN_SECONDS=5 TAVU_SUSTAIN_LATENCY=1 scripts/tune_api.sh "$
 
 [Namespace gecikme deneyi](gecikme.md) farklı ayarların yükle birlikte nasıl değiştiğini gösterir. Bu deneyde ayarlar doğrudan çalıştırıldı. Otomatik seçim kararı ayrı bir işlemdir.
 
+## 2.0.0-dev.9 · Sabit tablolarda JSON yanıtını yeniden kullanma
+
+`static-table-json` kuralı sınırlı bir önbellekle tekrarlanan filtreleme ve JSON üretimini azaltır. [Ürün API’si deneyinde](products.md) yüksek yükte iki ortam hızlandı. Otomatik seçim tüm yükler için yeterli bellek kazancı doğrulayamadı. `scripts/check_latency.py` hem bu deneyin hem önceki gecikme deneyinin ham ölçümlerini denetler.
+
 ## Açık çalışmalar
 
 1. Gerçekçi yükte yavaş yanıtları karşılaştırırken bellek kazancının gecikme bedelini incele.
-2. Ürün API’sinde gecikme artışını önleyen yeni adayları üç yük düzeyinde doğrula.
+2. Ürün API’sinde düşük yükteki bellek maliyetini azaltan adayları üç yük düzeyinde doğrula.
 3. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları gerçek deney tamamlandığında değerlendir. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.
 4. Node.js ve Bun dışındaki çalışma ortamlarında ölçümlü adaylar geliştir.
 
