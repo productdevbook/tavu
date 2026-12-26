@@ -9,6 +9,7 @@ Tavu bir program için daha hızlı ve daha az bellek kullanan bir çalıştırm
 3. [C yardımcısı](native/runner.c) hedef süreci başlatır. [C++ tarayıcısı](native/core.cpp) objdump çıktısını satır satır işler. [Ölçüm](tavu_core/measure.py) süre, CPU, RSS ve isteğe bağlı PSS verilerini toplar. [Tarayıcı deneyi](tavu_core/chromium.py) ayrı bir ölçüm yolu kullanır.
 4. [ELF işleme](tavu_core/bolt.py), [Python](tavu_core/source.py) ve [JavaScript](tavu_core/js_rewrite.mjs) dönüşümleri farklı adayların nasıl üretildiğini gösterir.
 5. [Birleşik aday testleri](tests/test_combinations.py) ile [deney notları](docs/deneyler.md) sonuçların nasıl doğrulandığını açıklar.
+6. [Node.js ve Bun API testi](docs/api.md) aynı HTTP yüküyle istek sayısını ve sunucu belleğini karşılaştırır.
 
 ## Linux dağıtımları
 

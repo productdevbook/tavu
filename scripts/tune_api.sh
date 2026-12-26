@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+out=${1:?output directory required}
+mkdir -p "$out"
+go build -o "$out/load" scripts/api_load.go
+for route in products batch; do
+  script=products count=16000
+  if [[ $route == batch ]]; then script=server count=400; fi
+  printf '[["-route","%s","-n","%s"]]\n' "$route" "$count" > "$out/cases.json"
+  printf '[["-route","%s","-n","37","-offset","3"]]\n' "$route" > "$out/check.json"
+  for runtime in node bun; do
+    target="$out/$route-$runtime"
+    dist/tavu-linux optimize --no-bolt --runs 5 --warmup-ms 200 --tree-ms 20 \
+      --probe "$out/load" --cases "$out/cases.json" --verify-cases "$out/check.json" \
+      -o "$target" -- "$runtime" "example/$script.cjs"
+    dist/tavu-linux verify "$target"
+  done
+done
