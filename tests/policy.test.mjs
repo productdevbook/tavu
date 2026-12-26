@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {originOf, patternFor, candidate, select} from "../tabs/policy.mjs"
+import {originOf, patternFor, candidate, select, inspectWindow, inspectionBudget} from "../tabs/policy.mjs"
 
 const site = "https://example.test"
 const enabled = new Set([site])
@@ -35,8 +35,46 @@ test("preserve the six newest background pages and release at most four", () => 
   for (const n of [0,1,6,7,9,10,500,1000]) {
     const {limit, ordered} = select(tabs.slice(0,n), enabled, now, delay, 6)
     assert.equal(limit, Math.min(4, Math.max(0, n-6)))
-    if (n > 0) assert.equal(ordered[0].id, tabs[ n - 1 ].id)
+    assert.equal(ordered.length, Math.max(0, n-6))
+    if (n > 6) assert.equal(ordered[0].id, tabs[n - 1].id)
   }
   const other = tabs.map(t=>({...t, url: "https://other.example"}))
   assert.equal(select([...other, ...tabs.slice(0,5)], enabled, now, delay, 6).limit, 0)
+})
+
+test("protected older tabs never expose the newest six, including tied access times", () => {
+  const tabs = Array.from({length: 10}, (_, id) => ({...tab, id, lastAccessed: 10}))
+  tabs[0].pinned = true
+  tabs[1].audible = true
+  tabs[2].highlighted = true
+  tabs[3].autoDiscardable = false
+  for (const input of [tabs, [...tabs].reverse()]) {
+    assert.deepEqual(select(input, enabled, now, delay, 6).ordered, [])
+  }
+  // An old page containing a form can enter the read-only inspection step,
+  // but skipping it there must leave no recent pages queued behind it.
+  tabs[3].autoDiscardable = true
+  assert.deepEqual(select(tabs, enabled, now, delay, 6).ordered.map(t=>t.id), [3])
+  tabs.push({...tab, id: 11, lastAccessed: undefined})
+  assert.deepEqual(select(tabs, enabled, now, delay, 6).ordered.map(t=>t.id), [3])
+})
+
+test("rotating inspections stay bounded and eventually visit every protected candidate", () => {
+  const tabs = Array.from({length: 1006}, (_, id) => ({...tab, id, lastAccessed: 1}))
+  const {ordered} = select(tabs.reverse(), enabled, now, delay, 6)
+  const visited = new Set()
+  let cursor
+  for (let i=0; i<Math.ceil(1000/inspectionBudget); ++i) {
+    const window = inspectWindow(ordered, cursor)
+    assert.equal(window.length, 12)
+    assert.equal(new Set(window).size, window.length)
+    for (const {id} of window) visited.add(id)
+    const {id, lastAccessed} = window.at(-1)
+    cursor = {id, lastAccessed}
+  }
+  assert.equal(visited.size, 1000)
+  assert.equal(Math.max(...visited), 999)
+  assert.equal(inspectWindow(ordered, {id: 1004, lastAccessed: 1})[0].id, 0)
+  assert.equal(inspectWindow(ordered.slice(4), ordered[3])[0].id, 4)
+  assert.deepEqual(inspectWindow(ordered.slice(0, 3), cursor), ordered.slice(0, 3))
 })

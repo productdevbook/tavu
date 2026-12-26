@@ -1,4 +1,4 @@
-import {candidate, originOf, patternFor, readOnlyDocument, select} from "./policy.mjs"
+import {candidate, inspectionBudget, inspectWindow, originOf, patternFor, readOnlyDocument, select} from "./policy.mjs"
 
 const alarmName = "tavu.trim"
 let busy = false
@@ -32,9 +32,13 @@ async function trim() {
     if (!enabled.size) return
     const tabs = await chrome.tabs.query({})
     const {limit, ordered} = select(tabs, enabled, Date.now(), delay, keep)
+    const rotate = ordered.length > inspectionBudget
+    const cursor = rotate ? (await chrome.storage.session.get("scanCursor")).scanCursor : null
     let removed = 0
-    for (const tab of ordered) {
+    let last
+    for (const tab of inspectWindow(ordered, cursor)) {
       if (removed >= limit) break
+      last = tab
       try {
         const origin = originOf(tab.url)
         const permission = {origins: [patternFor(origin)]}
@@ -52,6 +56,11 @@ async function trim() {
       } catch {
         // Navigation, closure, permission changes and browser vetoes are normal.
       }
+    }
+    // MV3 workers can sleep between alarms. Keep only a numeric ordering key
+    // for this browser session, never the URLs or any page contents.
+    if (rotate && last) {
+      await chrome.storage.session.set({scanCursor: {lastAccessed: last.lastAccessed, id: last.id}})
     }
   } finally {
     busy = false

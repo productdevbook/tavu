@@ -20,16 +20,30 @@ export function candidate(tab, enabled, now, delay) {
     Number.isFinite(tab.lastAccessed) && now - tab.lastAccessed >= delay
 }
 
+// A stable tie-breaker keeps the same window when tab query order changes.
+function oldestFirst(a, b) {
+  return a.lastAccessed - b.lastAccessed || a.id - b.id
+}
+
 export function select(tabs, enabled, now, delay, keep) {
-  // Recently opened tabs still count towards the target. Exemptions apply
-  // separately so an ineligible tab can never be selected just to hit a limit.
   const background = tabs.filter(t => enabled.has(originOf(t.url)) &&
-    !t.active && !t.incognito && !t.discarded && t.status === "complete")
-  return {
-    limit: Math.min(4, Math.max(0, background.length - keep)),
-    ordered: background.filter(t => candidate(t, enabled, now, delay))
-      .sort((a, b) => a.lastAccessed - b.lastAccessed)
-  }
+    !t.active && !t.incognito && !t.discarded && t.status === "complete" &&
+    Number.isInteger(t.id) && t.id >= 0 && Number.isFinite(t.lastAccessed))
+  // Reserve the newest pages before checking eligibility. A form or a
+  // pinned page outside this window must not expose a newer page to discard.
+  const excess = Math.max(0, background.length - keep)
+  const ordered = excess ? background.sort(oldestFirst).slice(0, excess)
+    .filter(t => candidate(t, enabled, now, delay)) : []
+  return {limit: Math.min(4, excess), ordered}
+}
+
+export const inspectionBudget = 12
+
+export function inspectWindow(ordered, cursor) {
+  if (ordered.length <= inspectionBudget) return ordered
+  const next = cursor ? ordered.findIndex(tab => oldestFirst(tab, cursor) > 0) : 0
+  const start = next < 0 ? 0 : next
+  return Array.from({length: inspectionBudget}, (_, i) => ordered[(start + i) % ordered.length])
 }
 
 // Executed in the extension's isolated world, without reading field values.

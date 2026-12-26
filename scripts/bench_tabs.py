@@ -22,7 +22,7 @@ PAGE = b"""<!doctype html><meta charset=utf-8><title>Test</title>
 const params = new URLSearchParams(location.search);
 if (params.has('protect')) {
   const box = document.createElement('textarea');
-  box.value = "unsaved";
+  box.value = crypto.randomUUID();
   document.body.append(box);
 }
 const data = new Uint8Array(12 * 1024 * 1024);
@@ -118,10 +118,30 @@ class Browser(Chromium):
             self.js(f"chrome.tabs.create({{url:{json.dumps(url)},active:false}}).then(t=>t.id)")
             time.sleep(0.045)
 
+        if first == 0:
+            # Every document creates a new token. A reload cannot recreate the
+            # original value even if the replacement form looks identical.
+            for _ in range(60):
+                self.token = self.js("""(async () => {
+                  const saved = (await chrome.tabs.query({})).find(t => t.url?.includes('protect'));
+                  if (!saved || saved.status !== "complete") return null;
+                  const [r] = await chrome.scripting.executeScript({target:{tabId:saved.id},
+                    func:()=>document.querySelector("textarea")?.value});
+                  return r?.result;
+                })()""")
+                if self.token:
+                    break
+                time.sleep(0.1)
+            else:
+                raise ValueError("No initial form token")
+            self.js(f"globalThis.expectedToken = {json.dumps(self.token)}")
+
     def snapshot(self):
         tabs = self.js("""(async () => {
           const tabs = (await chrome.tabs.query({})).filter(t=>t.url?.startsWith('http://127.0.0.1:'));
-          return {tabs: tabs.length, discarded: tabs.filter(t=>t.discarded).length,
+          const key = (await chrome.storage.session.get("scanCursor")).scanCursor;
+          const cursor = !!key && Number.isInteger(key.id) && Number.isFinite(key.lastAccessed);
+          return {cursor, tabs: tabs.length, discarded: tabs.filter(t=>t.discarded).length,
             loaded: tabs.filter(t=>!t.discarded && t.status==='complete').length,
             protected: tabs.some(t=>t.url.includes("protect") && !t.discarded)}
         })()""")
@@ -134,15 +154,15 @@ class Browser(Chromium):
           const before = await chrome.scripting.executeScript({target:{tabId:saved.id},
             func:()=>document.querySelector("textarea")?.value});
           const cold = tabs.find(t=>t.discarded);
-          if (!cold) return {form:before[0].result === 'unsaved', reloaded:null};
+          if (!cold) return {form:before[0].result === globalThis.expectedToken, reloaded:null};
           await chrome.tabs.update(cold.id, {active:true});
           for (let i=0;i<60;i++) {
             await new Promise(resolve=>setTimeout(resolve,100));
             const now = await chrome.tabs.get(cold.id);
             if (!now.discarded && now.status==='complete' && now.title==='ready')
-              return {form:before[0].result === 'unsaved', reloaded:true};
+              return {form:before[0].result === globalThis.expectedToken, reloaded:true};
           }
-          return {form:before[0].result === 'unsaved', reloaded:false};
+          return {form:before[0].result === globalThis.expectedToken, reloaded:false};
         })()""")
 
 
@@ -195,6 +215,8 @@ def trial(args, number, origin, output):
                 flush=True,
             )
             print(browser.mode, status, flush=True)
+            if args.require_discard and browser.mode == "tavu" and status["reloaded"] is None:
+                raise ValueError("No discarded tab to verify. Use more tabs or a longer stage.")
             if not status["form"] or status["reloaded"] is False:
                 raise ValueError("Reactivation failed")
 
@@ -208,6 +230,9 @@ def main():
     parser.add_argument("--batch", type=int, default=12)
     parser.add_argument("--trials", type=int, default=2)
     parser.add_argument("--interval", type=int, default=20)
+    parser.add_argument(
+        "--require-discard", action="store_true", help="Fail if no Tavu tab was reactivated"
+    )
     args = parser.parse_args()
     args.chrome = args.chrome.resolve()
     if min(args.interval, args.trials, args.batch, args.stages) < 1 or args.seconds < args.interval:
