@@ -14,8 +14,11 @@ import threading
 import time
 from pathlib import Path
 
+from . import VERSION
+from .backend import core_path
 from .measure import descendants, medians_of
 from .report import write_report
+from .verify import seal, verify_bundle
 
 
 class Chromium:
@@ -52,10 +55,14 @@ class Chromium:
             "import os,sys; r,w=map(int,sys.argv[1:3]); a=os.dup(r); b=os.dup(w); "
             "os.dup2(a,3); os.dup2(b,4); os.set_inheritable(3,True); os.set_inheritable(4,True); os.execv(sys.argv[3],sys.argv[3:])"
         )
+        core = core_path("tavu-runner")
+        launcher = [core, "chrome"] if core else [sys.executable, "-c", setup]
+        if not core and getattr(sys, "frozen", False):
+            launcher = ["python3", "-c", setup]
         try:
             with (root / "log").open("w") as log:
                 self.proc = subprocess.Popen(
-                    [sys.executable, "-c", setup, str(input_fd), str(output_fd), *args],
+                    [*launcher, str(input_fd), str(output_fd), *args],
                     env=env,
                     pass_fds=(input_fd, output_fd),
                     start_new_session=True,
@@ -204,22 +211,32 @@ def browser_search(a, program, target):
     if a.cases or a.verify_cases or a.stdin or a.tree_ms:
         raise ValueError("Tarayıcı testi yerel sayfalarla çalışır. --tabs ve --sites kullanın.")
     rows = {k: [] for k in options}
+    rejected = {}
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             for run in range(a.runs):
-                names = list(options)
+                names = list(rows)
                 r = run % len(names)
                 for name in names[r:] + names[:r]:
-                    sample, version = measure_pages(
-                        program,
-                        options[name],
-                        server.server_port,
-                        a.tabs,
-                        a.sites,
-                        a.settle,
-                        a.timeout,
-                    )
+                    try:
+                        sample, version = measure_pages(
+                            program,
+                            options[name],
+                            server.server_port,
+                            a.tabs,
+                            a.sites,
+                            a.settle,
+                            a.timeout,
+                        )
+                        if sample["anon_rss_kib"] <= 0 or sample["processes"] <= 0:
+                            raise ValueError("Tarayıcı belleği ölçülemedi")
+                    except (OSError, ValueError, subprocess.SubprocessError) as error:
+                        if name == "release":
+                            raise
+                        rejected[name] = str(error)
+                        del rows[name]
+                        continue
                     rows[name].append(sample)
                     print(
                         f"{run + 1}/{a.runs} {name} · {sample['seconds']:.2f} s · "
@@ -233,12 +250,14 @@ def browser_search(a, program, target):
     selected, evidence = joint_choice([rows], [medians], "anon_rss_kib")
     report = dict(
         runtime="chromium",
+        tavu=VERSION,
         version=version,
         tabs=a.tabs,
         sites=a.sites,
         settle_seconds=a.settle,
         recommended=selected,
         flags=options[selected],
+        rejected=rejected,
         memory="anon_rss_kib",
         medians=[medians],
         samples=[rows],
@@ -251,10 +270,15 @@ def browser_search(a, program, target):
         + shlex.join([str(program), *options[selected]])
         + ' --user-data-dir="$root/profile" "$@"\n'
     )
-    target.mkdir(mode=0o700)
-    (target / "report.json").write_text(json.dumps(report, indent=2) + "\n")
-    write_report(target / "report.html", [(program.name, report)])
-    (target / "run").write_text(launcher)
-    (target / "run").chmod(0o700)
+    with tempfile.TemporaryDirectory(dir=target.parent) as temp:
+        bundle = Path(temp) / "bundle"
+        bundle.mkdir(mode=0o700)
+        (bundle / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+        write_report(bundle / "report.html", [(program.name, report)])
+        (bundle / "run").write_text(launcher)
+        (bundle / "run").chmod(0o700)
+        seal(bundle)
+        verify_bundle(bundle)
+        bundle.rename(target)
     print(f"Chromium · {selected} → {target / 'run'}")
     print("Yeni profil kullanılacak. Bellek ölçüsü süreçlerin RssAnon toplamıdır.")

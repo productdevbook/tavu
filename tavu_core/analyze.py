@@ -10,6 +10,7 @@ import tempfile
 from collections import Counter, deque
 from pathlib import Path
 
+from .backend import core_path
 from .elf import architecture, build_id, sections_of
 from .source import source_copy
 
@@ -133,7 +134,20 @@ def native_report(path):
         ) as process,
     ):
         try:
-            metrics = scan_lines(process.stdout, arm)
+            core = core_path()
+            if core:
+                labels = [
+                    group + "=" + symbol.decode("ascii") for symbol, group in CALL_COSTS.items()
+                ]
+                result = subprocess.run(
+                    [core, "scan", arch, *labels],
+                    stdin=process.stdout,
+                    stdout=subprocess.PIPE,
+                    check=True,
+                )
+                metrics = json.loads(result.stdout)
+            else:
+                metrics = scan_lines(process.stdout, arm)
         except BaseException:
             process.kill()
             raise
@@ -141,6 +155,7 @@ def native_report(path):
             raise ValueError("Makine kodu çözümlemesi tamamlanamadı")
     return dict(
         format="ELF",
+        scanner="native" if core else "python",
         arch=arch,
         build_id=build_id(path),
         symbols=".symtab" in names,

@@ -47,6 +47,10 @@ def summarize_tabs():
 def main():
     tabs = summarize_tabs()
     names = {
+        "chromium/v1": "Tavu 1.0 · Chrome ve 100 sekme",
+        "node-v1": "Tavu 1.0 · Node.js dizi kopyalama",
+        "scanner": "Tavu 1.0 · ELF tarama maliyeti",
+        "archive": "Tavu 1.0 · JAR arşivi yazma",
         "chromium/hundred": "Kurulu Chrome · 100 sekme, 4 site",
         "chromium/hundred-repeat": "100 sekme · Paketle tekrar",
         "chromium/series/48-4": "Chrome · 48 sekme, 4 site",

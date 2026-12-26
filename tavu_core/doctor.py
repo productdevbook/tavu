@@ -5,6 +5,7 @@ import shutil
 import sys
 from pathlib import Path
 
+from .backend import core_path
 from .bolt import bolt_path, merger_path
 from .elf import ROOT, unstrip_tool
 
@@ -22,7 +23,8 @@ def doctor(a):
         bolt = None
     local = ROOT / ".tools/usr/bin"
     tools = [
-        ("Zaman ve tepe bellek", "/usr/bin/time"),
+        ("Zaman ve tepe bellek", core_path("tavu-runner") or "/usr/bin/time"),
+        ("ELF tarayıcısı", core_path() or sys.executable),
         ("PSS okuma", "/proc/self/smaps_rollup"),
         ("ELF bilgisi", "readelf"),
         ("x86-64 inceleme", "objdump"),

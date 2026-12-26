@@ -148,3 +148,33 @@ ARM64 testini `python3 scripts/check_arm64.py --stripped --count 128` ile tekrar
 | bzip2 | 74 | 24 | Özgün |
 
 Altı programın ek doğrulama girdilerinde çıktılar eşleşti. Değişen işlev sayısı tek başına performans kazancı göstermiyor.
+
+## Tavu 1.0
+
+### Tarama maliyeti
+
+Önce Node.js, kurulu Chrome, sort, zstd, grep, mawk, sed ve bzip2 üzerinde iki tarayıcının sayaçlarını karşılaştırdık. 71.800.691 komut için sonuçlar eşleşti. Eşzamanlı çalışmanın etkisini azaltmak için aşağıdaki ikinci ölçümde iki sürümü dönüşümlü ve tek tek çalıştırdık.
+
+```bash
+python3 scripts/native.py
+python3 scripts/bench_scanner.py tarama-sureleri.json /usr/bin/python3 /usr/bin/{sort,zstd,grep,mawk,sed,bzip2}
+```
+
+[Beş ölçümün medyanları](../benchmarks/scanner.json) Tavu'nun kendi tarama maliyetini ve objdump süresini kapsar. Taranan programlar çalıştırılmadı. Python ile süre 4,28 saniye, CPU süresi 4,26 saniye oldu. C++ tarayıcısında süre 2,20 saniye, CPU süresi 1,94 saniye oldu. İki ölçümde de tepe RSS 21,75 MiB çıktı. Sonuçta hem statik sayaçlar hem de adlandırılmış çağrı ve olası döngü sayıları eşleşti.
+
+Linux paketinde ön plan işlerini C yardımcısı başlatır. İşlemci süresini ve tepe RSS değerini wait4 üzerinden toplar. Süre, alt sürecin oluşturulmasından beklemenin tamamlanmasına kadar geçen zamandır. CPU süresi C yardımcısının harcadığı süreyi içermez. Bu nedenle eski sürümlerdeki çok kısa koşularla doğrudan karşılaştırma yapılmamalıdır. Tarayıcı ve sunucu deneylerinin ölçüm yöntemi ayrıdır.
+
+### Dosya yazan komut
+
+```bash
+./dist/tavu-linux optimize --output-file output.jar --cases example/archive-cases.json --verify-cases example/archive-verify.json --runs 9 -o arsiv -- java -m jdk.jartool/sun.tools.jar.Main --create --no-manifest --file '{output}'
+./dist/tavu-linux verify arsiv
+./arsiv/run deneme.jar -C example rows.py
+unzip -p deneme.jar rows.py | cmp - example/rows.py
+```
+
+OpenJDK 21 ile arşiv içeriği her çalıştırmada bayt düzeyinde karşılaştırıldı. Örnek dosyaları arşivleyen grupta medyan süre 330,3 ms'den 232,9 ms'ye, tepe RSS 49,9 MiB'den 42,9 MiB'ye indi. Uzantı dosyalarını arşivleyen grupta süre 281,9 ms'den 215,7 ms'ye ve tepe RSS 48,7 MiB'den 42,7 MiB'ye indi. İki grupta da aynı JVM ayarları seçildi. [Arşiv ölçümleri](../benchmarks/archive.json) bu makineye ve ölçüm anındaki girdilere aittir. Arşiv meta verileri farklı makinelerde değişebilir.
+
+### V1 paketinde 100 sekme
+
+`./dist/tavu-linux optimize -o tarayici-v1 --tabs 100 --sites 4 --settle 5 --runs 5 -- google-chrome` ile kurulu Chrome 149'da her seçenek beşer kez ölçüldü. [V1 tarayıcı ölçümlerinde](../benchmarks/chromium/v1.json) altı oluşturucu süreç hedefi bütün eşleştirmelerde hem bekleme öncesi süreyi hem anonim RSS toplamını düşürdü. Medyan açılış ve yükleme süresi 2,603 saniyeden 1,976 saniyeye, CPU süresi 9,85 saniyeden 5,65 saniyeye ve anonim RSS toplamı yaklaşık 3.386 MiB'den 1.327 MiB'ye indi. Bu başsız test dört yerel siteye aittir. Paylaşılan sayfalar birden fazla sayılabildiği için anonim RSS toplamı fiziksel bellek tüketimi olarak yorumlanmamalıdır.

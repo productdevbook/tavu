@@ -1,4 +1,4 @@
-# Tavu
+# Tavu 1.0
 
 Tavu bir program için daha hızlı ve daha az bellek kullanan bir çalıştırma biçimi arar. Linux üzerinde çalışır. Kodu başka bir dile taşımanız gerekmez. [Ölçüm raporunda](docs/sonuclar.html) başarılı ve başarısız denemelerin sonuçlarını inceleyebilirsiniz.
 
@@ -6,13 +6,29 @@ Tavu bir program için daha hızlı ve daha az bellek kullanan bir çalıştırm
 
 1. [Komut satırı](tavu.py) istenen işlemi seçer.
 2. [Optimizasyon motoru](tavu_core/optimize.py) programı tanır, adayları üretir ve seçimi yapar. `combinations` birleşik sürümleri önerir. `joint_choice` ölçümler üzerinden karar verir.
-3. [Ölçüm](tavu_core/measure.py) süre, CPU, RSS ve isteğe bağlı PSS verilerini toplar. [Tarayıcı deneyi](tavu_core/chromium.py) ayrı bir ölçüm yolu kullanır.
+3. [C yardımcısı](native/runner.c) hedef süreci başlatır. [C++ tarayıcısı](native/core.cpp) objdump çıktısını satır satır işler. [Ölçüm](tavu_core/measure.py) süre, CPU, RSS ve isteğe bağlı PSS verilerini toplar. [Tarayıcı deneyi](tavu_core/chromium.py) ayrı bir ölçüm yolu kullanır.
 4. [ELF işleme](tavu_core/bolt.py), [Python](tavu_core/source.py) ve [JavaScript](tavu_core/js_rewrite.mjs) dönüşümleri farklı adayların nasıl üretildiğini gösterir.
 5. [Birleşik aday testleri](tests/test_combinations.py) ile [deney notları](docs/deneyler.md) sonuçların nasıl doğrulandığını açıklar.
 
+## Linux dağıtımları
+
+- `dist/tavu-linux` tek dosyalık x86-64 pakettir. Ubuntu 24.04 üzerinde sınandı. Python yorumlayıcısını, C ölçüm yardımcısını ve C++ tarayıcısını içerir. Sisteme ayrıca Python kurmanız gerekmez. Dinamik Linux sistem kitaplıkları ve çalıştırılabilir geçici dizin gerekir.
+- `./tavu` kaynak dizinindeki komuttur. `dist/tavu` küçük Python paketidir. İkisi için Python 3.11+ gerekir. Yerel yardımcılar yoksa Python tarayıcısı ve GNU time kullanılır.
+- Hedefin kendi çalışma ortamı ayrıca gereklidir. Örneğin Node.js betiği için Node.js, JAR için Java, ELF taraması için binutils ve makine kodu değişiklikleri için LLVM BOLT kullanılır. `doctor` hangi araçların bulunduğunu gösterir.
+
+Tek dosyalık paketi indirdiyseniz aşağıdaki örneklerde `./tavu` yerine paketin yolunu yazın.
+
+```bash
+chmod +x ./dist/tavu-linux
+./dist/tavu-linux doctor
+./dist/tavu-linux optimize -o tarayici --tabs 24 --sites 3 -- google-chrome
+./dist/tavu-linux verify tarayici
+./tarayici/run
+```
+
 ## İlk deneme
 
-Linux, Python 3.11+, GNU time ve binutils gerekir. JavaScript örneği için Node.js de kurulu olmalı. Ubuntu 24.04 üzerinde temel paketleri `sudo apt install python3 time binutils nodejs` ile kurabilirsiniz. Kaynak arşivinde `./tavu`, tek dosyalı dağıtımda `./dist/tavu` kullanılır. İndirilen dosyanın çalıştırma izni yoksa `chmod +x` verin.
+Kaynak arşivinde Ubuntu 24.04 için temel paketleri `sudo apt install python3 time binutils nodejs` ile kurabilirsiniz.
 
 ```bash
 ./tavu doctor
@@ -54,6 +70,22 @@ Aşağıdaki her satır bağımsız bir örnek. `--` sonrasına normalde kulland
 
 `--no-source` kaynak değişikliğini, `--no-bolt` makine kodu değişikliğini kapatır. BOLT veya betik dönüştürücüsü uygulanamıyorsa diğer seçenekler ölçülebilir. Yerel modül bağımlılıkları olan, 4 MiB'ı geçen veya uygun kalıbı bulunmayan betikler yeniden yazılmayabilir. Dinamik dil özellikleri ve değişen dosya yolları davranışı etkileyebilir. Windows PE ve macOS Mach-O dönüşümü yoktur.
 
+### Dosya üreten programlar
+
+Beklenen çıktı için yalnızca dosya adını verin. Komuttaki ayrı `{output}` argümanı her koşuda yeni bir geçici dizindeki dosya yoluna dönüşür. Tavu normal dosyayı bulamazsa koşuyu reddeder. Bir adayın ürettiği dosyanın içeriği, standart çıktı ve hata akışı özgün programla eşleşmelidir. Dosya özeti ölçüm süresinin dışında hesaplanır.
+
+```bash
+./tavu optimize -o siralama --output-file sonuc.txt -- sort -o '{output}' README.md
+./tavu verify siralama
+./siralama/run siralanmis.txt
+```
+
+Bu modda başlatıcının ilk argümanı yeni çıktı yoludur. Başlatıcı var olan bir dosyanın üzerine yazmayı reddeder. Diğer dosyalar, dış servisler ve programın tüm yan etkileri kontrol edilmez. Tarayıcı ve sunucu deneylerinde bu seçenek kullanılmaz.
+
+### Sonucu tekrar kontrol etme
+
+`./tavu verify sonuc` programı çalıştırmadan `manifest.json` içindeki dosya özetlerini, medyanları ve Tavu'nun seçim kararını kontrol eder. Bu denetim yerel dosyaların kazara değiştiğini bulmaya yarar. Dışarıdaki programı, verileri veya kitaplıkları denetlemez. Manifest dijital imza içermez. Ölçümleri yenilemek için yeni bir hedef dizinle tekrar `optimize` kullanın.
+
 ## Kod ve bellek ayarlarını birlikte deneme
 
 Tavu her yeni kod kopyasını bir çalışma ayarıyla da sınayabilir. Ön denemede kod bellekten kazandırıyorsa hız, diğer durumlarda bellek açısından en iyi ayarı arar. Ayar ilgili ölçüde her girdide en az %3 kazandırmalı. Adayları yeniden ölçer ve ek doğrulama girdilerini seçim hesabına katmaz. Bu adımı `--no-combine` kapatır.
@@ -88,7 +120,7 @@ Varsayılan 7 tekrar, alt sınır 3. Sıra her turda değişir. Bir aday her öl
 
 Birden fazla aday geçerse süre ve bellek oranlarının çarpımının girdiler üzerindeki geometrik ortalaması en düşük olan seçilir. Eşikler istatistiksel güvence sağlamaz. Kısa işlerde başlatma masrafı belirleyici olabilir. Farklı girdiler, sürümler, donanım ve arka plan yükü sonucu değiştirebilir.
 
-Varsayılan bellek ölçüsü GNU time tepe RSS değeridir. Alt süreçlerin eşzamanlı toplamı için `--tree-ms 20` ile Linux /proc üzerinden PSS örnekleyebilirsiniz. Kısa tepe noktaları kaçabilir. İzin kısıtları varsa ölçüm durabilir.
+Varsayılan bellek ölçüsü tepe RSS değeridir. C yardımcısı Linux wait4 ile hedefin CPU süresini ve RSS değerini alır. Yardımcı bulunmazsa GNU time kullanılır. Bu durumda CPU süresinde ölçüm aracının kendi maliyeti de yer alır. Alt süreçlerin eşzamanlı toplamı için `--tree-ms 20` ile Linux /proc üzerinden PSS örnekleyebilirsiniz. Kısa tepe noktaları kaçabilir. İzin kısıtları varsa ölçüm durabilir.
 
 ## Tarayıcı ve sunucular
 
@@ -125,9 +157,13 @@ Ubuntu'da ihtiyaca göre `bolt-18 elfutils`, `binaryen wabt`, `cmake g++ make`, 
 ## Geliştirme ve ölçümler
 
 ```bash
+python3 scripts/native.py
 python3 -m unittest discover -s tests -v
 node --test tests/*.test.mjs
 python3 scripts/build.py
+uv run --with pyinstaller==6.22.3 python scripts/native.py --bundle
 ```
 
-Paketleme `dist/tavu`, `dist/tavu-tabs.zip` ve kaynak arşivi `tavu.tar.gz` üretir. [Deneylerin yürütülmesi ve sınırları](docs/deneyler.md) ile [ham ölçümler](benchmarks/) kaynak arşivindedir.
+Yardımcılar GCC ve G++ ile derlenir. `CC` ve `CXX` ile derleyiciyi değiştirebilirsiniz. `TAVU_BACKEND=python` yerel yardımcıları kapatır. Son komut Python yorumlayıcısını içeren `dist/tavu-linux` paketini oluşturur. Standart paketleme `dist/tavu`, `dist/tavu-tabs.zip` ve kaynak arşivi `tavu.tar.gz` üretir. [Deneylerin yürütülmesi ve sınırları](docs/deneyler.md) ile [ham ölçümler](benchmarks/) kaynak arşivindedir.
+
+İki paket hazır olduğunda `python3 scripts/check_release.py` geçici dizinde çalıştırma, çıktı karşılaştırma, değişmiş raporu reddetme ve arşiv içeriği kontrollerini yapar. Sonuçta üretilen listeyi proje kökünde `sha256sum -c dist/SHA256SUMS` ile denetleyebilirsiniz.

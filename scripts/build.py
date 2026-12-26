@@ -56,7 +56,16 @@ def build():
     with tarfile.open(ROOT / "tavu.tar.gz", "w:gz") as archive:
         for name in ("README.md", "tavu.py", "tavu", "chromium.patch", "ruff.toml", ".gitignore"):
             archive.add(ROOT / name, arcname="tavu/" + name)
-        for folder in ("tavu_core", "scripts", "example", "tests", "tabs", "benchmarks", "docs"):
+        for folder in (
+            "native",
+            "tavu_core",
+            "scripts",
+            "example",
+            "tests",
+            "tabs",
+            "benchmarks",
+            "docs",
+        ):
             for path in sources(ROOT / folder):
                 archive.add(path, arcname="tavu/" + str(path.relative_to(ROOT)))
     assert (DIST / "tavu").stat().st_mode & stat.S_IXUSR

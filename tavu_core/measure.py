@@ -12,6 +12,8 @@ import subprocess
 import tempfile
 import time
 
+from .backend import core_path
+
 
 def descendants(pid):
     """Traverse all threads: any one of them can spawn a child."""
@@ -72,11 +74,17 @@ def measure(binary, args, timeout, *, tree_ms=None, env=None, stdin=None, diagno
         tempfile.NamedTemporaryFile() as rss,
         tempfile.TemporaryFile() as errors,
     ):
+        core = core_path("tavu-runner")
+        wrapper = (
+            [core, "measure", rss.name]
+            if core
+            else ["/usr/bin/time", "-f", "%M", "-o", rss.name, "--"]
+        )
         start = time.monotonic()
-        # GNU time forks from a small native process. Direct Python wait4 can include
+        # Fork from a small native process. Direct Python wait4 can include
         # the Python interpreter's own pre-exec memory in the child's maximum RSS.
         with subprocess.Popen(
-            ["/usr/bin/time", "-f", "%M", "-o", rss.name, "--", binary, *args],
+            [*wrapper, binary, *args],
             stdout=output,
             env=env,
             stderr=errors if diagnostics else None,
@@ -130,10 +138,17 @@ def measure(binary, args, timeout, *, tree_ms=None, env=None, stdin=None, diagno
                     raise ValueError(f"Çıkış kodu {proc.returncode} — {tail.strip()}")
                 raise subprocess.CalledProcessError(proc.returncode, proc.args)
         output.seek(0)
+        cpu = usage.ru_utime + usage.ru_stime
+        if core:
+            peak, elapsed_ns, cpu_us = map(int, rss.read().split())
+            elapsed = elapsed_ns / 1e9
+            cpu = cpu_us / 1e6
+        else:
+            peak = int(rss.read())
         sample = dict(
             seconds=elapsed,
-            cpu_seconds=usage.ru_utime + usage.ru_stime,
-            peak_kib=int(rss.read()),
+            cpu_seconds=cpu,
+            peak_kib=peak,
             stdout=hashlib.file_digest(output, "sha256").hexdigest(),
         )
         if diagnostics:

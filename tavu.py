@@ -11,6 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from tavu_core import VERSION
 from tavu_core.analyze import add_analyze
 from tavu_core.bolt import bolt_path, make_candidate, profile_flags, train_profile
 from tavu_core.compare import add_compare
@@ -25,6 +26,7 @@ from tavu_core.profile import add_profile
 from tavu_core.report import add_report
 from tavu_core.search import choose_cases as choose_cases
 from tavu_core.search import compare, load_cases, publish, report_path
+from tavu_core.verify import add_verify
 from tavu_core.wasm import add_wasm
 
 
@@ -250,10 +252,18 @@ def positive(s):
 
 
 def main():
+    # Keep bundled shared libraries out of the programs being measured.
+    if getattr(sys, "frozen", False):
+        old = os.environ.pop("LD_LIBRARY_PATH_ORIG", None)
+        if old is not None:
+            os.environ["LD_LIBRARY_PATH"] = old
+        else:
+            os.environ.pop("LD_LIBRARY_PATH", None)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", action="version", version="Tavu 0.6.0")
+    parser.add_argument("--version", action="version", version=f"Tavu {VERSION}")
     commands = parser.add_subparsers(required=True)
     add_doctor(commands)
+    add_verify(commands)
     add_optimize(commands)
     add_analyze(commands)
     add_report(commands)

@@ -258,6 +258,8 @@ def show_performance(report):
             "Süre tarayıcının başlamasını ve sayfaların yüklenmesini kapsar. "
             "RssAnon toplamı bazı paylaşılan sayfaları birden fazla kez sayabilir.</p>"
         )
+    if report.get("workload") == "file":
+        text += "<p>Her koşuda yeni bir dosya üretildi. Dosya içeriğinin, standart çıktının ve hata akışının özetleri karşılaştırıldı.</p>"
     if report.get("workload") == "service":
         text += "<p>Süre istemci iş yüküne, CPU ve örneklenen PSS sunucuya aittir.</p>"
     for i, stats in enumerate(cases, 1):
@@ -347,7 +349,28 @@ def show_tabs(report):
     return text
 
 
+def scanner_section(report):
+    count = sum(int(item["instructions"]) for item in report["inputs"])
+    text = f"<p>{len(report['inputs'])} program, {count:,} makine komutu. Her sürüm {int(report['runs'])} kez sırayla çalıştırıldı. Ölçümler objdump süresini içerir.</p>"
+    if report["identical"]:
+        text += "<p>İki tarayıcının bütün analiz sayaçları eşleşti.</p>"
+    rows = []
+    for key, label in (("python", "Python"), ("native", "C++")):
+        values = report["medians"][key]
+        rows.append(
+            [
+                label,
+                number(1000 * values["seconds"]),
+                number(1000 * values["cpu_seconds"]),
+                number(values["peak_kib"] / 1024),
+            ]
+        )
+    return text + table(["Tarayıcı", "Süre (ms)", "CPU (ms)", "Tepe RSS (MiB)"], rows)
+
+
 def section_body(report):
+    if "identical" in report and "inputs" in report:
+        return scanner_section(report)
     if "files" in report:
         return show_analysis(report)
     if "measured" in report:

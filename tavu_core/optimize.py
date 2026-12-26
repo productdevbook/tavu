@@ -16,6 +16,8 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import VERSION
+from .backend import core_path
 from .bolt import bolt_path, make_candidate, train_profile
 from .elf import check_explicit_symbols, prepare_input, safe_mode
 from .measure import medians_of, run_sample
@@ -24,6 +26,7 @@ from .report import write_report
 from .search import load_cases
 from .service import measure_service
 from .source import source_copy
+from .verify import seal, verify_bundle
 
 ERRORS = (OSError, ValueError, subprocess.SubprocessError, SyntaxError)
 EMPTY = hashlib.sha256(b"").hexdigest()
@@ -130,7 +133,7 @@ def build_variants(a, argv, kind, work, rejected, analysis, training):
 
                     def check(path, index):
                         case, reference = training[index]
-                        verify_run(a, path, [*args, *case], reference)
+                        verify_run(a, path, [*args, *case], reference, direct=True)
 
                     try:
                         flags, info = train_profile(bolt, source, work, check, len(training))
@@ -161,10 +164,19 @@ def build_variants(a, argv, kind, work, rejected, analysis, training):
     return variants
 
 
-def write_launcher(path, variant, cwd):
+def write_launcher(path, variant, cwd, output_file=None):
     lines = ["#!/bin/sh", "set -eu"]
     if variant.artifact:
         lines.append('root=$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd)')
+    if output_file:
+        lines.extend(
+            [
+                'dest=${1:?"Çıktı dosyasının yolunu ilk argüman olarak verin"}',
+                "shift",
+                'case "$dest" in /*) ;; *) dest="$PWD/$dest" ;; esac',
+                'if [ -e "$dest" ] || [ -L "$dest" ]; then echo "Çıktı yolu zaten var" >&2; exit 1; fi',
+            ]
+        )
     lines.append("cd " + shlex.quote(str(cwd)))
     for key, value in (variant.env or {}).items():
         lines.append("export " + key + "=" + shlex.quote(str(value)))
@@ -172,6 +184,8 @@ def write_launcher(path, variant, cwd):
         '"$root/' + arg.name + '"' if arg == variant.artifact else shlex.quote(str(arg))
         for arg in variant.argv
     ]
+    if output_file:
+        args[variant.argv.index("{output}")] = '"$dest"'
     lines.append("exec " + " ".join(args) + ' "$@"')
     with path.open("x", encoding="utf-8") as out:
         out.write("\n".join(lines) + "\n")
@@ -212,10 +226,33 @@ def joint_choice(samples, medians, memory):
     return min(scores, key=scores.get, default="release"), evidence
 
 
-def verify_run(a, path, args, reference):
-    result = measure_service(a, [path], args) if a.probe else run_sample(a, path, args)
-    if (result.pop("stdout"), result.pop("stderr")) != reference:
+def workload(a, path, args, *, direct=False):
+    """Fingerprint one run. A file-producing job gets a fresh output directory."""
+    if a.probe:
+        result = measure_service(a, [path], args)
+    elif getattr(a, "output_file", None):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / a.output_file
+            call = (
+                [str(output) if v == "{output}" else v for v in args] if direct else [output, *args]
+            )
+            result = run_sample(a, path, call)
+            if output.is_symlink() or not output.is_file():
+                raise ValueError("Program beklenen normal çıktı dosyasını oluşturmadı")
+            with output.open("rb") as stream:
+                fingerprint = hashlib.file_digest(stream, "sha256").hexdigest()
+            return result, (result.pop("stdout"), result.pop("stderr"), fingerprint)
+    else:
+        result = run_sample(a, path, args)
+    return result, (result.pop("stdout"), result.pop("stderr"))
+
+
+def verify_run(a, path, args, reference, *, direct=False):
+    result, observed = workload(a, path, args, direct=direct)
+    if observed[:2] != reference[:2]:
         raise ValueError("Standart çıktı veya hata akışı değişti")
+    if observed[2:] != reference[2:]:
+        raise ValueError("Üretilen dosyanın içeriği değişti")
     return result
 
 
@@ -251,7 +288,7 @@ def search(a, variants, cases, refs, rejected, work, checks, analysis):
 
     def prepare(variant):
         launcher = work / ("run-" + variant.name)
-        write_launcher(launcher, variant, Path.cwd())
+        write_launcher(launcher, variant, Path.cwd(), getattr(a, "output_file", None))
         try:
             measurements = []
             for i, (args, reference) in enumerate(checks):
@@ -342,6 +379,19 @@ def command(a):
     if a.tree_ms is not None and a.tree_ms < 1:
         raise ValueError("Örnekleme aralığı en az 1 ms olmalı")
     kind = runtime(program)
+    if a.output_file is not None:
+        if (
+            not a.output_file
+            or Path(a.output_file).name != a.output_file
+            or a.output_file in (".", "..")
+        ):
+            raise ValueError("--output-file için dizinsiz dosya adı gerekli")
+        if argv.count("{output}") != 1 or a.probe or kind == "chromium":
+            raise ValueError(
+                "Dosya testi için komutta tek bir {output} argümanı gerekli. Sunucu ve tarayıcı desteklenmiyor."
+            )
+    elif "{output}" in argv:
+        raise ValueError("{output} için --output-file gerekli")
     if a.symbols and (kind != "elf" or a.no_bolt):
         raise ValueError("--symbols, BOLT etkin bir ELF programı gerektirir")
     check_explicit_symbols(program, a.symbols)
@@ -360,14 +410,16 @@ def command(a):
     extra = load_cases(argparse.Namespace(cases=a.verify_cases, arg=[])) if a.verify_cases else []
     if any(item in cases for item in extra):
         raise ValueError("Doğrulama girdileri ölçüm girdilerinden ayrı olmalı")
+    if any("{output}" in args for args in cases + extra):
+        raise ValueError("{output} sabit komut argümanı olmalı")
     refs = []
     for args in cases + extra:
-        row = (
-            measure_service(a, argv, args)
-            if a.probe
-            else run_sample(a, program, [*argv[1:], *args])
-        )
-        refs.append((row["stdout"], row["stderr"]))
+        if a.probe:
+            row = measure_service(a, argv, args)
+            ref = (row["stdout"], row["stderr"])
+        else:
+            _, ref = workload(a, program, [*argv[1:], *args], direct=True)
+        refs.append(ref)
     checks = list(zip(cases + extra, refs, strict=True))
     rejected = {}
     analysis = {}
@@ -378,12 +430,18 @@ def command(a):
         medians = [medians_of(rows) for rows in samples]
         memory = "tree_pss_kib" if a.tree_ms else "peak_kib"
         winner, evidence = joint_choice(samples, medians, memory)
-        if any(out == EMPTY for out, _ in refs):
+        if any(ref[0] == EMPTY and (len(ref) == 2 or ref[2] == EMPTY) for ref in refs):
             analysis["warning"] = "Çıktı boş. İşlevsel eşdeğerlik doğrulanamadı."
             winner = "release"
         selected = next(v for v in variants if v.name == winner)
         report = dict(
             runtime=kind,
+            tavu=VERSION,
+            measurement="service"
+            if a.probe
+            else "wait4"
+            if core_path("tavu-runner")
+            else "gnu-time",
             recommended=winner,
             memory=memory,
             runs=a.runs,
@@ -398,6 +456,10 @@ def command(a):
                 extra_cases=len(extra), stdout_sha256=[ref[0] for ref in refs[len(cases) :]]
             ),
         )
+        if a.output_file:
+            report["workload"] = "file"
+            report["file_sha256"] = [r[2] for r in refs[: len(cases)]]
+            report["verification"]["file_sha256"] = [r[2] for r in refs[len(cases) :]]
         bundle = work / "bundle"
         bundle.mkdir(mode=0o700)
         if selected.artifact:
@@ -415,11 +477,13 @@ def command(a):
         report["settings"] = {key: value for key, value in (selected.env or {}).items()}
         if len(selected.argv) > len(argv):
             report["runtime_flags"] = selected.argv[1 : 1 + len(selected.argv) - len(argv)]
-        write_launcher(bundle / "run", selected, Path.cwd())
+        write_launcher(bundle / "run", selected, Path.cwd(), a.output_file)
         for args, reference in checks:
             verify_run(a, bundle / "run", args, reference)
         (bundle / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
         write_report(bundle / "report.html", [(program.name, report)])
+        seal(bundle)
+        verify_bundle(bundle)
         bundle.rename(target)
     if winner == "release":
         print(
@@ -436,7 +500,7 @@ def command(a):
             f"Girdi {index + 1} · {base['seconds'] * 1000:.1f} → {pick['seconds'] * 1000:.1f} ms"
             f" · {base[memory] / 1024:.1f} → {pick[memory] / 1024:.1f} MiB"
         )
-    print(f"Rapor → {target / 'report.json'}")
+    print(f"Rapor → {target / 'report.html'}")
 
 
 def add_optimize(commands):
@@ -451,6 +515,7 @@ def add_optimize(commands):
     p.add_argument("--timeout", type=int, default=120)
     p.add_argument("--tree-ms", type=int)
     p.add_argument("--stdin", type=Path)
+    p.add_argument("--output-file", help="Geçici çıktı dosya adı. Komuttaki {output} yerine geçer")
     p.add_argument("--probe", type=Path, help="Sunucu çalışırken koşacak test istemcisi")
     p.add_argument("--warmup-ms", type=int, default=500, help="Test istemcisi öncesi bekleme")
     p.add_argument("--tabs", type=int, default=18, help="Chromium için yerel sekme sayısı")
