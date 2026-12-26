@@ -187,10 +187,12 @@ def analyze_one(name, previous=None):
         result.update(native_report(path))
     elif path.suffix in (".py", ".js", ".cjs", ".mjs"):
         kind = "python" if path.suffix == ".py" else "node"
+        if kind == "node" and not shutil.which("node") and shutil.which("bun"):
+            kind = "bun"
         if path.stat().st_size > 4 * 1024**2:
             raise ValueError("Betik analizi sınırı 4 MiB")
         with tempfile.TemporaryDirectory() as work:
-            _, info = source_copy(kind, "node", [str(path)], Path(work))
+            _, info = source_copy(kind, kind, [str(path)], Path(work))
         result.update(format=kind, source=info)
     else:
         raise ValueError("Tanımlanan dosya türleri ELF, JS ve Python")

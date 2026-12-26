@@ -1,6 +1,21 @@
-# Tavu 1.0
+# Tavu 2.0 geliştirme sürümü
 
 Tavu bir program için daha hızlı ve daha az bellek kullanan bir çalıştırma biçimi arar. Linux üzerinde çalışır. Kodu başka bir dile taşımanız gerekmez. [Ölçüm raporunda](docs/sonuclar.html) başarılı ve başarısız denemelerin sonuçlarını inceleyebilirsiniz.
+
+## V2 ile Node.js ve Bun
+
+Aynı bağımsız JavaScript dosyasını iki ortamda ayrı ayrı ölçebilirsiniz. Tavu, Bun için `--smol` seçeneğini ve uygunsa dönüştürülmüş kodla birlikte kullanımını dener. Her ortamın özgün komutu kendi karşılaştırma temelidir. [API deneyindeki sonuçları inceleyin](docs/api-v2.md).
+
+```bash
+./tavu profile -- bun example/rows.cjs 6000
+./tavu optimize -o bun-sonuc -- bun run example/copy-sum.cjs 12000
+./tavu optimize -o node-sonuc -- node example/copy-sum.cjs 12000
+./tavu verify bun-sonuc
+```
+
+Kaynak dönüşümü için `.js`, `.mjs` veya `.cjs` dosyasını doğrudan `node`, `bun` veya `bun run` sonrasına yazın. Yalnız betik yolunu verirseniz varsayılan ortam Node.js olur. Bun kendi ayrıştırıcımızı Node.js kurulu olmadan da çalıştırabilir. Yerel modül bağımlılıklarına, TypeScript dosyalarına veya betik öncesinde başka bayraklara sahip komutlar bu dönüşümün kapsamı dışındadır.
+
+Yeni `copy-sum` kuralı, bir döngüde her adımda kopyalanan ve ardından yalnızca sayısal toplam almak için kullanılan yerel diziyi kaldırır. [Örnek işlevde](example/copy-sum.cjs) aynı sırada doğrudan toplama yapar. `--no-source` kaynak değişikliklerini kapatır. `--no-combine` birleşik denemeleri kapatır.
 
 ## Kodu nereden okumalı?
 
@@ -9,7 +24,7 @@ Tavu bir program için daha hızlı ve daha az bellek kullanan bir çalıştırm
 3. [C yardımcısı](native/runner.c) hedef süreci başlatır. [C++ tarayıcısı](native/core.cpp) objdump çıktısını satır satır işler. [Ölçüm](tavu_core/measure.py) süre, CPU, RSS ve isteğe bağlı PSS verilerini toplar. [Tarayıcı deneyi](tavu_core/chromium.py) ayrı bir ölçüm yolu kullanır.
 4. [ELF işleme](tavu_core/bolt.py), [Python](tavu_core/source.py) ve [JavaScript](tavu_core/js_rewrite.mjs) dönüşümleri farklı adayların nasıl üretildiğini gösterir.
 5. [Birleşik aday testleri](tests/test_combinations.py) ile [deney notları](docs/deneyler.md) sonuçların nasıl doğrulandığını açıklar.
-6. [Node.js ve Bun API testi](docs/api.md) aynı HTTP yüküyle istek sayısını ve sunucu belleğini karşılaştırır.
+6. [V1 Node.js ve Bun API testi](docs/api.md) aynı HTTP yüküyle istek sayısını ve sunucu belleğini karşılaştırır.
 
 ## Linux dağıtımları
 
@@ -64,7 +79,7 @@ Aşağıdaki her satır bağımsız bir örnek. `--` sonrasına normalde kulland
 | Girdi | Tavu neleri dener? |
 |---|---|
 | Bağımsız JS ve Python betiği | Sözdizimi ağacında tekrarlı dizi veya liste kopyalama ve geçici diziden toplam alma. Uygun örneklerde aynı dilde ayrı bir kopya üretir. |
-| Node.js, Python, Java | V8 seçenekleri, Python bellek ayırıcısı ve JVM derleme veya çöp toplama seçenekleri. |
+| Node.js, Bun, Python, Java | V8 seçenekleri, Bun düşük bellek modu, Python bellek ayırıcısı ve JVM derleme veya çöp toplama seçenekleri. |
 | Derlenmiş Linux ELF | glibc ayarları, OpenMP bağımlılığı veya OMP_NUM_THREADS işareti varsa daha küçük iş parçacığı grupları, LLVM BOLT varsa makine kodunun yeniden düzenlenmesi. |
 | Chrome veya Chromium | Argümansız tarayıcı komutunda geçici profillerle yerel sekme testi ve iki farklı oluşturucu süreç hedefi. |
 | Diğer komutlar | Standart akışları karşılaştırılabilen ön plan görevlerinde glibc ayarlarını ölçebilir. Her program bu ayarları kullanmaz. |
@@ -149,7 +164,7 @@ Sunucu ön planda kalmalı. Her iki süreç `TAVU_RUN_DIR`, istemci ayrıca `TAV
 ./tavu wasm modul.wasm --runner example/wasm-runner.cjs --cases example/wasm-cases.json -o deneme.wasm
 ```
 
-`profile` desteklenen Node.js ve Python betiklerinde işlev maliyetlerini ayrı koşuda toplar. `analyze` kısa geri dallanmalarda kopyalama, bellek ayırma ve benzeri çağrı bölgelerini sayar. Statik tarama bir çağrının çalıştığını veya hatalı olduğunu göstermez. `--reuse` için kendi güvenilir tarama raporunuzu kullanın.
+`profile` desteklenen Node.js, Bun ve Python betiklerinde işlev maliyetlerini ayrı koşuda toplar. `analyze` kısa geri dallanmalarda kopyalama, bellek ayırma ve benzeri çağrı bölgelerini sayar. Statik tarama bir çağrının çalıştığını veya hatalı olduğunu göstermez. `--reuse` için kendi güvenilir tarama raporunuzu kullanın.
 
 Doğrudan ELF dönüşümü varsayılan olarak hedefi çalıştırmaz. WebAssembly için çalıştırıcı verilmezse yapısal testten geçen en küçük modül seçilir. Boyut, hız ve RAM farklı hedeflerdir. `binary --auto`, `memory` ve `tune` tek hedefli seçim kullanır. Ayrıntılar [ELF, CMake ve Chromium kılavuzunda](docs/derleme.md).
 

@@ -10,9 +10,9 @@ for route in products batch; do
   printf '[["-route","%s","-n","37","-offset","3"]]\n' "$route" > "$out/check.json"
   for runtime in node bun; do
     target="$out/$route-$runtime"
-    dist/tavu-linux optimize --no-bolt --runs 5 --warmup-ms 200 --tree-ms 20 \
+    "${TAVU:-dist/tavu-linux}" optimize --no-bolt --runs 5 --warmup-ms 200 --tree-ms 20 \
       --probe "$out/load" --cases "$out/cases.json" --verify-cases "$out/check.json" \
       -o "$target" -- "$runtime" "example/$script.cjs"
-    dist/tavu-linux verify "$target"
+    "${TAVU:-dist/tavu-linux}" verify "$target"
   done
 done

@@ -36,6 +36,29 @@ function simple(n) {
   return false
 }
 
+function copiedAppend(update, id) {
+  if (update?.type !== "AssignmentExpression" || update.operator !== "=" ||
+      update.left.type !== "Identifier" || update.left.name !== id.name) return
+  const rhs = update.right
+  let read, item, rule
+  if (rhs.type === "ArrayExpression" && rhs.elements.length === 2 &&
+      rhs.elements[0]?.type === "SpreadElement") {
+    read = rhs.elements[0].argument
+    item = rhs.elements[1]
+    rule = "array-spread-to-push"
+  } else if (rhs.type === "CallExpression" && !rhs.optional &&
+             rhs.callee.type === "MemberExpression" && !rhs.callee.optional && !rhs.callee.computed &&
+             rhs.callee.property.name === "concat" && rhs.arguments.length === 1 &&
+             rhs.arguments[0].type === "ArrayExpression" && rhs.arguments[0].elements.length === 1) {
+    // concat([x]) adds one item even if x is itself an array. concat(x) may flatten x.
+    read = rhs.callee.object
+    item = rhs.arguments[0].elements[0]
+    rule = "array-concat-to-push"
+  } else return
+  if (read.type !== "Identifier" || read.name !== id.name || !simple(item)) return
+  return {rhs, read, item, rule}
+}
+
 function analyze(fn) {
   if (fn.async || fn.generator || fn.body.type !== "BlockStatement") return
   const body = fn.body.body
@@ -49,25 +72,9 @@ function analyze(fn) {
   const statements = loop.body.type === "BlockStatement" ? loop.body.body : [loop.body]
   if (statements.length !== 1 || statements[0].type !== "ExpressionStatement") return
   const update = statements[0].expression
-  if (update.type !== "AssignmentExpression" || update.operator !== "=" ||
-      update.left.type !== "Identifier" || update.left.name !== id.name) return
-  const rhs = update.right
-  let read, item, rule
-  if (rhs.type === "ArrayExpression" && rhs.elements.length === 2 &&
-      rhs.elements[0]?.type === "SpreadElement") {
-    read = rhs.elements[0].argument
-    item = rhs.elements[1]
-    rule = "array-spread-to-push"
-  } else if (rhs.type === "CallExpression" && !rhs.optional &&
-             rhs.callee.type === "MemberExpression" && !rhs.callee.computed &&
-             rhs.callee.property.name === "concat" && rhs.arguments.length === 1 &&
-             rhs.arguments[0].type === "ArrayExpression" && rhs.arguments[0].elements.length === 1) {
-    // concat([x]) adds one item even if x is itself an array. concat(x) may flatten x.
-    read = rhs.callee.object
-    item = rhs.arguments[0].elements[0]
-    rule = "array-concat-to-push"
-  } else return
-  if (read.type !== "Identifier" || read.name !== id.name || !simple(item)) return
+  const append = copiedAppend(update, id)
+  if (!append) return
+  const {rhs, read, item, rule} = append
   let safe = true
   visit(loop, node => {
     if (node.type === "Identifier" && node.name === id.name &&
@@ -113,8 +120,11 @@ function arraySum(fn) {
       !n.callee.computed && !n.callee.optional && n.callee.object.name === id.name &&
       n.callee.property.name === key
   }
-  if (!method(push,"push") || push.arguments.length !== 1 ||
-      !integerTerm(push.arguments[0], index)) return
+  // An assignment to a const must still throw, so only fuse copies for let.
+  const append = init.kind === "let" ? copiedAppend(push, id) : undefined
+  const term = append?.item ?? (method(push, "push") && push.arguments.length === 1
+    ? push.arguments[0] : undefined)
+  if (!integerTerm(term, index)) return
   if (last.type !== "ReturnStatement" || !method(reduce,"reduce") ||
       reduce.arguments.length !== 2 || reduce.arguments[1].value !== 0) return
   const reducer = reduce.arguments[0]
@@ -123,11 +133,10 @@ function arraySum(fn) {
       reducer.body.type !== "BinaryExpression" || reducer.body.operator !== "+" ||
       reducer.body.left.name !== reducer.params[0].name ||
       reducer.body.right.name !== reducer.params[1].name) return
-  const term = push.arguments[0]
   const replacement = "let " + id.name + " = 0;" + code.slice(init.end,push.start) +
     id.name + " += (" + code.slice(term.start,term.end) + ")" +
     code.slice(push.end, last.start) + "return " + id.name + ";"
-  return {start:init.start,end:last.end,line:init.loc.start.line,replacement,rule:"stream-sum"}
+  return {start:init.start,end:last.end,line:init.loc.start.line,replacement,rule:append ? "copy-sum" : "stream-sum"}
 }
 
 const edits = []

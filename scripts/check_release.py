@@ -4,6 +4,7 @@
 import hashlib
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import tarfile
@@ -26,7 +27,8 @@ def run_check(program, folder, standalone):
         )
 
     version = execute("--version", isolated=standalone).stdout.decode().strip()
-    if not version.startswith("Tavu 1."):
+    expected = runpy.run_path(str(ROOT / "tavu_core/__init__.py"))["VERSION"]
+    if version != f"Tavu {expected}":
         raise ValueError(version)
     if standalone:
         row = json.loads(

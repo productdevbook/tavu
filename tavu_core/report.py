@@ -45,6 +45,7 @@ nav{display:none}table{font-size:11px}th,td{padding:5px}}
 NAMES = {
     "release": "Özgün",
     "source": "Kaynak kopyası",
+    "bun-smol": "Bun düşük bellek modu",
     "arenas": "Bellek havuzları",
     "trim": "Belleği iade et",
     "combined": "Birleşik ayarlar",
@@ -138,6 +139,7 @@ def show_analysis(report):
             "array-spread-to-push": "Dizinin tümünü kopyalama",
             "array-concat-to-push": "Her adımda dizi birleştirme",
             "list-copy-to-append": "Listenin tümünü kopyalama",
+            "copy-sum": "Dizi kopyalamadan doğrudan toplama",
             "stream-sum": "Ara liste üzerinden toplama",
         }
         note = ", ".join(escape(labels.get(key, key)) for key in rules)
@@ -321,13 +323,13 @@ def show_profile(report):
     if report.get("profile_error"):
         text += '<p class="neg">' + escape(report["profile_error"]) + "</p>"
     if report.get("hotspots"):
-        node = report.get("runtime") == "node"
-        labels = ["Örnek", "Örnek payı (%)"] if node else ["Çağrı", "Kendi süresi (ms)"]
+        sampled = report.get("runtime") in ("node", "bun")
+        labels = ["Örnek", "Örnek payı (%)"] if sampled else ["Çağrı", "Kendi süresi (ms)"]
         rows = []
         for fn in report["hotspots"]:
             where = escape(fn["file"]) + " · " + str(int(fn["line"])) if fn["line"] else "—"
-            count = fn["samples" if node else "calls"]
-            cost = fn["sample_percent" if node else "self_ms"]
+            count = fn["samples" if sampled else "calls"]
+            cost = fn["sample_percent" if sampled else "self_ms"]
             rows.append([escape(fn["function"]), where, str(int(count)), number(cost)])
         text += table(["İşlev", "Dosya ve satır", *labels], rows)
     return text

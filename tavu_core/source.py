@@ -205,14 +205,23 @@ def python_copy(source, output):
     return dict(lines=changes, rules=rules, skip=False)
 
 
+JS_RUNTIMES = ("node", "bun")
+
+
+def script_offset(kind, args):
+    return int(kind == "bun" and args[:1] == ["run"])
+
+
 def source_copy(kind, program, args, folder):
-    if not args or args[0].startswith("-") or kind not in ("node", "python"):
+    offset = script_offset(kind, args)
+    args = args[offset:]
+    if not args or args[0].startswith("-") or kind not in (*JS_RUNTIMES, "python"):
         return None, {}
     source = Path(args[0])
     if not source.is_file() or source.stat().st_size > 4 * 1024**2:
         return None, {}
     output = folder / ("optimized" + source.suffix)
-    if kind == "node" and source.suffix in (".js", ".cjs", ".mjs"):
+    if kind in JS_RUNTIMES and source.suffix in (".js", ".cjs", ".mjs"):
         script = Path(__file__).with_name("js_rewrite.mjs")
         result = subprocess.run(
             [program, script, source.absolute(), output],

@@ -25,7 +25,7 @@ from .memory import PROFILES
 from .report import write_report
 from .search import load_cases
 from .service import measure_service
-from .source import source_copy
+from .source import JS_RUNTIMES, script_offset, source_copy
 from .verify import seal, verify_bundle
 
 ERRORS = (OSError, ValueError, subprocess.SubprocessError, SyntaxError)
@@ -46,7 +46,7 @@ def runtime(program):
         return "node"
     if re.fullmatch(r"python(?:3(?:\.\d+)?)?", name):
         return "python"
-    if name in ("java", "ruby"):
+    if name in ("java", "ruby", "bun"):
         return name
     if name in ("chrome", "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
         return "chromium"
@@ -94,6 +94,7 @@ def runtime_variants(kind, argv):
             yield Variant(f"omp-{n}", argv, {"OMP_NUM_THREADS": n})
     flags = {
         "node": {"v8-small": ["--optimize-for-size"], "v8-young": ["--max-semi-space-size=4"]},
+        "bun": {"bun-smol": ["--smol"]},
         "java": {
             "serial-gc": ["-XX:+UseSerialGC"],
             "client": ["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"],
@@ -112,12 +113,20 @@ def runtime_variants(kind, argv):
 def build_variants(a, argv, kind, work, rejected, analysis, training):
     variants = list(runtime_variants(kind, argv))
     program, *args = argv
-    if not a.no_source and kind in ("python", "node"):
+    if not a.no_source and kind in ("python", *JS_RUNTIMES):
         try:
             path, info = source_copy(kind, program, args, work)
             analysis["source"] = info
             if path:
-                variants.append(Variant("source", [program, path, *args[1:]], artifact=path))
+                rewritten = argv.copy()
+                rewritten[1 + script_offset(kind, args)] = path
+                variants.append(Variant("source", rewritten, artifact=path))
+                if kind == "bun" and not a.no_combine and "--smol" not in args:
+                    variants.append(
+                        Variant(
+                            "source+bun-smol", [program, "--smol", *rewritten[1:]], artifact=path
+                        )
+                    )
         except ERRORS as error:
             rejected["source"] = str(error)
     if kind == "elf" and not a.no_bolt:
@@ -273,7 +282,7 @@ def combinations(variants, pilot, memory):
     if not settings:
         return
     for code in variants:
-        if not code.artifact or code.env or code.name not in pilot:
+        if not code.artifact or code.env or "+" in code.name or code.name not in pilot:
             continue
         # A first run is noisy. Use it to prioritize settings, never to accept a winner.
         target = "seconds" if ratio(code, memory) <= 0.97 else memory
@@ -465,7 +474,7 @@ def command(a):
         if selected.artifact:
             shutil.copy(selected.artifact, bundle / selected.artifact.name)
         if selected.name.partition("+")[0] == "source":
-            original = Path(argv[1])
+            original = Path(argv[1 + script_offset(kind, argv[1:])])
             patch = difflib.diff_bytes(
                 difflib.unified_diff,
                 original.read_bytes().splitlines(True),

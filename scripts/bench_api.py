@@ -85,7 +85,9 @@ def main():
         entries = data["routes"][route] = {}
         for runtime in ["node", "bun"]:
             bundle = args.out / f"{route}-{runtime}"
-            subprocess.run(["dist/tavu-linux", "verify", bundle], check=True)
+            subprocess.run(
+                [os.environ.get("TAVU", "dist/tavu-linux"), "verify", bundle], check=True
+            )
             selected = json.loads((bundle / "report.json").read_text())
             data["tavu"] = selected["tavu"]
             commands[runtime] = [runtime, f"example/{script}.cjs"]

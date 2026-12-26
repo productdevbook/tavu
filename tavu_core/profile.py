@@ -16,7 +16,7 @@ from .optimize import resolve_command, runtime
 from .source import source_copy
 
 
-def node_profile(folder):
+def js_profile(folder):
     samples = Counter()
     for path in folder.glob("*.cpuprofile"):
         profile = json.loads(path.read_text())
@@ -29,7 +29,7 @@ def node_profile(folder):
             samples[key] += hits[node["id"]]
     total = sum(samples.values())
     if not total:
-        raise ValueError("V8 örnek üretmedi. Daha uzun bir girdi deneyin.")
+        raise ValueError("JavaScript çalışma ortamı örnek üretmedi. Daha uzun bir girdi deneyin.")
     return [
         dict(
             function=key[0],
@@ -68,7 +68,7 @@ def profile_command(a):
         raise ValueError("Zaman aşımı pozitif olmalı")
     if a.report and (a.report.exists() or a.report.is_symlink()):
         raise ValueError(f"Rapor zaten var — {a.report}")
-    if kind in ("python", "node") and (not args or args[0].startswith("-")):
+    if kind in ("python", "node", "bun") and (not args or args[0].startswith("-")):
         raise ValueError("Profil için betik yolunu çalıştırıcıdan hemen sonra verin.")
     if kind == "chromium" and not args:
         raise ValueError("Tarayıcı için optimize komutunu kullanın")
@@ -77,10 +77,10 @@ def profile_command(a):
     check_explicit_symbols(program, a.symbols)
     reference = run_sample(a, program, args)
     details = {}
-    if kind in ("python", "node"):
+    if kind in ("python", "node", "bun"):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
-            if kind == "node":
+            if kind in ("node", "bun"):
                 options = ["--cpu-prof", f"--cpu-prof-dir={folder}"]
             else:
                 options = ["-m", "cProfile", "-o", str(folder / "run.prof")]
@@ -88,7 +88,9 @@ def profile_command(a):
             if comparison["stdout"] != reference["stdout"]:
                 raise ValueError("Ölçüm sırasında programın çıktısı değişti")
             details["hotspots"] = (
-                node_profile(folder) if kind == "node" else python_profile(folder / "run.prof")
+                js_profile(folder)
+                if kind in ("node", "bun")
+                else python_profile(folder / "run.prof")
             )
             try:
                 _, details["source"] = source_copy(kind, program, args, folder)
@@ -120,7 +122,7 @@ def profile_command(a):
 
 def add_profile(commands):
     p = commands.add_parser(
-        "profile", help="Çalışma maliyetini ve ELF/Node.js/Python işlevlerini ölç"
+        "profile", help="Çalışma maliyetini ve ELF/Node.js/Bun/Python işlevlerini ölç"
     )
     p.set_defaults(handler=profile_command, diagnostics=True)
     p.add_argument("--report", type=Path)
