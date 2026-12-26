@@ -54,9 +54,14 @@ Her komuta yeni bir çıktı dizini verin. İlk komut yalnızca yerel hazırlık
 
 Bu ölçümde Node.js 24.22.1 ve Bun 1.5.0 ile aynı yapay dizi kopyalama örneği çalıştı. Her koşu yeni sunucuyla başlar ve 200 ms sonra istemci devreye girer. Sunucu CPU maliyeti açılış giderini içerir. Önceki bağımsız yük testinde ayrı ısınma koşusu ve farklı işlemci dağılımı kullanılmıştı. Farklı deneylerden hız oranları türetmeyin.
 
+## 2.0.0-dev.4 · Uzun deneyde PSS değişkenliği ve eğimi
+
+`soak-report`, tamamlanmış bloklarda aynı süre ve komuta ait tekrarların tepe PSS ve süreç içi PSS farkı için medyan mutlak sapmayı (MAD) artık ayrı gösterir. En az iki farklı başlangıç zamanı varsa son PSS değerlerine doğrusal eğim uydurur ve sonucu MiB/saat olarak raporlar. Tek koşudan veya aynı zaman damgalı koşulardan eğim üretmez; JSON çıktısında değer `null` olur.
+
+Hesaplara eksik bloklar katılmaz. Her dayanıklılık koşusu yeni bir sunucu başlattığı için koşular arası pozitif eğim tek başına süreç içi bellek sızıntısı kanıtı değildir; değişen sistem koşullarını veya deney sırasını da yansıtabilir. Süreç içindeki büyüme için PSS farkı, tekrar kararlılığı için MAD ve koşular arası yön için eğim birlikte değerlendirilmelidir.
+
 ## Açık çalışmalar
 
-1. Tamamlanmış uzun deney bloklarında zaman içinde PSS artışını ve farklı koşular arasındaki değişkenliği incele.
-2. Yeni adayların gerçekçi API yüklerinde etkisini ölç. Eşdeğerlik testlerine hata yanıtları ve sınır girdileri ekle.
-3. İstek gecikmesinin dağılımını, özellikle yavaş yanıtları ve koşular arası değişkenliği ölç.
-4. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları raporla. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.
+1. Yeni adayların gerçekçi API yüklerinde etkisini ölç. Eşdeğerlik testlerine hata yanıtları ve sınır girdileri ekle.
+2. İstek gecikmesinin dağılımını, özellikle yavaş yanıtları ve koşular arası değişkenliği ölç.
+3. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları gerçek deney tamamlandığında değerlendir. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.

@@ -20,6 +20,26 @@ VARIANTS = [
 ]
 
 
+def median_deviation(values):
+    """Return a robust spread estimate in the input unit."""
+    center = median(values)
+    return median(abs(value - center) for value in values)
+
+
+def trend_per_hour(trials, key):
+    """Least-squares PSS trend for comparable trials, converted from KiB/s to MiB/h."""
+    if len(trials) < 2:
+        return None
+    center = sum(row["started"] for row in trials) / len(trials)
+    offsets = [row["started"] - center for row in trials]
+    denominator = sum(value * value for value in offsets)
+    if denominator == 0:
+        return None
+    average = sum(row[key] for row in trials) / len(trials)
+    slope = sum(x * (row[key] - average) for x, row in zip(offsets, trials)) / denominator
+    return round(slope * 3600 / 1024, 2)
+
+
 def validate_trial(row):
     block = row["block"]
     if type(block) is not int or block < 0 or row["argv"] not in VARIANTS:
@@ -79,6 +99,8 @@ def summarize(log):
         for argv in VARIANTS:
             trials = [g[tuple(argv)] for g in groups]
             count = sum(t["ok"] for t in trials)
+            peaks = [t["peak_pss_kib"] for t in trials]
+            deltas = [t["end_pss_kib"] - t["start_pss_kib"] for t in trials]
             rows.append(
                 dict(
                     duration=duration,
@@ -87,10 +109,11 @@ def summarize(log):
                     ok=count,
                     rps=round(count / sum(t["seconds"] for t in trials), 2),
                     cpu_us=round(1e6 * sum(t["cpu_seconds"] for t in trials) / count, 2),
-                    peak_pss_mib=round(median(t["peak_pss_kib"] for t in trials) / 1024, 2),
-                    delta_pss_mib=round(
-                        median(t["end_pss_kib"] - t["start_pss_kib"] for t in trials) / 1024, 2
-                    ),
+                    peak_pss_mib=round(median(peaks) / 1024, 2),
+                    peak_pss_mad_mib=round(median_deviation(peaks) / 1024, 2),
+                    delta_pss_mib=round(median(deltas) / 1024, 2),
+                    delta_pss_mad_mib=round(median_deviation(deltas) / 1024, 2),
+                    end_pss_trend_mib_per_hour=trend_per_hour(trials, "end_pss_kib"),
                 )
             )
     return dict(blocks=len(blocks), incomplete=incomplete, rows=rows)
@@ -106,10 +129,17 @@ def command(a):
         print(
             f"Eksik blok {part['block']} · {len(part['missing'])} koşu eksik, blok değerlendirme dışında"
         )
-    print("Süre   Tur  İstek/sn   CPU µs/istek   Tepe PSS    PSS farkı (MiB)  Komut")
+    print(
+        "Süre   Tur  İstek/sn   CPU µs/istek   Tepe PSS ±MAD   PSS farkı ±MAD   Son PSS eğimi   Komut"
+    )
     for r in data["rows"]:
+        trend = r["end_pss_trend_mib_per_hour"]
+        trend_text = "—" if trend is None else f"{trend:+.2f} MiB/saat"
         print(
-            f"{r['duration']:>3}s  {r['runs']:>4} {r['rps']:>10.1f} {r['cpu_us']:>13.2f} {r['peak_pss_mib']:>10.2f} {r['delta_pss_mib']:>+12.2f}        {' '.join(r['argv'])}"
+            f"{r['duration']:>3}s  {r['runs']:>4} {r['rps']:>10.1f} {r['cpu_us']:>13.2f}"
+            f" {r['peak_pss_mib']:>7.2f} ±{r['peak_pss_mad_mib']:<6.2f}"
+            f" {r['delta_pss_mib']:>+7.2f} ±{r['delta_pss_mad_mib']:<6.2f}"
+            f" {trend_text:>17}   {' '.join(r['argv'])}"
         )
 
 
