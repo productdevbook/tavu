@@ -5,6 +5,7 @@ import argparse
 import contextlib
 import http.server
 import json
+import math
 import shutil
 import sys
 import tempfile
@@ -147,29 +148,81 @@ class Browser(Chromium):
         })()""")
         return {**tabs, **self.resources()}
 
-    def verify_reload(self):
+    def discarded_url(self):
+        return self.js("""(async () => {
+          const tabs = await chrome.tabs.query({discarded:true});
+          return tabs.find(t => t.url?.startsWith("http://127.0.0.1:") &&
+            !t.url.includes("protect"))?.url ?? null;
+        })()""")
+
+    def verify_reload(self, url):
+        self.js(f"globalThis.returnUrl = {json.dumps(url)}")
         return self.js("""(async () => {
           const tabs = await chrome.tabs.query({});
           const saved = tabs.find(t => t.url?.includes('protect'));
-          const before = await chrome.scripting.executeScript({target:{tabId:saved.id},
-            func:()=>document.querySelector("textarea")?.value});
-          const cold = tabs.find(t=>t.discarded);
-          if (!cold) return {form:before[0].result === globalThis.expectedToken, reloaded:null};
-          await chrome.tabs.update(cold.id, {active:true});
-          for (let i=0;i<60;i++) {
-            await new Promise(resolve=>setTimeout(resolve,100));
-            const now = await chrome.tabs.get(cold.id);
-            if (!now.discarded && now.status==='complete' && now.title==='ready')
-              return {form:before[0].result === globalThis.expectedToken, reloaded:true};
+          async function formIntact() {
+            if (!saved || (await chrome.tabs.get(saved.id)).discarded) return false;
+            const [r] = await chrome.scripting.executeScript({target:{tabId:saved.id},
+              func:()=>document.querySelector("textarea")?.value});
+            return !!globalThis.expectedToken && r.result === globalThis.expectedToken;
           }
-          return {form:before[0].result === globalThis.expectedToken, reloaded:false};
+          const before = await formIntact();
+          if (!globalThis.returnUrl) return {form:before, reloaded:null, activation_ms:null};
+          const target = tabs.find(t => t.url === globalThis.returnUrl);
+          if (!target || target.active) throw Error("No matching background tab");
+          const id = target.id;
+          const cold = target.discarded;
+          let started;
+          const elapsed = await new Promise((resolve, reject) => {
+            let checking = false, pending = false, finished = false;
+            const timer = setTimeout(() => finish(null), 8000);
+            function finish(value, error) {
+              if (finished) return;
+              finished = true;
+              clearTimeout(timer);
+              chrome.tabs.onUpdated.removeListener(onUpdated);
+              chrome.tabs.onActivated.removeListener(onActivated);
+              if (error) reject(error); else resolve(value);
+            }
+            async function check() {
+              if (finished) return;
+              if (checking) { pending = true; return; }
+              checking = true;
+              try {
+                const tab = await chrome.tabs.get(id);
+                if (!tab.active || tab.discarded || tab.status !== "complete" ||
+                    tab.url !== target.url || tab.title !== "ready") return;
+                const [r] = await chrome.scripting.executeScript({
+                  target: {tabId:id}, args:[target.url],
+                  func:expected => location.href === expected && document.readyState === "complete"
+                    && document.visibilityState === "visible" && document.title === "ready"
+                });
+                if (r.result) finish(performance.now()-started);
+              } catch (error) { finish(null,error); }
+              finally {
+                checking = false;
+                if (pending) { pending = false; void check(); }
+              }
+            }
+            function onUpdated(key) { if (key === id) void check(); }
+            function onActivated(info) { if (info.tabId === id) void check(); }
+            chrome.tabs.onUpdated.addListener(onUpdated);
+            chrome.tabs.onActivated.addListener(onActivated);
+            started = performance.now();
+            chrome.tabs.update(id, {active:true}).then(check, error => finish(null,error));
+          });
+          const now = await chrome.tabs.get(id);
+          const active = elapsed !== null && now.active && !now.discarded && now.url === target.url;
+          return {form:before && await formIntact(), reloaded:cold ? active : null, active,
+            activation_ms:elapsed === null ? null : Math.round(elapsed*1000)/1000};
         })()""")
 
 
 def trial(args, number, origin, output):
     with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
         browsers = []
-        for enabled in [False, True] if number % 2 == 0 else [True, False]:
+        tavu_first = (args.first == "tavu") != bool(number % 2)
+        for enabled in (tavu_first, not tavu_first):
             profile = Path(tmp) / str(enabled)
             profile.mkdir()
             browser = Browser(args.chrome, profile, origin, enabled)
@@ -186,6 +239,7 @@ def trial(args, number, origin, output):
                 row = {
                     "trial": number + 1,
                     "stage": stage + 1,
+                    "started_first": browsers[0].mode,
                     "elapsed": round(time.monotonic() - started, 2),
                     "stage_seconds": step * args.interval,
                     "version": browsers[0].version,
@@ -207,8 +261,9 @@ def trial(args, number, origin, output):
                         *(round(row[m]["anon_rss_kib"] / 1024) for m in ("baseline", "tavu")),
                         flush=True,
                     )
+        url = next(browser for browser in browsers if browser.mode == "tavu").discarded_url()
         for browser in browsers:
-            status = browser.verify_reload()
+            status = browser.verify_reload(url)
             print(
                 json.dumps({"trial": number + 1, "check": browser.mode, **status}),
                 file=output,
@@ -217,6 +272,15 @@ def trial(args, number, origin, output):
             print(browser.mode, status, flush=True)
             if args.require_discard and browser.mode == "tavu" and status["reloaded"] is None:
                 raise ValueError("No discarded tab to verify. Use more tabs or a longer stage.")
+            elapsed = status["activation_ms"]
+            if url and (
+                not status["active"]
+                or (status["reloaded"] is True) != (browser.mode == "tavu")
+                or type(elapsed) not in (int, float)
+                or not math.isfinite(elapsed)
+                or elapsed <= 0
+            ):
+                raise ValueError(f"Unmatched activation: {status}")
             if not status["form"] or status["reloaded"] is False:
                 raise ValueError("Reactivation failed")
 
@@ -229,6 +293,12 @@ def main():
     parser.add_argument("--stages", type=int, default=3)
     parser.add_argument("--batch", type=int, default=12)
     parser.add_argument("--trials", type=int, default=2)
+    parser.add_argument(
+        "--first",
+        choices=["baseline", "tavu"],
+        default="baseline",
+        help="Profile launched first in trial 1. Every subsequent trial reverses the order.",
+    )
     parser.add_argument("--interval", type=int, default=20)
     parser.add_argument(
         "--require-discard", action="store_true", help="Fail if no Tavu tab was reactivated"
