@@ -53,7 +53,7 @@ printf '%s\n' '[["-n","sayilar.txt"],["-r","sayilar.txt"]]' > girdiler.json
 Her iç dizi bir çalıştırmanın komut satırı argümanlarıdır. Dosya yolları mevcut çalışma dizinine göredir. Argümansız test için `[[]]` kullanın. `--cases` ve `--arg` birlikte kullanılamaz.
 
 - `bolt` yerel makine kodu düzenlemelerini dener. `inline` ayrıca küçük fonksiyonları çağrıldıkları yere yerleştirmeyi, sabit veriye erişimi ve yığın erişimlerini iyileştirmeyi dener.
-- `profile` yalnızca uygun sembol ve yer değiştirme tabloları varsa ilk girdiyle eğitilir. Seçim tüm girdileri kapsar.
+- `profile` yalnızca uygun sembol ve yer değiştirme tabloları varsa tüm ölçüm girdileriyle eğitilir. Birden fazla girdi için `merge-fdata` gerekir. Seçim tüm girdileri kapsar.
 - Her adayın her girdideki hedef medyanı özgün programın medyanına bölünür. Bu oranların eşit ağırlıklı ortalaması en fazla 0,97 olmalı. Herhangi bir girdide CPU, süre veya tepe RSS %5'ten fazla artarsa aday elenir. En düşük ortalamayı sağlayan uygun aday yazılır. Aday kalmazsa özgün dosya kopyalanır.
 - Hata veren veya farklı standart çıktı üreten adaylar elenir. Özgün programın çıktısı değişirse işlem durur. Her koşunun ham ölçümleri, medyanlar, dosya boyutları ve seçim sonucu varsayılan olarak çıktı yoluna `.json` eklenerek kaydedilir. Farklı bir yol için `--report` verin. Rapor ve çıktı yolları yeni olmalıdır.
 - 2 MiB altındaki dosyalarda BOLT için normal sayfa hizalaması kullanılır. Dosya boyutu seçim ölçütü değildir.

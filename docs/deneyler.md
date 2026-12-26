@@ -89,3 +89,20 @@ taskset -c 9 ./tavu optimize -o aday --cases example/heap-cases.json --verify-ca
 İlk deneyde altı ayrı sürümden hiçbiri iki hedefi birlikte geçmedi. Sonraki deneyde on sürüm arasından `inline32+trim` seçildi. Bu aday, BOLT'un küçük işlevleri çağrı yerine yerleştirme eşiğini 32 bayta getirir ve glibc bellek ayarlarını başlatıcıda uygular. 192 parçalık girdide süre 239,2 ms'den 199,2 ms'ye, tepe RSS 74,0 MiB'den 38,7 MiB'ye indi. 320 parçalık girdide süre 409,2 ms'den 343,8 ms'ye, tepe RSS 122,5 MiB'den 63,7 MiB'ye indi. 2, 17 ve 100 parçalık girdiler ayrıca doğrulandı. Bu sentetik örnekte iki deneydeki aday listesi farklıdır. Doğrudan karşılaştırma için ikinci deneyin kendi özgün sürümünü kullanın.
 
 GNU sort için ayrı deneyde 1,2 milyon satır ve iki sıralama biçimi kullanıldı. Önceki Linux taramasından farklı olarak işlemci ve iş parçacığı sayısı sabitlenmedi. Tavu çalıştırılabilir dosyada OMP_NUM_THREADS metnini gördüğü için farklı iş parçacığı sınırlarını denedi. Ters sıralamada dört iş parçacığıyla medyan tepe RSS 159,1 MiB'den 122,6 MiB'ye düştü, süre 399,5 ms'den 413,0 ms'ye uzadı. Bu deneyde birleşik adaylar denenmedi. Özgün sürüm korundu.
+
+## Tavu 0.5 ile çok girdili ELF deneyi
+
+Aynı piksel programında 192 ve 320 parçalık iki çalıştırmanın BOLT sayaçlarını ayrı ayrı topladık. Birleşik profilde `pixel_difference` için 100.663.296 giriş görüldü. Bu değer (192 + 320) × 192 × 1024 ile eşleşiyor. 2, 17 ve 100 parçalık girdiler yalnızca davranış doğrulamasında kullanıldı.
+
+Dokuz tekrarlı karşılaştırmada 12 sürümden `profile+trim` seçildi. Küçük girdide `inline32+trim` daha hızlıydı. Aşağıdaki değerler tek bir deneydeki medyanlardır.
+
+| Parça | Sürüm | Süre (ms) | CPU süresi (ms) | Tepe RSS (MiB) |
+|---:|---|---:|---:|---:|
+| 192 | Özgün | 257 | 238 | 74,0 |
+| 192 | inline32+trim | 200 | 191 | 38,7 |
+| 192 | profile+trim | 213 | 191 | 38,7 |
+| 320 | Özgün | 410 | 390 | 122,5 |
+| 320 | inline32+trim | 344 | 321 | 63,7 |
+| 320 | profile+trim | 319 | 311 | 63,7 |
+
+Bellek ayarı her iki adayda aynıydı. Toplam kazanç makine kodu değişiklikleri ile bellek ayarının birlikte uygulanmasına aittir. Profilin tek başına aynı sonucu vereceği çıkarılamaz. Ham değerler [piksel profili raporunda](../benchmarks/pixels-profile.json) bulunur.

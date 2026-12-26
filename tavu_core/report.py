@@ -183,6 +183,18 @@ def decision(report, index, memory):
     return "<details><summary>Seçim gerekçesi</summary><ul>" + "".join(items) + "</ul></details>"
 
 
+def native_profile(info):
+    text = f"<h3>ELF çalışma profili · {int(info['inputs'])} girdi</h3>"
+    rows = [
+        [escape(entry["function"]), f"{int(entry['entries']):,}".replace(",", " ")]
+        for entry in info["hot_entries"]
+    ]
+    if not rows:
+        return text + "<p>İşlevler arası adlandırılmış giriş kaydı bulunamadı.</p>"
+    text += "<p>BOLT sayaçları, başka bir işlevden giriş noktasına yapılan geçişleri toplar. Bu sayı işlevin harcadığı CPU süresini göstermez.</p>"
+    return text + table(["Hedef işlev", "Giriş sayısı"], rows)
+
+
 def show_performance(report):
     selected = report.get("recommended", report.get("winner"))
     cases = report["medians"]
@@ -208,6 +220,8 @@ def show_performance(report):
     )
     if extra:
         text += f"<p>Seçilen sürüm ayrıca {int(extra)} girdide çıktı kontrolünden geçti. Bu girdiler süre hesabına katılmadı.</p>"
+    if report.get("analysis", {}).get("profile"):
+        text += native_profile(report["analysis"]["profile"])
     if report.get("analysis", {}).get("combinations"):
         text += "<p>Birleşik adaylar bir kod değişikliğini ve bir çalışma ayarını birlikte uygular. Seçim için ön denemeden ayrı ölçümler kullanıldı.</p>"
     warning = report.get("analysis", {}).get("warning")
@@ -275,6 +289,10 @@ def show_profile(report):
     ):
         text += tile(title, number(measured[key] * scale) + " " + unit)
     text += "</div>"
+    if report.get("native_profile"):
+        text += native_profile(report["native_profile"])
+    if report.get("profile_error"):
+        text += '<p class="neg">' + escape(report["profile_error"]) + "</p>"
     if report.get("hotspots"):
         node = report.get("runtime") == "node"
         labels = ["Örnek", "Örnek payı (%)"] if node else ["Çağrı", "Kendi süresi (ms)"]

@@ -16,7 +16,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from .bolt import bolt_path, make_candidate
+from .bolt import bolt_path, make_candidate, train_profile
 from .elf import prepare_input, safe_mode
 from .measure import medians_of, run_sample
 from .memory import PROFILES
@@ -106,7 +106,7 @@ def runtime_variants(kind, argv):
             yield Variant(name, argv, PROFILES[name])
 
 
-def build_variants(a, argv, kind, work, rejected, analysis):
+def build_variants(a, argv, kind, work, rejected, analysis, training):
     variants = list(runtime_variants(kind, argv))
     program, *args = argv
     if not a.no_source and kind in ("python", "node"):
@@ -125,6 +125,20 @@ def build_variants(a, argv, kind, work, rejected, analysis):
             passes = [("bolt", []), ("inline", inlining)]
             if ".rela.text" in sections and not extra:
                 passes.append(("inline32", [*inlining, "--inline-small-functions-bytes=32"]))
+                if not a.no_profile and not a.probe:
+
+                    def check(path, index):
+                        case, reference = training[index]
+                        verify_run(a, path, [*args, *case], reference)
+
+                    try:
+                        flags, info = train_profile(bolt, source, work, check, len(training))
+                        analysis["profile"] = info
+                        passes.append(
+                            ("profile", [*flags, *inlining, "--inline-small-functions-bytes=32"])
+                        )
+                    except ERRORS as error:
+                        rejected["profile"] = str(error)
             for name, flags in passes:
                 artifact = work / (name + ".bin")
                 try:
@@ -348,7 +362,7 @@ def command(a):
     analysis = {}
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         work = Path(temp)
-        variants = build_variants(a, argv, kind, work, rejected, analysis)
+        variants = build_variants(a, argv, kind, work, rejected, analysis, checks[: len(cases)])
         samples = search(a, variants, cases, refs, rejected, work, checks, analysis)
         medians = [medians_of(rows) for rows in samples]
         memory = "tree_pss_kib" if a.tree_ms else "peak_kib"
@@ -436,6 +450,9 @@ def add_optimize(commands):
     )
     p.add_argument(
         "--no-combine", action="store_true", help="Kod ve çalışma ayarını birlikte denemeyi kapat"
+    )
+    p.add_argument(
+        "--no-profile", action="store_true", help="ELF için çalışma profili toplamayı atla"
     )
     p.add_argument("--no-bolt", action="store_true", help="ELF yeniden yazmayı atla")
     p.add_argument("command", nargs=argparse.REMAINDER, help="-- PROGRAM ARG ...")

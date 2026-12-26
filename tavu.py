@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 from tavu_core.analyze import add_analyze
-from tavu_core.bolt import bolt_path, make_candidate, profile_flags
+from tavu_core.bolt import bolt_path, make_candidate, profile_flags, train_profile
 from tavu_core.compare import add_compare
 from tavu_core.doctor import add_doctor, cmake_path
 from tavu_core.elf import elf_sections as elf_sections
@@ -62,9 +62,11 @@ def auto_optimize(a, folder, original, source, names, extra, bolt, dest):
         + ["--inline-small-functions", "--simplify-rodata-loads", "--frame-opt=all"],
     }
     errors = (OSError, ValueError, subprocess.CalledProcessError)
+    info = None
     if ".rela.text" in names and not extra:
         try:
-            variants["profile"] = basic + profile_flags(bolt, source, folder, checked)
+            flags, info = train_profile(bolt, source, folder, checked, len(cases))
+            variants["profile"] = basic + flags
         except errors as error:
             failures["profile"] = str(error)
     for name, flags in variants.items():
@@ -78,6 +80,8 @@ def auto_optimize(a, folder, original, source, names, extra, bolt, dest):
             failures[name] = str(error)
 
     winner, summary, samples = compare(a, paths, failures, refs, checked)
+    if info:
+        summary["analysis"] = {"profile": info}
     result = paths[winner]
     if winner == "release":
         result = folder / "original"
@@ -247,7 +251,7 @@ def positive(s):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", action="version", version="Tavu 0.4.0")
+    parser.add_argument("--version", action="version", version="Tavu 0.5.0")
     commands = parser.add_subparsers(required=True)
     add_doctor(commands)
     add_optimize(commands)

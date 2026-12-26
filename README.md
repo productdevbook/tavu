@@ -56,7 +56,21 @@ Aşağıdaki her satır bağımsız bir örnek. `--` sonrasına normalde kulland
 
 ## Kod ve bellek ayarlarını birlikte deneme
 
-Tavu 0.4 her yeni kod kopyasını bir çalışma ayarıyla da sınayabilir. Ön denemede kod bellekten kazandırıyorsa hız, diğer durumlarda bellek açısından en iyi ayarı arar. Ayar ilgili ölçüde her girdide en az %3 kazandırmalı. Adayları yeniden ölçer ve ek doğrulama girdilerini seçim hesabına katmaz. Bu adımı `--no-combine` kapatır.
+Tavu her yeni kod kopyasını bir çalışma ayarıyla da sınayabilir. Ön denemede kod bellekten kazandırıyorsa hız, diğer durumlarda bellek açısından en iyi ayarı arar. Ayar ilgili ölçüde her girdide en az %3 kazandırmalı. Adayları yeniden ölçer ve ek doğrulama girdilerini seçim hesabına katmaz. Bu adımı `--no-combine` kapatır.
+
+### Derlenmiş programda çalışma profili
+
+Tavu 0.5, uygun ELF dosyalarında her ölçüm girdisiyle ayrı bir BOLT profili toplar. Eğitim için ek sayaçlar içeren geçici bir kopya çalışır. Tavu çıktıları kontrol edip profilleri `merge-fdata` ile birleştirir. `--verify-cases` girdileri bu aşamanın dışında kalır. Kod yerleşimi değişen aday diğerleriyle aynı koşullarda yeniden ölçülür. `--no-profile` bu ek çalıştırmaları kapatır.
+
+```bash
+gcc -O2 -Wl,--emit-relocs -DEXTERNAL_PIXEL example/heap.c example/pixel.c -o pixels
+./tavu profile --report profil.json -- ./pixels 8
+./tavu report profil.json -o profil.html
+./tavu optimize -o piksel --cases example/heap-cases.json --verify-cases example/pixel-verify.json -- ./pixels
+./piksel/run 320
+```
+
+Bu özellik LLVM BOLT, işlev sembolleri ve `.rela.text` gerektirir. Sunucu deneyinde ve Node.js çalıştırıcısında ELF profili çıkarılmaz. Uygun profil alınamazsa `optimize` diğer adayları denemeye devam eder. HTML raporunda en sık kaydedilen 12 işlev girişini görebilirsiniz. İşlev giriş sayısı işlemci zamanından farklı bir ölçüdür.
 
 ## Karar nasıl verilir?
 

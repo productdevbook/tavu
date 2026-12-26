@@ -5,7 +5,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from .bolt import bolt_path
+from .bolt import bolt_path, merger_path
 from .elf import ROOT, unstrip_tool
 
 
@@ -28,6 +28,7 @@ def doctor(a):
         ("x86-64 inceleme", "objdump"),
         ("ARM64 inceleme", shutil.which("llvm-objdump-18") or "llvm-objdump"),
         ("ELF dönüşümü", bolt),
+        ("Profil birleştirme", merger_path(bolt)),
         ("Sembol birleştirme", unstrip_tool()),
         ("JavaScript", "node"),
         ("Java", "java"),

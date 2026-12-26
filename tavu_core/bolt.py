@@ -4,6 +4,7 @@ import mmap
 import re
 import shutil
 import subprocess
+from collections import Counter
 from pathlib import Path
 
 from .elf import ROOT, architecture
@@ -75,22 +76,68 @@ def make_candidate(bolt, source, extra, flags, candidate, original):
     return log.stdout
 
 
+def merger_path(bolt):
+    if bolt and bolt.with_name("merge-fdata").is_file():
+        return bolt.with_name("merge-fdata")
+    return shutil.which("merge-fdata-18") or shutil.which("merge-fdata")
+
+
+def hot_edges(data):
+    """Count BOLT legacy branch records with a named destination at entry."""
+    entries = Counter()
+    with data.open("rb") as stream:
+        for line in stream:
+            fields = line.split()
+            if len(fields) != 8 or fields[0] != b"1" or fields[3] != b"1" or fields[5] != b"0":
+                continue
+            if fields[1] == fields[4] or not fields[-1].isdigit():
+                continue
+            entries[fields[4].decode("utf-8", "replace")] += int(fields[-1])
+    return [{"function": key, "entries": n} for key, n in entries.most_common(12) if n]
+
+
 def profile_flags(bolt, source, folder, check):
+    return train_profile(bolt, source, folder, lambda path, i: check(path), 1)[0]
+
+
+def train_profile(bolt, source, folder, check, count):
     if runtime_scope(source, folder):
         raise ValueError("Node.js için çalışma zamanı profilini kullanın")
     instrumented = folder / "instrumented"
     data = folder / "training.fdata"
-    subprocess.run(
+    if count < 1:
+        raise ValueError("Profil için bir girdi gerekli")
+    merger = merger_path(bolt)
+    if count > 1 and not merger:
+        raise ValueError("Birden fazla profili birleştirmek için merge-fdata gerekli")
+    result = subprocess.run(
         [bolt, source, "--instrument", f"--instrumentation-file={data}", "-o", instrumented],
-        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        errors="replace",
     )
-    check(instrumented)
-    if not data.is_file() or not data.stat().st_size:
-        raise ValueError("Profil verisi oluşmadı")
+    if result.returncode:
+        raise ValueError(f"BOLT profil oluşturamadı — {result.stdout[-500:]}")
+    parts = []
+    for i in range(count):
+        check(instrumented, i)
+        if not data.is_file() or not data.stat().st_size:
+            raise ValueError(f"{i + 1}. girdi için profil verisi oluşmadı")
+        if count > 1:
+            parts.append(data.rename(folder / f"input-{i}.fdata"))
+    if parts:
+        with data.open("xb") as out:
+            result = subprocess.run(
+                [merger, *parts], stdout=out, stderr=subprocess.PIPE, text=True, errors="replace"
+            )
+        if result.returncode or not data.stat().st_size:
+            raise ValueError(f"Profil birleştirilemedi — {result.stderr[-500:]}")
+    info = dict(inputs=count, bytes=data.stat().st_size, hot_entries=hot_edges(data))
     return [
         f"--data={data}",
         "--reorder-blocks=ext-tsp",
         "--reorder-functions=hfsort+",
         "--split-functions",
         "--split-all-cold",
-    ]
+    ], info

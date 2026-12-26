@@ -9,6 +9,8 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from .bolt import bolt_path, train_profile
+from .elf import elf_sections, prepare_input
 from .measure import run_sample
 from .optimize import resolve_command, runtime
 from .source import source_copy
@@ -89,6 +91,24 @@ def profile_command(a):
                 _, details["source"] = source_copy(kind, program, args, folder)
             except (OSError, ValueError, SyntaxError, subprocess.SubprocessError) as error:
                 details["source_error"] = str(error)
+    if kind == "elf":
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            try:
+                if ".rela.text" not in elf_sections(program):
+                    raise ValueError("İşlev profili için semboller ve .rela.text gerekli")
+                source, _, extra = prepare_input(program, None, folder)
+                if extra:
+                    raise ValueError("İşlev profili için semboller ve .rela.text gerekli")
+
+                def check(path, index):
+                    row = run_sample(a, path, args)
+                    if any(row[key] != reference[key] for key in ("stdout", "stderr")):
+                        raise ValueError("Profil çalıştırmasında çıktı değişti")
+
+                _, details["native_profile"] = train_profile(bolt_path(), source, folder, check, 1)
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
+                details["profile_error"] = str(error)
     report = dict(runtime=kind, measured=reference, **details)
     if a.report:
         with a.report.open("x", encoding="utf-8") as file:
@@ -97,7 +117,9 @@ def profile_command(a):
 
 
 def add_profile(commands):
-    p = commands.add_parser("profile", help="Çalışma maliyetini ve Node.js/Python işlevlerini ölç")
+    p = commands.add_parser(
+        "profile", help="Çalışma maliyetini ve ELF/Node.js/Python işlevlerini ölç"
+    )
     p.set_defaults(handler=profile_command, diagnostics=True)
     p.add_argument("--report", type=Path)
     p.add_argument("--timeout", type=int, default=120)

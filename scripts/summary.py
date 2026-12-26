@@ -56,6 +56,7 @@ def main():
         "tabs-summary": "Sekme uzantısı · 40 dakika",
         "javap": "OpenJDK · javap",
         "javap-batch": "OpenJDK · 10 sınıflık gruplar",
+        "pixels-profile": "ELF · Birden fazla girdiden öğrenen sürüm",
         "pixels-combined": "ELF · Piksel karşılaştırma ve bellek ayarı",
         "pixels": "ELF · Piksel karşılaştırma, ilk deney",
         "sort-workers": "GNU sort · İş parçacığı sayısı",
