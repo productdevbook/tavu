@@ -26,7 +26,7 @@ from .report import write_report
 from .search import load_cases
 from .service import measure_service
 from .source import JS_RUNTIMES, script_offset, source_copy
-from .sustain import confirm
+from .sustain import shortlist, try_candidates
 from .verify import seal, verify_bundle
 
 ERRORS = (OSError, ValueError, subprocess.SubprocessError, SyntaxError)
@@ -204,13 +204,11 @@ def write_launcher(path, variant, cwd, output_file=None):
 
 def joint_choice(samples, medians, memory):
     """Both goals must improve on every input, including a majority of paired runs."""
-    scores = {}
     evidence = {}
     for name in medians[0]:
         if name == "release":
             continue
         evidence[name] = []
-        ratios = []
         for runs, stats in zip(samples, medians):
             base, row = stats["release"], stats[name]
             metrics = ("seconds", memory, "cpu_seconds")
@@ -229,11 +227,8 @@ def joint_choice(samples, medians, memory):
                 and wins >= math.ceil(len(runs[name]) * 2 / 3)
             )
             evidence[name].append(dict(passes=passed, ratios=ratio, paired_wins=wins))
-            if passed:
-                ratios.append(ratio["seconds"] * ratio[memory])
-        if len(ratios) == len(samples):
-            scores[name] = math.prod(ratios) ** (1 / len(ratios))
-    return min(scores, key=scores.get, default="release"), evidence
+    ranked = shortlist(evidence, memory)
+    return (ranked[0] if ranked else "release"), evidence
 
 
 def workload(a, path, args, *, direct=False):
@@ -388,6 +383,8 @@ def command(a):
             a.tree_ms = 25
     if a.tree_ms is not None and a.tree_ms < 1:
         raise ValueError("Örnekleme aralığı en az 1 ms olmalı")
+    if a.sustain_limit is not None and (not a.sustain_seconds or a.sustain_limit < 1):
+        raise ValueError("--sustain-limit için --sustain-seconds ve pozitif aday sınırı gerekli")
     if a.sustain_cases and not a.sustain_seconds:
         raise ValueError("--sustain-cases için --sustain-seconds gerekli")
     if a.sustain_seconds is not None and (
@@ -454,8 +451,8 @@ def command(a):
             winner = "release"
         sustained_result = None
         if a.sustain_seconds and winner != "release":
-            sustained_result = confirm(a, work, winner, sustained)
-            winner = sustained_result["recommended"]
+            sustained_result = try_candidates(a, work, shortlist(evidence, memory), sustained)
+            winner = sustained_result[-1]["recommended"]
             if winner == "release":
                 analysis["warning"] = "Sürekli yük doğrulaması geçilmedi. Özgün komut korundu."
         selected = next(v for v in variants if v.name == winner)
@@ -482,7 +479,13 @@ def command(a):
             ),
         )
         if sustained_result:
-            report["sustained"] = sustained_result
+            report["sustained"] = sustained_result[-1]
+            report["sustain_policy"] = dict(
+                limit=a.sustain_limit or 1,
+                duration=a.sustain_seconds,
+                cases=len(sustained),
+                prior=sustained_result[:-1],
+            )
         if a.output_file:
             report["workload"] = "file"
             report["file_sha256"] = [r[2] for r in refs[: len(cases)]]
@@ -548,6 +551,11 @@ def add_optimize(commands):
     )
     p.add_argument(
         "--sustain-cases", type=Path, help="Sabit süreli istemci için JSON argüman dizileri"
+    )
+    p.add_argument(
+        "--sustain-limit",
+        type=int,
+        help="İlk aşamayı geçen en fazla kaç aday doğrulansın (varsayılan 1)",
     )
     p.add_argument("--probe", type=Path, help="Sunucu çalışırken koşacak test istemcisi")
     p.add_argument("--warmup-ms", type=int, default=500, help="Test istemcisi öncesi bekleme")

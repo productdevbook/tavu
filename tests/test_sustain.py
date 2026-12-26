@@ -7,7 +7,14 @@ from unittest.mock import patch
 from tavu_core.measure import medians_of
 from tavu_core.optimize import joint_choice
 from tavu_core.report import sustained_section
-from tavu_core.sustain import confirm, evaluate, normalized
+from tavu_core.sustain import (
+    confirm,
+    evaluate,
+    normalized,
+    shortlist,
+    try_candidates,
+    validate_attempts,
+)
 from tavu_core.verify import validate_report
 
 
@@ -93,3 +100,39 @@ class SustainTests(unittest.TestCase):
         report["recommended"] = "source"
         with self.assertRaises(ValueError):
             validate_report(report)
+
+    def test_sustained_retry_order(self):
+        fixed = case(row(120, 60))
+        fixed["second"] = [dict(row(110, 80), seconds=1.5) for _ in range(3)]
+        fixed["reject"] = [dict(row(210, 120), seconds=0.01) for _ in range(3)]
+        for r in fixed["source"]:
+            r["seconds"] = 1.0
+        pick, evidence = joint_choice([fixed], [medians_of(fixed)], "tree_pss_kib")
+        self.assertEqual(shortlist(evidence, "tree_pss_kib"), ["source", "second"])
+        first = evaluate("source", [case(row(250, 110))], 3, 2)
+        second = case(row(200, 70))
+        second["second"] = second.pop("source")
+        last = evaluate("second", [second], 3, 2)
+        policy = dict(prior=[first], limit=2, cases=1, duration=2)
+        report = dict(comparison=evidence, sustained=last, sustain_policy=policy)
+        self.assertEqual(validate_attempts(report, pick, 3), "second")
+        for change in [
+            dict(limit=1),
+            dict(prior=[]),
+            dict(duration=1),
+            dict(cases=2),
+            dict(prior=[evaluate("source", [case(row(200, 50))], 3, 2)]),
+        ]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate_attempts(dict(report, sustain_policy=dict(policy, **change)), pick, 3)
+
+    @patch("tavu_core.sustain.confirm")
+    def test_stop_at_baseline_failure_or_first_success(self, confirm_mock):
+        opts = SimpleNamespace(sustain_limit=3)
+        for final in [dict(failed="release", recommended="release"), dict(recommended="second")]:
+            confirm_mock.side_effect = [dict(recommended="release"), final]
+            attempts = try_candidates(opts, Path("."), ["first", "second", "third"], [[]])
+            self.assertEqual(len(attempts), 2)
+        opts.sustain_limit = None
+        confirm_mock.side_effect = [dict(recommended="release")]
+        self.assertEqual(len(try_candidates(opts, Path("."), ["first", "second"], [[]])), 1)

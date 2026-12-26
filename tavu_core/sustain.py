@@ -74,7 +74,10 @@ def confirm(a, work, candidate, cases):
                     normalized(row, a.sustain_seconds)
                 except (ValueError, OSError, subprocess.SubprocessError) as error:
                     return dict(
-                        candidate=candidate, failed=name, reason=str(error), recommended="release"
+                        candidate=candidate,
+                        failed=name,
+                        reason=str(error) or type(error).__name__,
+                        recommended="release",
                     )
                 case[name].append(row)
     return evaluate(candidate, samples, a.runs, a.sustain_seconds)
@@ -93,3 +96,52 @@ def validate(result, candidate, runs):
     elif evaluate(candidate, result["samples"], runs, result["duration"]) != result:
         raise ValueError("Sürekli yük kararı ölçümlerle uyuşmuyor")
     return result["recommended"]
+
+
+def shortlist(evidence, memory):
+    """Rank only candidates that passed every fixed-work case, retaining order on ties."""
+    scores = {}
+    for name, checks in evidence.items():
+        if checks and all(c["passes"] for c in checks):
+            scores[name] = math.prod(
+                c["ratios"]["seconds"] * c["ratios"][memory] for c in checks
+            ) ** (1 / len(checks))
+    return sorted(scores, key=scores.get)
+
+
+def try_candidates(a, work, ranked, cases):
+    attempts = []
+    for name in ranked[: a.sustain_limit or 1]:
+        result = confirm(a, work, name, cases)
+        attempts.append(result)
+        if result["recommended"] != "release" or result.get("failed") == "release":
+            break
+    return attempts
+
+
+def validate_attempts(report, pick, runs):
+    final = report["sustained"]
+    if "sustain_policy" not in report:
+        return validate(final, pick, runs)
+    policy = report["sustain_policy"]
+    ranked = shortlist(report["comparison"], "tree_pss_kib")
+    if (
+        not ranked
+        or pick != ranked[0]
+        or any(type(policy[k]) is not int or policy[k] < 1 for k in ("limit", "duration", "cases"))
+    ):
+        raise ValueError("Sürekli yük ayarları geçersiz")
+    attempts = [*policy["prior"], final]
+    limit = min(policy["limit"], len(ranked))
+    if len(attempts) > limit:
+        raise ValueError("Sürekli yük sınırı aşıldı")
+    for pos, result in enumerate(attempts):
+        if "failed" not in result and (
+            len(result["samples"]) != policy["cases"] or result["duration"] != policy["duration"]
+        ):
+            raise ValueError("Sürekli yük süresi veya girdi sayısı değişti")
+        outcome = validate(result, ranked[pos], runs)
+        stop = outcome != "release" or result.get("failed") == "release" or pos + 1 == limit
+        if stop != (pos + 1 == len(attempts)):
+            raise ValueError("Sürekli yük deneme sırası tutarsız")
+    return outcome

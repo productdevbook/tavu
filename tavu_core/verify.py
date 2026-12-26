@@ -70,12 +70,14 @@ def validate_report(report):
                 raise ValueError("Girdi sayısı tutarsız")
             if any(a == b == EMPTY for a, b in zip(outputs, files)):
                 pick = "release"
+    if "sustain_policy" in report and "sustained" not in report:
+        raise ValueError("Sürekli yük sonucu eksik")
     if "sustained" in report:
-        from .sustain import validate
+        from .sustain import validate_attempts
 
         if report["workload"] != "service" or memory != "tree_pss_kib":
             raise ValueError("Sürekli yük yalnız sunucu ölçümleri için geçerli")
-        pick = validate(report["sustained"], pick, count)
+        pick = validate_attempts(report, pick, count)
     if report["recommended"] != pick:
         raise ValueError("Kaydedilen seçim ölçümlerle uyuşmuyor")
     return pick

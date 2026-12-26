@@ -277,6 +277,8 @@ def show_performance(report):
     if warning:
         text += f'<p class="neg">{escape(warning)}</p>'
     if "sustained" in report:
+        for attempt in report.get("sustain_policy", {}).get("prior", []):
+            text += sustained_section(attempt, report["runs"])
         text += sustained_section(report["sustained"], report["runs"])
         text += "<h3>İlk seçim · sabit iş miktarı</h3>"
     if "tabs" in report:

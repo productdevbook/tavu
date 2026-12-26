@@ -26,9 +26,37 @@ Kendi sunucunuzda `optimize --probe` komutuna `--sustain-seconds 10` ekleyin. İ
 
 İstek hızı toplam başarı sayısının toplam süreye bölümüdür. CPU maliyeti istek başına mikrosaniye olarak hesaplanır. Tepe PSS ve son PSS ile ısınma sonrası ilk PSS arasındaki fark ayrı ayrı medyanla özetlenir. Pozitif fark tek başına bellek sızıntısı kanıtı değildir.
 
+## 2.0.0-dev.3 · Sürekli yükte yedek adaylar
+
+`--sustain-seconds 5 --sustain-limit 2` ilk aşamada bütün girdilerde eşikleri geçen en fazla iki adayı puan sırasıyla dener. Varsayılan sınır birdir. İlk başarıda durur. Özgün komutun yük testi başarısız olursa karşılaştırma dayanağı kalmadığından başka aday denenmez. Her aday için özgün komut yeniden ölçülür. İlk aşamada elenmiş sürümler geri alınmaz.
+
+`report.json` içinde son deneme `sustained` alanında, önceki denemeler `sustain_policy.prior` altında bulunur. `verify` ilk sıralamayı, denemelerin sırasını ve durma koşullarını doğrular. Önceki sürümlerin tek aşamalı ve tek adaylı paketleri de okunur.
+
+### Namespace üzerinde tekrarlama
+
+```bash
+TAVU_PREPARE_ONLY=1 scripts/namespace_gate.sh .work/dosya-kontrolu
+scripts/namespace_gate.sh .work/uzak-deney
+```
+
+Her komuta yeni bir çıktı dizini verin. İlk komut yalnızca yerel hazırlık yapar. İkinci komut ücretli bir Namespace 8x16 makinesi açar. Süre sınırı dokuz dakikadır. Betik çalışmayı bitirdiğinde kendi makinesini kapatır. Kimliği doğrulanmış `nsc`, Go, Linux x86-64 için Node.js, Bun ve güncel `dist/tavu-linux` paketi gerekir. Betik yalnız test sunucusunu, programları, test istemcisini, yük ayarlarını, dosya özetlerini ve komut dosyasını aktarır. Raporlar çıktı dizinindeki `reports.tgz` arşivine indirilir.
+
+### Dizi kopyalama deneyi
+
+[Namespace ham verilerinde](../benchmarks/sustained-namespace.json) her ortamda ilk aday beş eşleşmiş turun beşinde de hız ve bellek ölçütlerini birlikte geçti. Sabit iş miktarı 300 istek, ayrılmış kontrol 37 istek, ikinci aşama her sürüm için beş kez beş saniyeydi. Aday sınırı ikiydi. İlk aday geçtiği için yedek adaya gerek kalmadı.
+
+| Ortam | Ayar | Medyan istek/sn | Tepe PSS medyanı (MiB) | CPU (µs/istek) |
+|---|---|---:|---:|---:|
+| Node.js | Özgün | 858,6 | 128,05 | 1.206,30 |
+| Node.js | Kaynak ve trim | 39.105,4 | 75,83 | 26,39 |
+| Bun | Özgün | 488,5 | 68,94 | 3.628,59 |
+| Bun | Kaynak ve --smol | 45.639,9 | 63,68 | 32,50 |
+
+Bu ölçümde Node.js 24.22.1 ve Bun 1.5.0 ile aynı yapay dizi kopyalama örneği çalıştı. Her koşu yeni sunucuyla başlar ve 200 ms sonra istemci devreye girer. Sunucu CPU maliyeti açılış giderini içerir. Önceki bağımsız yük testinde ayrı ısınma koşusu ve farklı işlemci dağılımı kullanılmıştı. Farklı deneylerden hız oranları türetmeyin.
+
 ## Açık çalışmalar
 
 1. Tamamlanmış uzun deney bloklarında zaman içinde PSS artışını ve farklı koşular arasındaki değişkenliği incele.
 2. Yeni adayların gerçekçi API yüklerinde etkisini ölç. Eşdeğerlik testlerine hata yanıtları ve sınır girdileri ekle.
-3. Sürekli yükte başarısız adayın ardından diğer uygun adayların sınırlı sayıda denenmesini ve çevrimdışı doğrulamasını geliştir.
+3. İstek gecikmesinin dağılımını, özellikle yavaş yanıtları ve koşular arası değişkenliği ölç.
 4. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları raporla. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.
