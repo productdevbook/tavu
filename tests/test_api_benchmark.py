@@ -46,3 +46,14 @@ class ApiBenchmarkTests(unittest.TestCase):
             data = json.loads((out / "source.json").read_text())
             self.assertEqual(data["bun+source"]["summary"]["ok"], 80)
             self.assertEqual(data["node"]["summary"]["rps"], 4)
+
+    def test_latency_summary_distinguishes_trial_medians_from_maximum(self):
+        base = dict(ok=20, errors=0, seconds=5, pss_peak_kib=1024, rss_peak_kib=2048)
+        self.assertNotIn("median_trial_latency_us", bench_api.summarize([base]))
+        rows = [
+            dict(base, latency_us=dict(p50=1, p95=n, p99=n + 1, max=n + 5))
+            for n in (10, 30, 50, 1000)
+        ]
+        result = bench_api.summarize(rows)
+        self.assertEqual(result["median_trial_latency_us"]["p95"], 40)
+        self.assertEqual(result["max_latency_us"], 1005)

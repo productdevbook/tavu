@@ -14,6 +14,8 @@ def measure(command, route, args):
     with tempfile.TemporaryDirectory() as state:
         env = dict(os.environ, TAVU_RUN_DIR=state)
         client = ["taskset", "-c", args.client, args.out / "load", "-route", route]
+        if args.latency:
+            client.append("-latency")
         with subprocess.Popen(["taskset", "-c", args.server, *command], env=env) as server:
             try:
                 deadline = time.monotonic() + 5
@@ -55,7 +57,7 @@ def measure(command, route, args):
 
 def summarize(rows):
     ok = sum(r["ok"] for r in rows)
-    return dict(
+    summary = dict(
         ok=ok,
         errors=sum(r["errors"] for r in rows),
         rps=round(ok / sum(r["seconds"] for r in rows), 1),
@@ -63,10 +65,20 @@ def summarize(rows):
         max_rss_mib=round(max(r["rss_peak_kib"] for r in rows) / 1024, 2),
     )
 
+    if all("latency_us" in row for row in rows):
+        summary["median_trial_latency_us"] = {
+            key: median(row["latency_us"][key] for row in rows) for key in ("p50", "p95", "p99")
+        }
+        summary["max_latency_us"] = max(row["latency_us"]["max"] for row in rows)
+    return summary
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
+    parser.add_argument(
+        "--latency", action="store_true", help="Collect client latency percentiles per trial"
+    )
     parser.add_argument("--server", default="0,1,2,6,7,8")
     parser.add_argument("--client", default="3,4,5,9,10,11")
     parser.add_argument(
@@ -79,6 +91,7 @@ def main():
         server_cpus=args.server,
         client_cpus=args.client,
         concurrency=16,
+        latency=args.latency,
         warmup_seconds=1,
         trial_seconds=5,
         routes={},

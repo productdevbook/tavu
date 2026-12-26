@@ -54,9 +54,17 @@ Her komuta yeni bir çıktı dizini verin. İlk komut yalnızca yerel hazırlık
 
 Bu ölçümde Node.js 24.22.1 ve Bun 1.5.0 ile aynı yapay dizi kopyalama örneği çalıştı. Her koşu yeni sunucuyla başlar ve 200 ms sonra istemci devreye girer. Sunucu CPU maliyeti açılış giderini içerir. Önceki bağımsız yük testinde ayrı ısınma koşusu ve farklı işlemci dağılımı kullanılmıştı. Farklı deneylerden hız oranları türetmeyin.
 
+## 2.0.0-dev.4 · Yavaş HTTP yanıtları
+
+`scripts/tune_api.sh` ile istemciyi ve sonuç paketlerini hazırladıktan sonra `python3 scripts/bench_api.py DIZIN --latency` komutuyla gecikmeyi ölçebilirsiniz. Daha önce oluşturduğunuz bir deney dizininde bu seçenek için Go istemcisini güncellemeniz gerekir. Mevcut `results.json` dosyasını korumak için yeni deney dizini kullanın.
+
+Başarılı isteklerin süresi HTTP isteğinden hemen önce başlar ve gövde doğrulandıktan sonra biter. Sonuçta p50, p95 ve p99 ile en yavaş yanıt mikrosaniye cinsinden yer alır. Örneğin p95, başarılı isteklerin en az %95’ini kapsayan süre üst sınırıdır. İstemci ilk milisaniyede mikrosaniyeye yukarı yuvarlar. Daha uzun sürelerde aralık genişliği en fazla %1'dir. Her işçi kendi sabit boyutlu sayacını tutar. Koşuların özeti yüzdeliklerin medyanını verir. Bu değerler birleştirilmiş tüm isteklerin yüzdelikleri olarak okunmamalıdır.
+
+Yerel işlev kontrolünde iki ortamda toplam 145.020 başarılı yanıt ölçüldü. Diğer deneylerle aynı makineyi kullandığı için bu kontrol hız karşılaştırması olarak değerlendirilmedi.
+
 ## Açık çalışmalar
 
 1. Tamamlanmış uzun deney bloklarında zaman içinde PSS artışını ve farklı koşular arasındaki değişkenliği incele.
 2. Yeni adayların gerçekçi API yüklerinde etkisini ölç. Eşdeğerlik testlerine hata yanıtları ve sınır girdileri ekle.
-3. İstek gecikmesinin dağılımını, özellikle yavaş yanıtları ve koşular arası değişkenliği ölç.
+3. İstek gecikmesini ayrı, yalıtılmış bir deneyde incele. Yük artınca p95 ve p99 gerilemesini görünür kıl.
 4. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları raporla. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.
