@@ -4,7 +4,7 @@ Tavu bir program için daha hızlı ve daha az bellek kullanan bir çalıştırm
 
 ## V2 ile Node.js ve Bun
 
-Aynı bağımsız JavaScript dosyasını iki ortamda ayrı ayrı ölçebilirsiniz. Tavu, Bun için `--smol` seçeneğini ve uygunsa dönüştürülmüş kodla birlikte kullanımını dener. Her ortamın özgün komutu kendi karşılaştırma temelidir. [API deneyindeki sonuçları inceleyin](docs/api-v2.md).
+Aynı bağımsız JavaScript dosyasını iki ortamda ayrı ayrı ölçebilirsiniz. Tavu, Bun için `--smol` seçeneğini ve uygunsa dönüştürülmüş kodla birlikte kullanımını dener. Her ortamın özgün komutu kendi karşılaştırma temelidir. [Yerel API deneyi](docs/api-v2.md) ve [Namespace doğrulaması](docs/api-namespace.md) hız, bellek ve yanıt doğruluğu sonuçlarını gösterir.
 
 ```bash
 ./tavu profile -- bun example/rows.cjs 6000

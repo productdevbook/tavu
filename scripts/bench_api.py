@@ -69,6 +69,11 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--server", default="0,1,2,6,7,8")
     parser.add_argument("--client", default="3,4,5,9,10,11")
+    parser.add_argument(
+        "--source-only",
+        action="store_true",
+        help="Compare batch source changes without runtime flags or allocator settings",
+    )
     args = parser.parse_args()
     data = dict(
         server_cpus=args.server,
@@ -80,7 +85,12 @@ def main():
     )
     for runtime in ["node", "bun"]:
         data[runtime] = subprocess.check_output([runtime, "--version"], text=True).strip()
-    for route, script in [("products", "products"), ("batch", "server")]:
+    routes = (
+        [("batch", "server")]
+        if args.source_only
+        else [("products", "products"), ("batch", "server")]
+    )
+    for route, script in routes:
         commands = {}
         entries = data["routes"][route] = {}
         for runtime in ["node", "bun"]:
@@ -91,13 +101,20 @@ def main():
             selected = json.loads((bundle / "report.json").read_text())
             data["tavu"] = selected["tavu"]
             commands[runtime] = [runtime, f"example/{script}.cjs"]
-            commands[runtime + "+tavu"] = [bundle / "run"]
             entries[runtime] = dict(trials=[])
+            if args.source_only:
+                if selected["recommended"].split("+")[0] != "source":
+                    raise ValueError(f"No selected source for {runtime}")
+                commands[runtime + "+source"] = [runtime, bundle / "optimized.cjs"]
+                entries[runtime + "+source"] = dict(trials=[])
+                continue
+            commands[runtime + "+tavu"] = [bundle / "run"]
             entries[runtime + "+tavu"] = dict(
                 trials=[],
                 runtime=selected["runtime"],
                 recommended=selected["recommended"],
                 settings=selected["settings"],
+                runtime_flags=selected.get("runtime_flags", []),
                 comparison=selected["comparison"],
                 tuning_medians=selected["medians"][0],
             )
@@ -112,7 +129,10 @@ def main():
         for name, entry in entries.items():
             entry["summary"] = summarize(entry["trials"])
             print(route, name, entry["summary"], flush=True)
-        (args.out / "results.json").write_text(json.dumps(data, indent=2) + "\n")
+        filename = "source.json" if args.source_only else "results.json"
+        (args.out / filename).write_text(
+            json.dumps(entries if args.source_only else data, indent=2) + "\n"
+        )
 
 
 if __name__ == "__main__":
