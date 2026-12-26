@@ -173,6 +173,16 @@ def ready(browser, targets):
     return all(titles.get(target) == expected for target, expected in targets.items())
 
 
+def peak_resources(samples):
+    """Keep the highest observed browser-tree resources during the settle window."""
+    if not samples:
+        raise ValueError("Tarayıcı kaynak örneği yok")
+    return {
+        key: max(sample[key] for sample in samples)
+        for key in ("anon_rss_kib", "processes", "cpu_seconds")
+    }
+
+
 def measure_pages(program, flags, port, count, sites, wait, timeout):
     with tempfile.TemporaryDirectory() as profile:
         start = time.monotonic()
@@ -189,10 +199,17 @@ def measure_pages(program, flags, port, count, sites, wait, timeout):
                     raise TimeoutError("Yerel test sayfaları yüklenemedi")
                 time.sleep(0.025)
             elapsed = time.monotonic() - start
-            time.sleep(wait)
+            settle_end = time.monotonic() + wait
+            snapshots = [browser.resources()]
+            while True:
+                remaining = settle_end - time.monotonic()
+                if remaining <= 0:
+                    break
+                time.sleep(min(0.25, remaining))
+                snapshots.append(browser.resources())
             if not ready(browser, targets):
                 raise ValueError("Test sekmelerinden biri kapandı veya yeniden yüklendi")
-            metrics = browser.resources()
+            metrics = peak_resources(snapshots)
             return dict(seconds=elapsed, **metrics), browser.version
         finally:
             browser.close()
@@ -255,6 +272,7 @@ def browser_search(a, program, target):
         tabs=a.tabs,
         sites=a.sites,
         settle_seconds=a.settle,
+        memory_sampling_ms=250,
         recommended=selected,
         flags=options[selected],
         rejected=rejected,
@@ -281,4 +299,5 @@ def browser_search(a, program, target):
         verify_bundle(bundle)
         bundle.rename(target)
     print(f"Chromium · {selected} → {target / 'run'}")
-    print("Yeni profil kullanılacak. Bellek ölçüsü süreçlerin RssAnon toplamıdır.")
+    print("Yeni profil kullanılacak. Bellek ölçüsü süreçlerin tepe RssAnon toplamıdır.")
+
