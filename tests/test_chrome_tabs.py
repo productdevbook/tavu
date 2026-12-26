@@ -16,11 +16,14 @@ class NoDiscardBrowser:
     def __init__(self, _chrome, _profile, _origin, enabled):
         self.mode = "tavu" if enabled else "baseline"
 
-    def add(self, _first, _amount):
+    def add(self, _first, _amount, _percent):
         pass
 
     def snapshot(self):
         return dict(protected=True, tabs=1, discarded=0, anon_rss_kib=1)
+
+    def alarm_counts(self):
+        return []
 
     def discarded_url(self):
         return None
@@ -59,6 +62,8 @@ class ChromeTabTests(unittest.TestCase):
             seconds=1,
             batch=1,
             require_discard=True,
+            protected_percent=None,
+            require_inspection=False,
         )
 
     @patch.object(bench_tabs, "Browser", NoDiscardBrowser)
@@ -120,7 +125,8 @@ class ChromeTabTests(unittest.TestCase):
             setup
             + ";"
             + """
-        globalThis.expectedToken = "test";
+        globalThis.tokens = new Map([[1,"test"]]);
+        globalThis.expectedForms = 1;
         const state = {id: 42, discarded:true, active:false, url:globalThis.returnUrl};
         const listeners = new Set();
         const events = {
@@ -153,3 +159,120 @@ class ChromeTabTests(unittest.TestCase):
         )
         result = json.loads(subprocess.check_output(["node", "-e", program], timeout=10))
         self.assertEqual(result, dict(active=True, reloaded=True, form=True, activation_ms=17.625))
+
+    def test_exact_form_percentages_across_stages(self):
+        for percent, counts in [
+            (None, [1, 1, 1, 1]),
+            (0, [0, 0, 0, 0]),
+            (25, [1, 3, 6, 9]),
+            (50, [1, 6, 12, 18]),
+            (100, [1, 12, 24, 36]),
+        ]:
+            with self.subTest(percent=percent):
+                self.assertEqual(
+                    [bench_tabs.protected_count(i, percent) for i in [1, 12, 24, 36]], counts
+                )
+                self.assertEqual(bench_tabs.protected_count(0, percent), 0)
+
+    def test_alarm_counts_and_limits(self):
+        valid = dict(attempts=12, inspected=11, discarded=4)
+        bench_tabs.validate_alarms([valid], "tavu", True)
+        bench_tabs.validate_alarms([], "baseline", True)
+        for alarms in [
+            [],
+            [dict(attempts=0, inspected=0, discarded=0)],
+            [dict(valid, attempts=13)],
+            [dict(valid, discarded=5)],
+            [dict(valid, inspected=13)],
+            [dict(valid, discarded=-1)],
+            [dict(valid, inspected=True)],
+            [dict(valid, extra="not allowed")],
+        ]:
+            with self.subTest(alarms=alarms), self.assertRaises(ValueError):
+                bench_tabs.validate_alarms(alarms, "tavu", True)
+        with self.assertRaises(ValueError):
+            bench_tabs.validate_alarms([valid], "baseline", False)
+
+    def test_worker_mismatch_fails_loudly(self):
+        with self.assertRaisesRegex(ValueError, "Unexpected test worker"):
+            bench_tabs.instrument_worker("const changed = true")
+
+    @unittest.skipUnless(shutil.which("node"), "JavaScript runtime required")
+    def test_worker_measures_calls_instead_of_candidate_count(self):
+        folder = bench_tabs.ROOT / "tabs"
+        source = (folder / "worker.js").read_text()
+        self.assertNotIn("alarmCounts", source)
+        worker = bench_tabs.instrument_worker(source)
+        js = (
+            """
+        const ignore={addListener(){}}
+        const origin="http://127.0.0.1:8000";
+        let onAlarm, calls=0;
+        globalThis.chrome={
+          storage:{
+            onChanged:ignore,
+            local:{get:async()=>({sites:[origin]})},
+            session:{get:async()=>({}),set:async()=>{}}
+          },
+          alarms:{onAlarm:{addListener:fn=>{onAlarm=fn}}},
+          runtime:{
+            onInstalled:ignore,onStartup:ignore,
+            sendMessage:async msg=>console.log(JSON.stringify(msg.alarmCounts))
+          },
+          permissions:{onRemoved:ignore,contains:async()=>true},
+          tabs:{query:async()=>Array.from({length:100},(_,id)=>({
+            id,url:origin+"/page",lastAccessed:id,status:"complete", autoDiscardable:true
+          }))},
+          scripting:{executeScript:async()=>{
+            if (++calls===1) throw Error("tab closed")
+            return [{result:false}]
+          }}
+        }
+        """
+            + worker
+            + """
+        onAlarm({name:"tavu.trim"})
+        """
+        )
+        counts = json.loads(
+            subprocess.check_output(
+                ["node", "--input-type=module", "-e", js], cwd=folder, timeout=10
+            )
+        )
+        self.assertEqual(counts, dict(attempts=12, inspected=11, discarded=0))
+
+    @unittest.skipUnless(shutil.which("node"), "JavaScript runtime required")
+    def test_second_protected_page_is_also_verified(self):
+        browser = object.__new__(bench_tabs.Browser)
+        with patch.object(browser, "js") as js:
+            browser.verify_reload(None)
+        setup, expression = [call.args[0] for call in js.call_args_list]
+        program = (
+            setup
+            + ";"
+            + """
+        globalThis.tokens = new Map([[1,"first"],[2,"second"]]);
+        globalThis.expectedForms = 2;
+        let lost = false, changed = false;
+        globalThis.chrome = {
+          tabs: {query:async()=>[], get:async id=>({discarded:lost && id===2})},
+          scripting: {executeScript:async ({target})=>[{
+            result: target.tabId===1 ? "first" : changed ? "different" : "second"
+          }]}
+        };
+        const check = () => """
+            + expression
+            + """;
+        const ok = await check();
+        lost = true;
+        const discarded = await check();
+        lost = false;
+        changed = true;
+        const modified = await check();
+        console.log(JSON.stringify([ok.form,discarded.form,modified.form]))
+        """
+        )
+        result = json.loads(
+            subprocess.check_output(["node", "--input-type=module", "-e", program], timeout=10)
+        )
+        self.assertEqual(result, [True, False, False])

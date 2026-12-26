@@ -49,6 +49,56 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
 
+def protected_count(total, percent):
+    # Keep one form by default. Explicit percentages round up across all stages.
+    return min(total, 1) if percent is None else (total * percent + 99) // 100
+
+
+def validate_alarms(alarms, mode, require):
+    if not isinstance(alarms, list) or (mode == "baseline" and alarms):
+        raise ValueError(f"Unexpected alarm data for {mode}")
+    fields = {"attempts", "inspected", "discarded"}
+    for record in alarms:
+        if (
+            not isinstance(record, dict)
+            or set(record) != fields
+            or not all(type(v) is int for v in record.values())
+            or not 0 <= record["discarded"] <= record["inspected"] <= record["attempts"] <= 12
+            or record["discarded"] > 4
+        ):
+            raise ValueError(f"Invalid alarm counts for {mode}")
+    if require and mode == "tavu" and not any(r["inspected"] for r in alarms):
+        raise ValueError("No successful inspection recorded. Use more tabs or a longer stage.")
+
+
+def instrument_worker(source):
+    """Count actual inspection calls in the disposable worker, never in the release."""
+    edits = [
+        (
+            "busy = true\n",
+            "busy = true;\n  const counts = {attempts:0, inspected:0, discarded:0};\n",
+        ),
+        (
+            "const results = await chrome.scripting.executeScript(",
+            "counts.attempts++;\n        const results = await chrome.scripting.executeScript(",
+        ),
+        (
+            "if (results.length !== 1",
+            "if (results.length === 1 && typeof results[0].result === 'boolean') counts.inspected++;\n        if (results.length !== 1",
+        ),
+        ("removed++", "{ removed++; counts.discarded++; }"),
+        (
+            "busy = false\n  }",
+            "busy = false\n    void chrome.runtime.sendMessage({alarmCounts:counts}).catch(()=>{})\n  }",
+        ),
+    ]
+    for before, after in edits:
+        if source.count(before) != 1:
+            raise ValueError(f"Unexpected test worker structure near {before!r}")
+        source = source.replace(before, after)
+    return source
+
+
 class Browser(Chromium):
     def __init__(self, path, root, origin, enabled):
         self.buffer = b""
@@ -57,6 +107,8 @@ class Browser(Chromium):
         self.mode = "tavu" if enabled else "baseline"
         extension = root / "extension"
         shutil.copytree(ROOT / "tabs", extension)
+        worker_path = extension / "worker.js"
+        worker_path.write_text(instrument_worker(worker_path.read_text()))
         manifest = json.loads((extension / "manifest.json").read_text())
         # Only the test copy has a pre-granted loopback host and a controller.
         manifest["host_permissions"] = ["http://127.0.0.1/*"]
@@ -96,6 +148,14 @@ class Browser(Chromium):
                 ):
                     break
                 time.sleep(0.1)
+            self.js("""(() => {
+                globalThis.tokens = new Map();
+                globalThis.alarms = [];
+                chrome.runtime.onMessage.addListener((message,sender) => {
+                    if (sender.id === chrome.runtime.id && message.alarmCounts)
+                      globalThis.alarms.push(message.alarmCounts);
+                });
+            })()""")
             config = {"sites": [origin] if enabled else [], "keep": 6, "minutes": 1}
             self.js(f"chrome.storage.local.set({json.dumps(config)})")
         except Exception:
@@ -113,38 +173,49 @@ class Browser(Chromium):
             raise RuntimeError(result["exceptionDetails"])
         return result["result"].get("value")
 
-    def add(self, first, amount):
+    def add(self, first, amount, percent=None):
         for i in range(first, first + amount):
-            url = f"{self.origin}/?page={i}" + ("&protect" if i == 0 else "")
+            protect = protected_count(i + 1, percent) > protected_count(i, percent)
+            url = f"{self.origin}/?page={i}" + ("&protect" if protect else "")
             self.js(f"chrome.tabs.create({{url:{json.dumps(url)},active:false}}).then(t=>t.id)")
             time.sleep(0.045)
 
-        if first == 0:
-            # Every document creates a new token. A reload cannot recreate the
-            # original value even if the replacement form looks identical.
-            for _ in range(60):
-                self.token = self.js("""(async () => {
-                  const saved = (await chrome.tabs.query({})).find(t => t.url?.includes('protect'));
-                  if (!saved || saved.status !== "complete") return null;
-                  const [r] = await chrome.scripting.executeScript({target:{tabId:saved.id},
-                    func:()=>document.querySelector("textarea")?.value});
-                  return r?.result;
-                })()""")
-                if self.token:
-                    break
-                time.sleep(0.1)
-            else:
-                raise ValueError("No initial form token")
-            self.js(f"globalThis.expectedToken = {json.dumps(self.token)}")
+        expected = protected_count(first + amount, percent)
+        self.js(f"globalThis.expectedForms = {expected}")
+        # Tokens stay inside the local test controller. Do not refresh earlier
+        # tokens when new stages arrive, or a previous reload could go unnoticed.
+        for _ in range(60):
+            if self.js("""(async () => {
+              const forms = (await chrome.tabs.query({})).filter(t=>t.url?.includes('protect'));
+              if (forms.length !== globalThis.expectedForms) return false;
+              for (const t of forms) {
+                if (t.discarded) throw Error("Discarded form");
+                if (t.status !== "complete") return false;
+                if (globalThis.tokens.has(t.id)) continue;
+                const [r] = await chrome.scripting.executeScript({target:{tabId:t.id},
+                  func:()=>document.querySelector("textarea")?.value});
+                if (!r?.result) return false;
+                globalThis.tokens.set(t.id, r.result);
+              }
+              return globalThis.tokens.size === forms.length;
+            })()"""):
+                return
+            time.sleep(0.1)
+        raise ValueError("Missing or replaced initial form")
+
+    def alarm_counts(self):
+        return self.js("globalThis.alarms")
 
     def snapshot(self):
         tabs = self.js("""(async () => {
           const tabs = (await chrome.tabs.query({})).filter(t=>t.url?.startsWith('http://127.0.0.1:'));
           const key = (await chrome.storage.session.get("scanCursor")).scanCursor;
           const cursor = !!key && Number.isInteger(key.id) && Number.isFinite(key.lastAccessed);
-          return {cursor, tabs: tabs.length, discarded: tabs.filter(t=>t.discarded).length,
+          const forms=tabs.filter(t=>t.url.includes("protect"));
+          return {cursor, protected_count: forms.length, tabs: tabs.length, discarded: tabs.filter(t=>t.discarded).length,
             loaded: tabs.filter(t=>!t.discarded && t.status==='complete').length,
-            protected: tabs.some(t=>t.url.includes("protect") && !t.discarded)}
+            protected: forms.length === globalThis.expectedForms &&
+              forms.every(t=>globalThis.tokens.has(t.id) && !t.discarded)}
         })()""")
         return {**tabs, **self.resources()}
 
@@ -159,12 +230,15 @@ class Browser(Chromium):
         self.js(f"globalThis.returnUrl = {json.dumps(url)}")
         return self.js("""(async () => {
           const tabs = await chrome.tabs.query({});
-          const saved = tabs.find(t => t.url?.includes('protect'));
           async function formIntact() {
-            if (!saved || (await chrome.tabs.get(saved.id)).discarded) return false;
-            const [r] = await chrome.scripting.executeScript({target:{tabId:saved.id},
-              func:()=>document.querySelector("textarea")?.value});
-            return !!globalThis.expectedToken && r.result === globalThis.expectedToken;
+            if (globalThis.tokens.size !== globalThis.expectedForms) return false;
+            for (const [tabId, expected] of globalThis.tokens) {
+              if ((await chrome.tabs.get(tabId)).discarded) return false;
+              const [r] = await chrome.scripting.executeScript({target:{tabId},
+                func:()=>document.querySelector("textarea")?.value});
+              if (!expected || r.result !== expected) return false;
+            }
+            return true;
           }
           const before = await formIntact();
           if (!globalThis.returnUrl) return {form:before, reloaded:null, activation_ms:null};
@@ -232,13 +306,14 @@ def trial(args, number, origin, output):
         started = time.monotonic()
         for stage in range(args.stages):
             for browser in browsers:
-                browser.add(stage * args.batch, args.batch)
+                browser.add(stage * args.batch, args.batch, args.protected_percent)
             start = time.monotonic()
             for step in range(1, args.seconds // args.interval + 1):
                 time.sleep(max(0, start + step * args.interval - time.monotonic()))
                 row = {
                     "trial": number + 1,
                     "stage": stage + 1,
+                    "protected_percent": args.protected_percent,
                     "started_first": browsers[0].mode,
                     "elapsed": round(time.monotonic() - started, 2),
                     "stage_seconds": step * args.interval,
@@ -261,15 +336,18 @@ def trial(args, number, origin, output):
                         *(round(row[m]["anon_rss_kib"] / 1024) for m in ("baseline", "tavu")),
                         flush=True,
                     )
+        alarms = {browser.mode: browser.alarm_counts() for browser in browsers}
         url = next(browser for browser in browsers if browser.mode == "tavu").discarded_url()
         for browser in browsers:
             status = browser.verify_reload(url)
+            status["alarms"] = alarms[browser.mode]
             print(
                 json.dumps({"trial": number + 1, "check": browser.mode, **status}),
                 file=output,
                 flush=True,
             )
             print(browser.mode, status, flush=True)
+            validate_alarms(status["alarms"], browser.mode, args.require_inspection)
             if args.require_discard and browser.mode == "tavu" and status["reloaded"] is None:
                 raise ValueError("No discarded tab to verify. Use more tabs or a longer stage.")
             elapsed = status["activation_ms"]
@@ -292,6 +370,11 @@ def main():
     parser.add_argument("--seconds", type=int, default=400, help="Seconds per stage")
     parser.add_argument("--stages", type=int, default=3)
     parser.add_argument("--batch", type=int, default=12)
+    parser.add_argument(
+        "--protected-percent",
+        type=int,
+        help="Share of pages with a form (0–100), rounded up. Default: one form.",
+    )
     parser.add_argument("--trials", type=int, default=2)
     parser.add_argument(
         "--first",
@@ -303,7 +386,20 @@ def main():
     parser.add_argument(
         "--require-discard", action="store_true", help="Fail if no Tavu tab was reactivated"
     )
+    parser.add_argument(
+        "--require-inspection",
+        action="store_true",
+        help="Require a completed page check, even for an all-form workload",
+    )
     args = parser.parse_args()
+    if args.protected_percent is not None and not 0 <= args.protected_percent <= 100:
+        parser.error("--protected-percent must be between 0 and 100")
+    if (
+        args.require_discard
+        and protected_count(args.batch * args.stages, args.protected_percent)
+        == args.batch * args.stages
+    ):
+        parser.error("--require-discard needs at least one unprotected tab")
     args.chrome = args.chrome.resolve()
     if min(args.interval, args.trials, args.batch, args.stages) < 1 or args.seconds < args.interval:
         parser.error("Use positive settings and at least one sample per stage")

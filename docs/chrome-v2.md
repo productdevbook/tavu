@@ -53,6 +53,35 @@ python3 scripts/bench_tabs.py --chrome "$CHROME_FOR_TESTING" --out /tmp/tavu-lat
 
 Önceki [12 sekmeli](../benchmarks/chrome-v2/first.jsonl) ve [24 sekmeli](../benchmarks/chrome-v2/second.jsonl) kontroller form ve yeniden açılma durumunu kaydeder. Bu iki eski dosyada dönüş süresi ölçülmedi.
 
+## Alarm başına sayfa denetimleri
+
+`--protected-percent` toplam arka plan sayfalarının yüzde kaçında form bulunacağını belirler. 0 ile 100 arasında tamsayı kabul eder. Her aşamanın sonunda istenen sayı yukarı yuvarlanır. Formlar sıraya dağıtılır. Seçenek verilmezse önceki deneylerdeki gibi yalnızca ilk sayfada form oluşturulur. Geçici denetleyici bütün formların ilk değerlerini bellekte tutar. Sonraki aşamalarda değerlerin üstüne yazmaz. Her örneklemede tüm form sekmelerinin yüklü kaldığını, deney sonunda ise her formdaki değerin korunduğunu kontrol eder. Bir sekme yeniden etkinleştirilirse bu kontrol dönüşten sonra da yapılır.
+
+Yalnız geçici uzantı kopyasında işçi betiğine sayaç eklenir. Sayılar denetleyici sayfasının belleğine gönderilir ve deneyin sonunda `alarms` dizisi olarak yazılır. Asıl uzantıya ek izin veya telemetri eklenmez. Kayıtlarda adres, sekme kimliği, sayfa içeriği veya form değeri bulunmaz.
+
+- `attempts` içerik denetimi için başlatılmış betik çağrısı sayısıdır.
+- `inspected` tek bir doğru veya yanlış yanıtla tamamlanan denetim sayısıdır. Form bulunduğu için boşaltılmayan sayfa da sayılır.
+- `discarded` tarayıcının boşaltmayı doğruladığı sekme sayısıdır.
+
+Sıfır sayfalı alarm turları da kaydedilir. `--require-inspection` deney boyunca en az bir başarılı denetim gerektirir. 12 çağrı ya da dört boşaltma sınırının aşılması testi başarısız kılar. Tümü korumalı yükte `--require-discard` kullanılmaz.
+
+```bash
+python3 scripts/bench_tabs.py --chrome "$CHROME_FOR_TESTING" --out /tmp/korumali-100.jsonl \
+  --batch 24 --trials 1 --stages 1 --seconds 135 --interval 5 --protected-percent 100 --require-inspection
+python3 scripts/bench_tabs.py --chrome "$CHROME_FOR_TESTING" --out /tmp/korumali-50.jsonl \
+  --batch 24 --trials 1 --stages 1 --seconds 135 --interval 5 --protected-percent 50 \
+  --first tavu --require-inspection --require-discard
+```
+
+Chrome 156.0.8078.4 ile her oran için 24 sekmeli tek bir 135 saniyelik deney yapıldı. İki deneyde de tüm form değerleri korundu.
+
+| Formlu sayfalar | Alarm sırasıyla denetimler | Alarm sırasıyla boşaltmalar | Yüklü kalan |
+|---|---|---|---:|
+| [24/24](../benchmarks/chrome-v2/protected-100.jsonl) | 0, 0, 12, 12 | 0, 0, 0, 0 | 24 |
+| [12/24](../benchmarks/chrome-v2/protected-50.jsonl) | 0, 0, 8, 8 | 0, 0, 4, 4 | 16 |
+
+İkinci deneyde bellekteki sekmeye dönüş 41,1 ms, boşaltılmış sekmeye dönüş 78,1 ms sürdü. Son örnekte iki profilin RssAnon toplamları arasında yalnızca 3,6 MiB fark vardı. Bu iki deney kontrol ve boşaltma sınırlarını doğruladı. Kalıcı bellek veya işlemci tasarrufu konusunda yeterli örnek yok.
+
 ## Sonraki çalışma
 
 Üç aşamalı 12, 24 ve 36 sekme testini, tarayıcı başlatma sırası dönüşümlü olacak şekilde tekrarla. 0.1.0 ve 0.2.0 karşılaştırmasında korumalı sayfaların oranını değiştirerek alarm başına denetim sayısı, işlemci zamanı, bellekte kalan sayfa sayısı ve sekmeye dönüş gecikmesini birlikte ölç. Özel kullanıcı profillerini bu deneye dahil etme.
