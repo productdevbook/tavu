@@ -4,9 +4,13 @@ import argparse
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tavu_core.soak import DURATIONS, VARIANTS  # noqa: E402
 
 
 def sample(pid):
@@ -76,25 +80,14 @@ def main():
     )
     args = parser.parse_args()
     root = args.folder.resolve()
-    variants = [
-        ["node", "server.cjs"],
-        ["node", "optimized.cjs"],
-        ["bun", "server.cjs"],
-        ["bun", "optimized.cjs"],
-        ["bun", "--smol", "optimized.cjs"],
-        ["node", "products.cjs"],
-        ["node", "--optimize-for-size", "products.cjs"],
-        ["bun", "products.cjs"],
-        ["bun", "--smol", "products.cjs"],
-    ]
     with (root / "trials.jsonl").open("x") as log:
         block = 0
         while True:
-            duration = [30, 90, 180][block % 3]
-            for i in range(len(variants)):
+            duration = DURATIONS[block % len(DURATIONS)]
+            for i in range(len(VARIANTS)):
                 if time.time() + duration + 20 >= args.until:
                     return
-                command = variants[(i + block * 4) % len(variants)]
+                command = VARIANTS[(i + block * 4) % len(VARIANTS)]
                 route = "products" if command[-1] == "products.cjs" else "batch"
                 start = int(time.time())
                 row = trial(root, command, route, duration)

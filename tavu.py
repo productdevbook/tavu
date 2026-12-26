@@ -26,6 +26,7 @@ from tavu_core.profile import add_profile
 from tavu_core.report import add_report
 from tavu_core.search import choose_cases as choose_cases
 from tavu_core.search import compare, load_cases, publish, report_path
+from tavu_core.soak import add_soak
 from tavu_core.verify import add_verify
 from tavu_core.wasm import add_wasm
 
@@ -264,6 +265,7 @@ def main():
     commands = parser.add_subparsers(required=True)
     add_doctor(commands)
     add_verify(commands)
+    add_soak(commands)
     add_optimize(commands)
     add_analyze(commands)
     add_report(commands)

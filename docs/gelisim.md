@@ -20,9 +20,15 @@ Kendi sunucunuzda `optimize --probe` komutuna `--sustain-seconds 10` ekleyin. İ
 
 `scripts/soak_api.py` girdi dizininde `load` istemcisini, `products.cjs`, `server.cjs` ve Tavu tarafından üretilen `optimized.cjs` dosyalarını bekler. `--until` Unix zamanı cinsinden bitiş sınırıdır. 30, 90 ve 180 saniyelik yüklerde dokuz komutu sırayla dener, her koşuyu `trials.jsonl` dosyasına kaydeder. Isınma süresi 2 saniyedir. Sunucu CPU zamanı ısınmadan sonra başlar. PSS yaklaşık 250 ms aralıkla örneklenir, eğri için her 20 örnekten biri kaydedilir. Bu verileri farklı CPU sınırlarıyla alınmış [Namespace sonuçlarıyla](api-namespace.md) doğrudan karşılaştırmayın.
 
+## 2.0.0-dev.2 · Uzun deney raporu
+
+`./tavu soak-report DIZIN/trials.jsonl` tamamlanmış blokları süreye ve komuta göre özetler. `--json` makine tarafından okunabilen çıktı verir. Dokuz koşunun biri eksikse blok gösterge hesaplarına girmez. Aynı blokta yinelenen komut, hatalı istek, geçersiz süre veya tutarsız bellek değeri raporu durdurur. Hata satır numarasını içerir.
+
+İstek hızı toplam başarı sayısının toplam süreye bölümüdür. CPU maliyeti istek başına mikrosaniye olarak hesaplanır. Tepe PSS ve son PSS ile ısınma sonrası ilk PSS arasındaki fark ayrı ayrı medyanla özetlenir. Pozitif fark tek başına bellek sızıntısı kanıtı değildir.
+
 ## Açık çalışmalar
 
-1. Dayanıklılık kayıtlarından süre ve komut bazında karşılaştırma üret, eksik blokları ve bozuk kayıtları belirt.
+1. Tamamlanmış uzun deney bloklarında zaman içinde PSS artışını ve farklı koşular arasındaki değişkenliği incele.
 2. Yeni adayların gerçekçi API yüklerinde etkisini ölç. Eşdeğerlik testlerine hata yanıtları ve sınır girdileri ekle.
 3. Sürekli yükte başarısız adayın ardından diğer uygun adayların sınırlı sayıda denenmesini ve çevrimdışı doğrulamasını geliştir.
 4. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları raporla. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.
