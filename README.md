@@ -72,6 +72,10 @@ gcc -O2 -Wl,--emit-relocs -DEXTERNAL_PIXEL example/heap.c example/pixel.c -o pix
 
 Bu özellik LLVM BOLT, işlev sembolleri ve `.rela.text` gerektirir. Sunucu deneyinde ve Node.js çalıştırıcısında ELF profili çıkarılmaz. Uygun profil alınamazsa `optimize` diğer adayları denemeye devam eder. HTML raporunda en sık kaydedilen 12 işlev girişini görebilirsiniz. İşlev giriş sayısı işlemci zamanından farklı bir ölçüdür.
 
+### Hazır Linux programları
+
+`./tavu inspect ./program` komutu hedefi çalıştırmadan ELF bilgilerini gösterir. Tavu 0.6, sembolleri silinmiş programların `.gnu_debuglink` kaydını okuyabilir. Ayrı dosya başka bir klasördeyse `./tavu optimize --symbols ./arsiv/program.sym -o sonuc -- ./program veri.txt` kullanın. Sembol dosyası olmadan BOLT tarafından değiştirilebilen işlev sayıları da raporlanır. [Ayrıntılı kullanım](docs/derleme.md).
+
 ## Karar nasıl verilir?
 
 Her `--cases` girdisi komutun sonuna eklenecek JSON dizisidir. Örneğin `[["11000"],["16000"]]`. `--verify-cases` aynı biçimde yalnızca doğruluk kontrolüne ayrılan farklı girdileri alır. Olağan komutlarda her çalıştırma başarılı olmalı, standart çıktı ve hata akışlarının SHA-256 özetleri eşleşmelidir. Çıktısı boş bir girdi varsa Tavu özgün sürümü korur. Aynı çıktı tüm davranışların eşleştiğini kanıtlamaz.

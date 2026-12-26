@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from .bolt import bolt_path, train_profile
-from .elf import elf_sections, prepare_input
+from .elf import check_explicit_symbols, prepare_input
 from .measure import run_sample
 from .optimize import resolve_command, runtime
 from .source import source_copy
@@ -72,6 +72,9 @@ def profile_command(a):
         raise ValueError("Profil için betik yolunu çalıştırıcıdan hemen sonra verin.")
     if kind == "chromium" and not args:
         raise ValueError("Tarayıcı için optimize komutunu kullanın")
+    if a.symbols and kind != "elf":
+        raise ValueError("--symbols ELF programı gerektirir")
+    check_explicit_symbols(program, a.symbols)
     reference = run_sample(a, program, args)
     details = {}
     if kind in ("python", "node"):
@@ -95,10 +98,9 @@ def profile_command(a):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
             try:
-                if ".rela.text" not in elf_sections(program):
-                    raise ValueError("İşlev profili için semboller ve .rela.text gerekli")
-                source, _, extra = prepare_input(program, None, folder)
-                if extra:
+                info = details["elf"] = {}
+                source, sections, extra = prepare_input(program, a.symbols, folder, info)
+                if extra or ".rela.text" not in sections:
                     raise ValueError("İşlev profili için semboller ve .rela.text gerekli")
 
                 def check(path, index):
@@ -125,4 +127,5 @@ def add_profile(commands):
     p.add_argument("--timeout", type=int, default=120)
     p.add_argument("--stdin", type=Path)
     p.add_argument("--tree-ms", type=int)
+    p.add_argument("--symbols", type=Path, help="Ayrı ELF sembol dosyası")
     p.add_argument("command", nargs=argparse.REMAINDER)

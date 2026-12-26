@@ -17,6 +17,7 @@ TOOLS = ROOT / ".tools"
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--count", type=int, default=32)
+    parser.add_argument("--stripped", action="store_true", help="Split symbols before rewriting")
     opts = parser.parse_args()
     if opts.count < 4:
         parser.error("--count must be at least four")
@@ -51,6 +52,26 @@ def main():
             ],
             check=True,
         )
+        if opts.stripped:
+            objcopy = (
+                shutil.which("llvm-objcopy-18")
+                or shutil.which("llvm-objcopy")
+                or shutil.which("aarch64-linux-gnu-objcopy")
+            )
+            if not objcopy:
+                parser.error("objcopy with ARM64 support is required")
+            symbols = Path(work) / "release.sym"
+            subprocess.run([objcopy, "--only-keep-debug", original, symbols], check=True)
+            subprocess.run([objcopy, "--strip-all", original], check=True)
+            subprocess.run([objcopy, f"--add-gnu-debuglink={symbols}", original], check=True)
+            status = json.loads(subprocess.check_output([ROOT / "tavu", "inspect", original]))
+            if (
+                status["symbols"]
+                or status["relocations"]
+                or not status["debug_relocations"]
+                or not status["debug_crc_checked"]
+            ):
+                raise ValueError("unexpected stripped input")
         subprocess.run(
             [ROOT / "tavu", original, "-o", candidate], check=True, stdout=subprocess.DEVNULL
         )
@@ -73,6 +94,7 @@ def main():
                 dict(
                     architecture="aarch64",
                     runner="qemu-user",
+                    split_symbols=opts.stripped,
                     matched=len(inputs),
                     stdout_sha256=digest.hexdigest(),
                     original_bytes=original.stat().st_size,

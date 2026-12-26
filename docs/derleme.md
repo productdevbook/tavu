@@ -15,11 +15,16 @@ Varsayılan işlem hedef programı çalıştırmaz. BOLT makine kodunu inceler, 
 
 ### Sembolleri silinmiş programlar
 
-Tavu, sembol tablosu yoksa programın yanındaki `program.debug`, `.debug/program.debug` ve sistemdeki `/usr/lib/debug/.build-id/` konumlarını denetler. Eşleşen Build ID bulduğunda `eu-unstrip` ile geçici bir kopyada sembolleri birleştirir. İnternetten otomatik indirme yapmaz. Build ID kaynak güvenilirliğini kanıtlamaz. Güvendiğiniz dosyalar ve dizinler kullanın.
+Tavu, programdaki `.gnu_debuglink` adını ve `program.debug` adını önce programla aynı dizinde ve bu dizinin `.debug/` alt klasöründe arar. Sistem dizini `/usr/lib/debug/.build-id/` de taranır. İnternetten otomatik indirme yapmaz. Eşleşen Build ID gerekir. Bir GNU debuglink kaydı varsa CRC32 de eşleşmelidir. Bunlar dosya eşleştirme kontrolleridir. Yalnızca güvendiğiniz dosyaları ve dizinleri kullanın.
 
 ```bash
+./tavu inspect ./program
 ./tavu ./program --symbols ./arsiv/program.debug -o ./yeni
+./tavu profile --symbols ./arsiv/program.debug -- ./program veri.txt
+./tavu optimize --symbols ./arsiv/program.debug -o deneme -- ./program veri.txt
 ```
+
+Açıkça verilen uyumsuz sembol dosyası çalıştırma öncesinde reddedilir. Otomatik aramada eşleşmeyen dosya atlanır. Tavu `eu-unstrip` ile geçici bir kopyada sembolleri birleştirir. Ayrı dosya `.rela.text` içeriyorsa profil çıkarma ve ARM64 dönüşümü için de kullanılabilir. Bu tablo her sembol paketinde bulunmaz. `inspect` komutunda `relocations` asıl programı, `debug_relocations` bulunan sembol dosyasını gösterir.
 
 Ayrı sembol bulunmazsa `.eh_frame` içeren dosyalarda BOLT'un deneysel `--allow-stripped` yolunu dener. BOLT bu modda işlev değiştirdiğini bildirmezse işlem durur. Tüm işlevler bulunamayabilir veya yanlış tanınabilir. Çıktıyı dağıtmadan önce programın kendi testlerini çalıştırın.
 

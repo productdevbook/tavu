@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .bolt import bolt_path, make_candidate, train_profile
-from .elf import prepare_input, safe_mode
+from .elf import check_explicit_symbols, prepare_input, safe_mode
 from .measure import medians_of, run_sample
 from .memory import PROFILES
 from .report import write_report
@@ -120,7 +120,8 @@ def build_variants(a, argv, kind, work, rejected, analysis, training):
     if kind == "elf" and not a.no_bolt:
         try:
             bolt = bolt_path()
-            source, sections, extra = prepare_input(program, None, work)
+            elf_info = analysis["elf"] = {}
+            source, sections, extra = prepare_input(program, a.symbols, work, elf_info)
             inlining = ["--inline-small-functions", "--simplify-rodata-loads", "--frame-opt=all"]
             passes = [("bolt", []), ("inline", inlining)]
             if ".rela.text" in sections and not extra:
@@ -142,9 +143,16 @@ def build_variants(a, argv, kind, work, rejected, analysis, training):
             for name, flags in passes:
                 artifact = work / (name + ".bin")
                 try:
-                    make_candidate(
+                    log = make_candidate(
                         bolt, source, extra, ["--peepholes=all", *flags], artifact, program
                     )
+                    overwritten = re.search(
+                        r"BOLT: (\d+) out of (\d+) functions were overwritten", log
+                    )
+                    if overwritten:
+                        elf_info.setdefault("rewrites", {})[name] = dict(
+                            changed=int(overwritten[1]), total=int(overwritten[2])
+                        )
                     variants.append(Variant(name, [artifact, *args], artifact=artifact))
                 except ERRORS as error:
                     rejected[name] = str(error)
@@ -334,6 +342,9 @@ def command(a):
     if a.tree_ms is not None and a.tree_ms < 1:
         raise ValueError("Örnekleme aralığı en az 1 ms olmalı")
     kind = runtime(program)
+    if a.symbols and (kind != "elf" or a.no_bolt):
+        raise ValueError("--symbols, BOLT etkin bir ELF programı gerektirir")
+    check_explicit_symbols(program, a.symbols)
     target = a.out.absolute()
     if target.exists() or target.is_symlink():
         raise ValueError(f"Yeni bir çıktı dizini seçin — {target}")
@@ -454,5 +465,6 @@ def add_optimize(commands):
     p.add_argument(
         "--no-profile", action="store_true", help="ELF için çalışma profili toplamayı atla"
     )
+    p.add_argument("--symbols", type=Path, help="Ayrı ELF sembol dosyası")
     p.add_argument("--no-bolt", action="store_true", help="ELF yeniden yazmayı atla")
     p.add_argument("command", nargs=argparse.REMAINDER, help="-- PROGRAM ARG ...")

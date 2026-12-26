@@ -8,6 +8,8 @@ import shutil
 import stat
 import struct
 import subprocess
+import sys
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,12 +53,21 @@ def safe_mode(binary):
 
 def sections_of(binary):
     sections = subprocess.check_output(
-        ["readelf", "-SW", binary], env={**os.environ, "LC_ALL": "C"}, text=True, errors="replace"
+        ["readelf", "-SW", binary],
+        stderr=subprocess.PIPE,
+        env={**os.environ, "LC_ALL": "C"},
+        text=True,
+        errors="replace",
     )
     return set(re.findall(r"^\s*\[\s*\d+\]\s+(\.\S+)", sections, re.MULTILINE))
 
 
-def elf_sections(binary):
+def require_relocations(arch, names):
+    if arch == "aarch64" and ".rela.text" not in names:
+        raise ValueError("ARM64 için .rela.text gerekli. Bağlama sırasında --emit-relocs kullanın.")
+
+
+def elf_sections(binary, *, allow_recovery=False):
     arch = architecture(binary)
     safe_mode(binary)
     names = sections_of(binary)
@@ -64,8 +75,8 @@ def elf_sections(binary):
         raise ValueError("Dosya daha önce BOLT ile işlenmiş")
     if ".text" not in names:
         raise ValueError("Çalıştırılabilir .text bölümü bulunamadı")
-    if arch == "aarch64" and ".rela.text" not in names:
-        raise ValueError("ARM64 için .rela.text gerekli. Bağlama sırasında --emit-relocs kullanın.")
+    if not allow_recovery:
+        require_relocations(arch, names)
     return names
 
 
@@ -90,20 +101,85 @@ def build_id(path):
     return match[1] if match else None
 
 
-def matching_debug(original, identity):
-    if identity:
-        locations = [
-            original.with_name(original.name + ".debug"),
-            original.parent / ".debug" / (original.name + ".debug"),
-            Path("/usr/lib/debug/.build-id") / identity[:2] / (identity[2:] + ".debug"),
-        ]
-        for path in locations:
-            try:
-                if path.is_file() and build_id(path) == identity:
-                    return path
-            except (OSError, subprocess.CalledProcessError):
-                continue
+def debug_link(original):
+    """Read the bounded GNU debuglink record from a little-endian ELF section."""
+    table = subprocess.check_output(
+        ["readelf", "-SW", original], env=dict(os.environ, LC_ALL="C"), text=True, errors="replace"
+    )
+    match = re.search(
+        r"^\s*\[\s*\d+\]\s+\.gnu_debuglink\s+PROGBITS\s+[0-9a-fA-F]+\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)\s",
+        table,
+        re.MULTILINE,
+    )
+    if not match:
+        return None
+    offset, size = (int(value, 16) for value in match.groups())
+    if not 8 <= size <= 260 or size % 4 or offset + size > original.stat().st_size:
+        return None
+    with original.open("rb") as stream:
+        stream.seek(offset)
+        record = stream.read(size)
+    name, end, padding = record[:-4].partition(b"\0")
+    if (
+        len(record) != size
+        or not end
+        or len(padding) > 3
+        or any(padding)
+        or name in (b"", b".", b"..")
+        or b"/" in name
+        or b"\\" in name
+        or any(c < 32 for c in name)
+    ):
+        return None
+    return os.fsdecode(name), int.from_bytes(record[-4:], "little")
+
+
+def debug_crc(path):
+    value = 0
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            value = zlib.crc32(chunk, value)
+    return value
+
+
+def validate_symbols(original, path, identity, link):
+    if not path.is_file() or path.samefile(original):
+        raise ValueError("Ayrı bir sembol dosyası gerekli")
+    if not identity or build_id(path) != identity:
+        raise ValueError("Sembol dosyasının Build ID değeri programla eşleşmiyor")
+    if link and debug_crc(path) != link[1]:
+        raise ValueError("Sembol dosyası .gnu_debuglink CRC32 değeriyle eşleşmiyor")
+    if ".symtab" not in sections_of(path):
+        raise ValueError("Ayrı dosyada işlev sembolleri bulunamadı")
+
+
+def matching_debug(original, identity, link):
+    if not identity:
+        return None
+    names = [original.name + ".debug"]
+    if link:
+        names.insert(0, link[0])
+    locations = [
+        parent / name for name in names for parent in (original.parent, original.parent / ".debug")
+    ]
+    locations.append(Path("/usr/lib/debug/.build-id") / identity[:2] / (identity[2:] + ".debug"))
+    for path in dict.fromkeys(locations):
+        try:
+            validate_symbols(original, path, identity, link)
+            return path
+        except (OSError, ValueError, subprocess.CalledProcessError):
+            continue
     return None
+
+
+def check_explicit_symbols(program, symbols):
+    if symbols is None:
+        return
+    names = elf_sections(program, allow_recovery=True)
+    link = debug_link(program) if ".gnu_debuglink" in names else None
+    if ".gnu_debuglink" in names and link is None:
+        raise ValueError("Geçersiz .gnu_debuglink bölümü")
+    validate_symbols(program, symbols, build_id(program), link)
 
 
 def unstrip_tool():
@@ -111,17 +187,26 @@ def unstrip_tool():
     return local if local.is_file() else shutil.which("eu-unstrip")
 
 
-def prepare_input(original, symbols, folder):
-    names = elf_sections(original)
+def prepare_input(original, symbols, folder, info=None):
+    names = elf_sections(original, allow_recovery=True)
+    if info is not None:
+        info.update(
+            symbols="embedded" if ".symtab" in names else "stripped",
+            relocations=".rela.text" in names,
+        )
     if ".symtab" in names and symbols is None:
+        require_relocations(architecture(original), names)
         return original, names, []
     identity = build_id(original)
+    link = debug_link(original) if ".gnu_debuglink" in names else None
+    if ".gnu_debuglink" in names and link is None:
+        raise ValueError("Geçersiz .gnu_debuglink bölümü")
     if symbols is None:
-        symbols = matching_debug(original, identity)
+        symbols = matching_debug(original, identity, link)
+    else:
+        validate_symbols(original, symbols, identity, link)
     if symbols is not None:
         symbols = symbols.resolve()
-        if not identity or build_id(symbols) != identity:
-            raise ValueError("Sembol dosyasının Build ID değeri programla eşleşmiyor")
         tool = unstrip_tool()
         if not tool:
             raise ValueError("Sembol birleştirme için elfutils gerekli")
@@ -130,11 +215,22 @@ def prepare_input(original, symbols, folder):
         sections = elf_sections(merged)
         if ".symtab" not in sections or build_id(merged) != identity:
             raise ValueError("Sembol tablosu geri yüklenemedi")
-        print(f"Eşleşen semboller → {symbols}", flush=True)
+        if info is not None:
+            info.update(
+                symbols="external",
+                debug_crc_checked=bool(link),
+                relocations=".rela.text" in sections,
+            )
+        print(f"Eşleşen semboller → {symbols}", file=sys.stderr, flush=True)
         return merged, sections, []
+    require_relocations(architecture(original), names)
     if ".eh_frame" not in names:
         raise ValueError("Sembol tablosu ve .eh_frame eksik. --symbols ile .debug dosyası verin.")
-    print("Deneysel sembolsüz işlem. Kullanımdan önce çıktıyı doğrulayın.", flush=True)
+    print(
+        "Deneysel sembolsüz işlem. Kullanımdan önce çıktıyı doğrulayın.",
+        file=sys.stderr,
+        flush=True,
+    )
     return original, names, ["--allow-stripped"]
 
 
@@ -143,10 +239,14 @@ def inspect_command(a):
     arch = architecture(path)
     names = sections_of(path)
     identity = build_id(path)
-    debug = matching_debug(path, identity) if ".symtab" not in names else None
+    link = debug_link(path) if ".gnu_debuglink" in names else None
+    debug = matching_debug(path, identity, link) if ".symtab" not in names else None
+    debug_relocations = bool(debug and ".rela.text" in sections_of(debug))
     blocked = None
     try:
-        elf_sections(path)
+        elf_sections(path, allow_recovery=debug_relocations)
+        if ".symtab" not in names and ".gnu_debuglink" in names and link is None:
+            raise ValueError("Geçersiz .gnu_debuglink bölümü")
         if debug and not unstrip_tool():
             blocked = "elfutils gerekli"
         elif not debug and not {".symtab", ".eh_frame"} & names:
@@ -161,6 +261,9 @@ def inspect_command(a):
                 bytes=path.stat().st_size,
                 build_id=identity,
                 symbols=".symtab" in names,
+                debug_link=link[0] if link else None,
+                debug_crc_checked=bool(debug and link),
+                debug_relocations=debug_relocations,
                 debug_file=str(debug) if debug else None,
                 relocations=".rela.text" in names,
                 processed=".note.bolt_info" in names,

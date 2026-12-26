@@ -106,3 +106,45 @@ Dokuz tekrarlı karşılaştırmada 12 sürümden `profile+trim` seçildi. Küç
 | 320 | profile+trim | 319 | 311 | 63,7 |
 
 Bellek ayarı her iki adayda aynıydı. Toplam kazanç makine kodu değişiklikleri ile bellek ayarının birlikte uygulanmasına aittir. Profilin tek başına aynı sonucu vereceği çıkarılamaz. Ham değerler [piksel profili raporunda](../benchmarks/pixels-profile.json) bulunur.
+
+## Tavu 0.6 ile ayrı sembol dosyası
+
+```bash
+gcc -O2 -g -Wl,--emit-relocs -DEXTERNAL_PIXEL example/heap.c example/pixel.c -o original
+objcopy --only-keep-debug original hidden.sym
+strip -o pixels original
+objcopy --add-gnu-debuglink=hidden.sym pixels
+mkdir bare
+cp pixels bare/pixels
+./tavu inspect pixels
+./tavu optimize -o recovered --cases example/heap-cases.json --verify-cases example/pixel-verify.json --runs 7 -- ./pixels
+./tavu optimize -o without --cases example/heap-cases.json --verify-cases example/pixel-verify.json --runs 7 -- ./bare/pixels
+```
+
+Her iki grupta aynı dosyanın kopyası kullanıldı. Ölçümler kısmen eşzamanlı olarak farklı mantıksal işlemcilerde çalıştı (sırasıyla 9 ve 4). Her grubun adaylarını kendi özgün sürümüyle karşılaştırın.
+
+Sembol dosyası bulunmayan grupta BOLT 14 işlevden 6'sını değiştirdi. Tavu özgün sürümü seçti. Diğer grupta Tavu adı farklı olan hidden.sym dosyasını bulup Build ID ve CRC32 değerlerini doğruladı. Kod yer değiştirme tablosu geri yüklendi ve `profile+trim` seçildi. Tepe RSS ve süre birlikte azaldı.
+
+| Girdi | Özgün süre | Seçilen süre | Özgün RSS | Seçilen RSS |
+|---|---:|---:|---:|---:|
+| 192 | 218,4 ms | 188,9 ms | 74,0 MiB | 38,7 MiB |
+| 320 | 388,0 ms | 317,5 ms | 122,5 MiB | 63,7 MiB |
+
+Bu sentetik testte ayrı dosya aynı derlemeden üretildi. Gerçek uygulamalarda uygun sembol dosyası her zaman bulunmayabilir. Sembol dosyası, derleme sırasında oluşturulmamış yer değiştirme bilgilerini sağlayamaz.
+
+ARM64 testini `python3 scripts/check_arm64.py --stripped --count 128` ile tekrarlayabilirsiniz. QEMU altında 128 çıktı eşleşti. Dosya boyutu 5.288 bayttan 333.712 bayta çıktı. Bu deney hız ölçmez.
+
+### Kurulu altı araçta işlev sayıları
+
+`python3 scripts/bench_linux.py deney --joint --runs 5 --lines 150000 --cpu 8` ile iki girdi ve beş tekrarla ölçüldü. Her satır tek bir BOLT geçişinin bildirdiği sayıları gösterir. Birden çok adayda aynı işlevler yeniden sayılmadı.
+
+| Program | Algılanan | Yeniden yazılan | Seçim |
+|---|---:|---:|---|
+| gzip | 146 | 68 | Özgün |
+| sort | 237 | 113 | Özgün |
+| mawk | 243 | 157 | Özgün |
+| sed | 228 | 116 | Özgün |
+| zstd | 715 | 596 | Özgün |
+| bzip2 | 74 | 24 | Özgün |
+
+Altı programın ek doğrulama girdilerinde çıktılar eşleşti. Değişen işlev sayısı tek başına performans kazancı göstermiyor.

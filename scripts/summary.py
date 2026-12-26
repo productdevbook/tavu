@@ -56,6 +56,8 @@ def main():
         "tabs-summary": "Sekme uzantısı · 40 dakika",
         "javap": "OpenJDK · javap",
         "javap-batch": "OpenJDK · 10 sınıflık gruplar",
+        "pixels-stripped": "ELF · Sembol dosyası olmadan",
+        "pixels-recovered": "ELF · Ayrı sembol dosyasıyla",
         "pixels-profile": "ELF · Birden fazla girdiden öğrenen sürüm",
         "pixels-combined": "ELF · Piksel karşılaştırma ve bellek ayarı",
         "pixels": "ELF · Piksel karşılaştırma, ilk deney",
@@ -76,6 +78,12 @@ def main():
     names.update(
         {
             "real/joint/" + k: "Linux · " + k
+            for k in ("gzip", "sort", "mawk", "sed", "zstd", "bzip2")
+        }
+    )
+    names.update(
+        {
+            "real/stripped/" + k: "Sembolsüz Linux · " + k
             for k in ("gzip", "sort", "mawk", "sed", "zstd", "bzip2")
         }
     )

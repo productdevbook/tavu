@@ -251,7 +251,7 @@ def positive(s):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", action="version", version="Tavu 0.5.0")
+    parser.add_argument("--version", action="version", version="Tavu 0.6.0")
     commands = parser.add_subparsers(required=True)
     add_doctor(commands)
     add_optimize(commands)

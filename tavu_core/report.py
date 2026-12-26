@@ -183,6 +183,29 @@ def decision(report, index, memory):
     return "<details><summary>Seçim gerekçesi</summary><ul>" + "".join(items) + "</ul></details>"
 
 
+def elf_summary(info):
+    if not info:
+        return ""
+    descriptions = {
+        "embedded": "Semboller programın içinde.",
+        "external": "Ayrı sembol dosyası doğrulandı ve geçici bir kopyada birleştirildi.",
+        "stripped": "Sembol tablosu yok. İşlev sınırları eksik olabilir.",
+    }
+    text = descriptions.get(info.get("symbols"), "")
+    if info.get("debug_crc_checked"):
+        text += " Build ID ve CRC32 eşleşti."
+    if info.get("relocations"):
+        text += " Kod yer değiştirme tablosu mevcut."
+    result = f"<p>{text}</p>"
+    if info.get("rewrites"):
+        rows = [
+            [name(key), str(int(value["changed"])), str(int(value["total"]))]
+            for key, value in info["rewrites"].items()
+        ]
+        result += table(["BOLT adayı", "Değişen işlev", "Algılanan işlev"], rows)
+    return result
+
+
 def native_profile(info):
     text = f"<h3>ELF çalışma profili · {int(info['inputs'])} girdi</h3>"
     rows = [
@@ -220,6 +243,7 @@ def show_performance(report):
     )
     if extra:
         text += f"<p>Seçilen sürüm ayrıca {int(extra)} girdide çıktı kontrolünden geçti. Bu girdiler süre hesabına katılmadı.</p>"
+    text += elf_summary(report.get("analysis", {}).get("elf"))
     if report.get("analysis", {}).get("profile"):
         text += native_profile(report["analysis"]["profile"])
     if report.get("analysis", {}).get("combinations"):
@@ -289,6 +313,7 @@ def show_profile(report):
     ):
         text += tile(title, number(measured[key] * scale) + " " + unit)
     text += "</div>"
+    text += elf_summary(report.get("elf"))
     if report.get("native_profile"):
         text += native_profile(report["native_profile"])
     if report.get("profile_error"):
