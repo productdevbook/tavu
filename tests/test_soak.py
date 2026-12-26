@@ -41,6 +41,25 @@ class SoakTests(unittest.TestCase):
         self.assertEqual(rows[0]["ok"], 600)
         self.assertEqual(rows[-1]["duration"], 180)
         self.assertEqual(rows[-1]["runs"], 1)
+        self.assertIsNone(rows[-1]["end_pss_trend_mib_per_hour"])
+
+    def test_pss_variability_and_time_trend(self):
+        first = [trial(0, argv) for argv in VARIANTS]
+        second = [trial(3, argv) for argv in VARIANTS]
+        for row in second:
+            row.update(
+                started=3610,
+                start_pss_kib=row["start_pss_kib"] + 1024,
+                end_pss_kib=row["end_pss_kib"] + 1024,
+                peak_pss_kib=row["peak_pss_kib"] + 1024,
+                pss_kib=[value + 1024 for value in row["pss_kib"]],
+            )
+        result = summarize(json.dumps(row) for row in first + second)["rows"][0]
+        self.assertEqual(result["peak_pss_mib"], 3.5)
+        self.assertEqual(result["peak_pss_mad_mib"], 0.5)
+        self.assertEqual(result["delta_pss_mib"], -1)
+        self.assertEqual(result["delta_pss_mad_mib"], 0)
+        self.assertEqual(result["end_pss_trend_mib_per_hour"], 1)
 
     def test_reject_corruption(self):
         for key, value in [

@@ -62,9 +62,14 @@ Başarılı isteklerin süresi HTTP isteğinden hemen önce başlar ve gövde do
 
 Yerel işlev kontrolünde iki ortamda toplam 145.020 başarılı yanıt ölçüldü. Diğer deneylerle aynı makineyi kullandığı için bu kontrol hız karşılaştırması olarak değerlendirilmedi.
 
+## 2.0.0-dev.4 · Uzun deneyde PSS değişkenliği ve eğimi
+
+`soak-report`, tamamlanmış bloklarda aynı süre ve komuta ait tekrarların tepe PSS ve süreç içi PSS farkı için medyan mutlak sapmayı (MAD) artık ayrı gösterir. En az iki farklı başlangıç zamanı varsa son PSS değerlerine doğrusal eğim uydurur ve sonucu MiB/saat olarak raporlar. Tek koşudan veya aynı zaman damgalı koşulardan eğim üretmez. JSON çıktısında değer `null` olur.
+
+Hesaplara eksik bloklar katılmaz. Her dayanıklılık koşusu yeni bir sunucu başlattığı için koşular arası pozitif eğim tek başına süreç içi bellek sızıntısı kanıtı değildir. Değişen sistem koşullarını veya deney sırasını da yansıtabilir. Süreç içindeki büyüme için PSS farkı, tekrar kararlılığı için MAD ve koşular arası yön için eğim birlikte değerlendirilmelidir.
+
 ## Açık çalışmalar
 
-1. Tamamlanmış uzun deney bloklarında zaman içinde PSS artışını ve farklı koşular arasındaki değişkenliği incele.
-2. Yeni adayların gerçekçi API yüklerinde etkisini ölç. Eşdeğerlik testlerine hata yanıtları ve sınır girdileri ekle.
-3. İstek gecikmesini ayrı, yalıtılmış bir deneyde incele. Yük artınca p95 ve p99 gerilemesini görünür kıl.
-4. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları raporla. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.
+1. Yeni adayların gerçekçi API yüklerinde etkisini ölç. Eşdeğerlik testlerine hata yanıtları ve sınır girdileri ekle.
+2. İstek gecikmesini ayrı, yalıtılmış bir deneyde incele. Yük artınca p95 ve p99 gerilemesini görünür kıl.
+3. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları gerçek deney tamamlandığında değerlendir. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.
