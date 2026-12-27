@@ -90,7 +90,7 @@ export function readOnlyDocument(expectedOrigin) {
       "form,input,textarea,select,[contenteditable]," +
       "[role~=textbox i],[role~=searchbox i],[role~=combobox i]," +
       "[role~=spinbutton i],[role~=slider i]," +
-      "iframe,frame,video,audio,canvas,embed,object")
+      "[aria-busy=true i],iframe,frame,video,audio,canvas,embed,object")
 }
 
 

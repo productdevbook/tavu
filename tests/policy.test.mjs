@@ -113,7 +113,7 @@ test("selection parses a visible URL once and skips inaccessible or private tabs
   assert.equal(ordered.length, 94)
 })
 
-test("read-only inspection protects custom ARIA input widgets", () => {
+test("read-only inspection protects custom ARIA inputs and busy updates", () => {
   const previousLocation = globalThis.location
   const previousDocument = globalThis.document
   globalThis.location = {origin: site}
@@ -130,6 +130,8 @@ test("read-only inspection protects custom ARIA input widgets", () => {
       page.querySelector = selector => selector.includes("role~=" + role) ? {} : null
       assert.equal(readOnlyDocument(site), false, role)
     }
+    page.querySelector = selector => selector.includes("aria-busy=true") ? {} : null
+    assert.equal(readOnlyDocument(site), false, "busy update")
   } finally {
     if (previousLocation === undefined) delete globalThis.location
     else globalThis.location = previousLocation
