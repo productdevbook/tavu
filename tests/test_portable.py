@@ -70,9 +70,45 @@ class PortableTests(unittest.TestCase):
         self.assertEqual(report["code_sections"], [{"name": ".text", "file_bytes": 8}])
         self.assertEqual(report["coff_symbol_records"], 2)
         self.assertEqual(report["exception_directory_bytes"], 12)
+        self.assertIsNone(report["exception_directory_records"])
         with self.assertRaises(ValueError):
             self.path.write_bytes(image + bytes(8))
             inspect_portable(self.path)
+
+    def test_exception_table_uses_machine_record_size(self):
+        for cpu, expected in [(0x8664, 2), (0xAA64, 3)]:
+            image = bytearray(pe(cpu))
+            struct.pack_into("<I", image, 88 + 108, 4)
+            struct.pack_into("<II", image, 328 + 12, 4096, 32)
+            struct.pack_into("<I", image, 328 + 20, len(image))
+            for rva, length, result in [
+                (4104, 24, expected),
+                (4105, 24, None),
+                (4104, 23, None),
+                (0, 0, 0),
+            ]:
+                with self.subTest(cpu=cpu, rva=rva, length=length):
+                    struct.pack_into("<II", image, 88 + 112 + 24, rva, length)
+                    self.path.write_bytes(image + bytes(32))
+                    report = inspect_portable(self.path)["images"][0]
+                    self.assertEqual(report["exception_directory_records"], result)
+
+    def test_mach_start_encoding(self):
+        for table, expected in [
+            (b"", 0),
+            (bytes(4), 0),
+            (bytes([128, 1, 16, 0, 0]), 2),
+            (b"\x80", None),
+            (b"\x01", None),
+            (b"\xff" * 9 + b"\x02\0", None),
+            (b"\xff" * 9 + b"\x01\x01\0", None),
+        ]:
+            with self.subTest(table=table):
+                header = struct.pack("<8I", 0xFEEDFACF, X86, 0, 2, 1, 16, 0, 0)
+                command = struct.pack("<4I", 0x26, 16, 48, len(table))
+                self.path.write_bytes(header + command + table)
+                report = inspect_portable(self.path)["images"][0]
+                self.assertEqual(report["function_starts_records"], expected)
 
     def test_mach_metadata_relative_to_slice(self):
         header = struct.pack("<8I", 0xFEEDFACF, ARM, 0, 2, 3, 192, 0, 0)
@@ -80,13 +116,14 @@ class PortableTests(unittest.TestCase):
         section = struct.pack("<16s24xQI12xI12x", b"__text", 8, 224, 0x80000000)
         symbols = struct.pack("<6I", 2, 24, 232, 1, 0, 0)
         starts = struct.pack("<4I", 0x26, 16, 248, 4)
-        data = header + segment + section + symbols + starts + bytes(28)
+        data = header + segment + section + symbols + starts + bytes(24) + bytes([128, 1, 16, 0])
         wrapper = struct.pack(">7I", 0xCAFEBABE, 1, ARM, 0, 512, len(data), 0).ljust(512, b"\0")
         self.path.write_bytes(wrapper + data)
         report = inspect_portable(self.path)["images"][0]
         self.assertEqual(report["code_sections"], [{"name": "__text", "file_bytes": 8}])
         self.assertEqual(report["symbol_records"], 1)
         self.assertEqual(report["function_starts_bytes"], 4)
+        self.assertEqual(report["function_starts_records"], 2)
         for pos in [36, 96, 152, 196, 220]:
             broken = bytearray(data)
             struct.pack_into("<I", broken, pos, 1000)
