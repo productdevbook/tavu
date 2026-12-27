@@ -2,7 +2,6 @@
 
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 from contextlib import contextmanager
@@ -11,19 +10,14 @@ RANGE_CAPACITY = 32 * 1024**2
 
 
 def _in_memory(size):
-    return (
-        size <= 4 * 1024**2
-        and hasattr(os, "memfd_create")
-        and hasattr(os, "MFD_ALLOW_SEALING")
-        and hasattr(os, "copy_file_range")
-    )
+    return size <= 4 * 1024**2 and hasattr(os, "memfd_create") and hasattr(os, "MFD_ALLOW_SEALING")
 
 
 @contextmanager
 def range_buffer(size):
-    """A sparse, kernel-limited work area shared by two independent writers."""
+    """Each decoder gets a separate size-limited memory file or temporary file."""
     if not _in_memory(size):
-        with tempfile.TemporaryFile() as output:
+        with tempfile.TemporaryFile(buffering=0) as output:
             yield output
         return
 
@@ -32,7 +26,7 @@ def range_buffer(size):
     with os.fdopen(
         os.memfd_create("tavu-ranges", os.MFD_ALLOW_SEALING), "w+b", buffering=0
     ) as output:
-        output.truncate(2 * RANGE_CAPACITY)
+        output.truncate(RANGE_CAPACITY)
         fcntl.fcntl(output, fcntl.F_ADD_SEALS, fcntl.F_SEAL_GROW)
         yield output
 
@@ -73,63 +67,47 @@ def _boundary(tail, head, address):
     return pos, offset
 
 
-def _join(output, right, address, base=0):
+def _prepare_ranges(output, right, address, limit=None):
     end = right.tell()
     left_end = output.tell()
-    if base and not (0 < left_end < base < end < 2 * base):
+    if limit is not None and max(left_end, end) >= limit:
         return False
     start = max(0, left_end - 65536)
     output.seek(start)
     tail = output.read(left_end - start)
-    right.seek(base)
-    head = right.read(min(end - base, 65536))
+    right.seek(0)
+    head = right.read(min(end, 65536))
     boundary = _boundary(tail, head, address)
     if boundary is None:
         return False
     pos, offset = boundary
-    output.seek(start + pos)
-    right.seek(base + offset)
-    if base:
-        # Both descriptors refer to the same file. Each kernel copy must
-        # stay inside the gap so that source and destination do not overlap.
-        gap = right.tell() - output.tell()
-        while right.tell() < end:
-            count = min(gap, end - right.tell())
-            if not os.copy_file_range(right.fileno(), output.fileno(), count):
-                return False
-    else:
-        shutil.copyfileobj(right, output, 1024 * 1024)
-    output.truncate()
+    # Keep both files in place. The native helper inherits their offsets.
+    output.truncate(start + pos)
+    right.truncate(end)
+    right.seek(offset)
     output.seek(0)
     return True
 
 
-def split_disassembly(cmd, size, symbols, output):
+def split_disassembly(cmd, size, symbols, output, right):
     env = dict(os.environ, LC_ALL="C")
     address = _split_address(cmd[-1], size, symbols, env)
     if address is None:
         return False
     # Overlap the two ranges so the boundary can be checked before scanning.
-    # Reopen instead of dup so the writers have independent file offsets.
-    base = RANGE_CAPACITY if _in_memory(size) else 0
-    with (
-        open(f"/proc/self/fd/{output.fileno()}", "r+b", buffering=0)
-        if base
-        else tempfile.TemporaryFile()
-    ) as right:
-        right.seek(base)
-        with subprocess.Popen(
-            [*cmd[:-1], f"--stop-address={address + 32}", cmd[-1]],
-            stdout=output,
+    with subprocess.Popen(
+        [*cmd[:-1], f"--stop-address={address + 32}", cmd[-1]],
+        stdout=output,
+        stderr=subprocess.DEVNULL,
+        env=env,
+    ) as first:
+        second = subprocess.run(
+            [*cmd[:-1], f"--start-address={address}", cmd[-1]],
+            stdout=right,
             stderr=subprocess.DEVNULL,
             env=env,
-        ) as first:
-            second = subprocess.run(
-                [*cmd[:-1], f"--start-address={address}", cmd[-1]],
-                stdout=right,
-                stderr=subprocess.DEVNULL,
-                env=env,
-            )
-            if first.wait() or second.returncode:
-                return False
-        return _join(output, right, address, base)
+        )
+        if first.wait() or second.returncode:
+            return False
+    limit = RANGE_CAPACITY if _in_memory(size) else None
+    return _prepare_ranges(output, right, address, limit)

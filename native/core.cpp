@@ -2,10 +2,12 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cstdio>
 #include <iostream>
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unistd.h>
 
 using View = std::string_view;
 using U = unsigned long long;
@@ -64,14 +66,14 @@ static void object(const std::array<View, N> &keys,
   std::cout << '}';
 }
 
-static int scan(bool arm, int argc, char **argv) {
+static int scan(bool arm, int argc, char **argv, int next_fd) {
   constexpr std::array<View, 5> groups = {"allocate", "release", "copy", "io",
                                           "sync"};
   constexpr std::array<View, 7> stats = {
       "instructions", "jump_to_next", "nop_sites", "same_register_moves",
       "calls",        "branches",     "back_edges"};
   std::unordered_map<View, size_t> labels;
-  for (int i = 3; i < argc; ++i) {
+  for (int i = next_fd < 0 ? 3 : 4; i < argc; ++i) {
     View pair = argv[i];
     auto pos = pair.find('=');
     auto group = std::find(groups.begin(), groups.end(), pair.substr(0, pos));
@@ -90,7 +92,22 @@ static int scan(bool arm, int argc, char **argv) {
   std::string line, previous;
   std::ios::sync_with_stdio(false);
   std::cin.tie(nullptr);
-  while (std::getline(std::cin, line)) {
+  for (;;) {
+    if (!std::getline(std::cin, line)) {
+      if (std::cin.bad() || !std::cin.eof())
+        return 3;
+      if (next_fd < 0)
+        break;
+      // Both inputs end at line boundaries. Keep the recent calls and all
+      // counters alive while switching to the verified second range.
+      if (dup2(next_fd, STDIN_FILENO) < 0)
+        return 3;
+      close(next_fd);
+      next_fd = -1;
+      std::clearerr(stdin);
+      std::cin.clear();
+      continue;
+    }
     View s = line;
     auto colon = s.find(':');
     if (colon == View::npos)
@@ -170,7 +187,7 @@ static int scan(bool arm, int argc, char **argv) {
     for (size_t k = 0; k < loops.size(); ++k)
       loops[k] += (seen >> k) & 1U;
   }
-  if (std::cin.bad() || !counts[0])
+  if (!counts[0])
     return 3;
   std::cout << "{\"static_counts\":";
   object(stats, counts);
@@ -183,7 +200,17 @@ static int scan(bool arm, int argc, char **argv) {
 }
 
 int main(int argc, char **argv) {
-  if (argc < 3 || View(argv[1]) != "scan")
+  if (argc < 3)
     return 2;
-  return scan(View(argv[2]) == "aarch64", argc, argv);
+  int next_fd = -1;
+  if (View(argv[1]) == "scan-pair" && argc >= 4) {
+    View value = argv[3];
+    auto end = value.data() + value.size();
+    auto parsed = std::from_chars(value.data(), end, next_fd);
+    if (parsed.ec != std::errc{} || parsed.ptr != end || next_fd < 3)
+      return 2;
+  } else if (View(argv[1]) != "scan") {
+    return 2;
+  }
+  return scan(View(argv[2]) == "aarch64", argc, argv, next_fd);
 }

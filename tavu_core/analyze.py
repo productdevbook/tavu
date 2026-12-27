@@ -116,11 +116,14 @@ def scan_lines(lines, arm):
     )
 
 
-def _scan_stream(stream, core, arch):
+def _scan_stream(stream, core, arch, right=None):
     if core:
         labels = [group + "=" + symbol.decode("ascii") for symbol, group in CALL_COSTS.items()]
+        extra = () if right is None else (right.fileno(),)
+        command = [core, "scan", arch] if not extra else [core, "scan-pair", arch, str(extra[0])]
         result = subprocess.run(
-            [core, "scan", arch, *labels],
+            [*command, *labels],
+            pass_fds=extra,
             stdin=stream,
             stdout=subprocess.PIPE,
             check=True,
@@ -164,9 +167,9 @@ def native_report(path, *, parallel=False):
         from .objdump import range_buffer, split_disassembly
 
         try:
-            with range_buffer(text_bytes) as output:
-                if split_disassembly(cmd, text_bytes, ".symtab" in names, output):
-                    metrics = _scan_stream(output, core, arch)
+            with range_buffer(text_bytes) as output, range_buffer(text_bytes) as right:
+                if split_disassembly(cmd, text_bytes, ".symtab" in names, output, right):
+                    metrics = _scan_stream(output, core, arch, right)
         except (OSError, subprocess.SubprocessError):
             # Temporary storage or range options may be unavailable.
             pass

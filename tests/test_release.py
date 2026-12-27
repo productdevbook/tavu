@@ -161,6 +161,36 @@ class NativeTests(unittest.TestCase):
             )
             self.assertEqual(json.loads(got), expected)
 
+    def test_pair_preserves_call_history_and_skips_second_header(self):
+        from tavu_core.analyze import _scan_stream
+
+        first = b"  1000: call 2000 <malloc>\n  1005: nop\n"
+        second = b"\n0000000000001006 <next>:\n  1006: jne 1000\n  1008: ret"
+        expected = scan_lines((first + second).splitlines(), False)
+        self.assertEqual(expected["short_backward_edges_with_calls"], {"allocate": 1})
+        with (
+            tempfile.TemporaryFile(buffering=0) as left,
+            tempfile.TemporaryFile(buffering=0) as right,
+        ):
+            left.write(first)
+            left.seek(0)
+            right.write(b"  0000: nop\n")
+            offset = right.tell()
+            right.write(second)
+            right.seek(offset)
+            got = _scan_stream(left, ROOT / "dist/tavu-core", "x86_64", right)
+        self.assertEqual(got, expected)
+
+    def test_reject_invalid_pair_descriptor(self):
+        for fd in ("0", "1", "2", "-1", "3junk", "999999999999999"):
+            result = subprocess.run(
+                [ROOT / "dist/tavu-core", "scan-pair", "x86_64", fd],
+                input=b"  1000: ret\n",
+                capture_output=True,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, b"")
+
     def test_native_scanner_input_blocks(self):
         for size in (65535, 65536, 65537, 3 * 65536 + 7):
             with self.subTest(size=size):
