@@ -31,13 +31,17 @@ export async function trim() {
   busy = true
   try {
     const {enabled, keep, delay} = await settings()
-    if (!enabled.size) return
+    if (!enabled.size || revision !== scanRevision) return
     // Avoid transferring unloaded tabs. Keep pinned and audible pages in
     // the query because they still count towards the newest-page reserve.
     const tabs = await chrome.tabs.query({active: false, discarded: false, status: "complete"})
+    if (revision !== scanRevision) return
     const {limit, ordered} = select(tabs, enabled, Date.now(), delay, keep)
     const rotate = ordered.length > inspectionBudget
     const cursor = rotate ? (await chrome.storage.session.get("scanCursor")).scanCursor : null
+    // Discard the answers at the end of this alarm. Permission removal
+    // invalidates scanRevision, including while a Chrome call is pending.
+    const permissions = new Map()
     let removed = 0
     let last
     for (const tab of inspectWindow(ordered, cursor)) {
@@ -46,15 +50,19 @@ export async function trim() {
       last = tab
       try {
         const origin = originOf(tab.url)
-        const permission = {origins: [patternFor(origin)]}
-        if (!await chrome.permissions.contains(permission)) continue
-        if (revision !== scanRevision) return
+        if (!permissions.has(origin)) {
+          const allowed = await chrome.permissions.contains({origins: [patternFor(origin)]})
+          if (revision !== scanRevision) return
+          permissions.set(origin, allowed)
+        }
+        if (!permissions.get(origin)) continue
         const results = await chrome.scripting.executeScript({
           target: {tabId: tab.id}, func: readOnlyDocument, args: [origin]
         })
+        if (revision !== scanRevision) return
         if (results.length !== 1 || results[0].result !== true) continue
         const fresh = await settings()
-        if (fresh.keep !== keep || fresh.delay !== delay) return
+        if (revision !== scanRevision || fresh.keep !== keep || fresh.delay !== delay) return
         const current = await chrome.tabs.get(tab.id)
         if (revision !== scanRevision) return
         if (current.url !== tab.url || current.lastAccessed !== tab.lastAccessed ||

@@ -180,3 +180,91 @@ test("the browser query excludes unloaded tabs but retains protected pages in th
   assert.equal(returned, 10)
   assert.deepEqual(inspected, [9000, 9001, 9002, 9003])
 })
+
+test("one permission lookup per alarm still checks each document and revalidates each discard", async t => {
+  const {run, state, discarded} = await harness(t, 24)
+  let lookups = 0, settings = 0, current = 0
+  const checked = []
+  chrome.permissions.contains = async () => { lookups++; return true }
+  chrome.storage.local.get = async () => { settings++; return {...state} }
+  chrome.tabs.get = async id => { current++; return tab(id) }
+  chrome.scripting.executeScript = async ({target}) => {
+    checked.push(target.tabId)
+    return [{result: target.tabId % 2 === 1}]
+  }
+  await run()
+  assert.equal(lookups, 1)
+  assert.deepEqual(checked, [0,1,2,3,4,5,6,7])
+  assert.deepEqual(discarded, [1,3,5,7])
+  assert.equal(current, 4)
+  assert.equal(settings, 5)
+  await run()
+  assert.equal(lookups, 2)
+  assert.deepEqual(checked.slice(8), [8,9,10,11,12,13,14,15])
+  assert.deepEqual(discarded.slice(4), [9,11,13,15])
+  assert.equal(current, 8)
+  assert.equal(settings, 10)
+})
+
+test("permission results are scoped to exact origins and expire even when denied", async t => {
+  const {run, state, inspected} = await harness(t, 0)
+  const origins = [site, site + ":8000", "http://example.test"]
+  state.sites = origins
+  chrome.tabs.query = async () => Array.from({length:18}, (_, id) => ({
+    ...tab(id), url: origins[id % 3] + "/" + id
+  }))
+  const patterns = []
+  chrome.permissions.contains = async ({origins}) => {
+    patterns.push(origins[0])
+    return patterns.length === 1
+  }
+  await run()
+  assert.deepEqual(patterns, [site + "/*", site + "/*", "http://example.test/*"])
+  assert.deepEqual(inspected, [0,3,6,9])
+  chrome.permissions.contains = async () => true
+  await run()
+  assert.deepEqual(inspected.slice(4), Array.from({length:12}, (_, id) => id))
+})
+
+test("permission removal during document inspection stops all remaining work for the scan", async t => {
+  const {run, revoked, discarded, cache} = await harness(t, 24)
+  let checked = 0, finalLookups = 0
+  chrome.scripting.executeScript = async () => {
+    checked++
+    if (checked === 1) return [{result:false}]
+    await revoked()
+    return [{result:true}]
+  }
+  chrome.tabs.get = async id => { finalLookups++; return tab(id) }
+  await run()
+  assert.equal(checked, 2)
+  assert.equal(finalLookups, 0)
+  assert.deepEqual(discarded, [])
+  assert.deepEqual(cache, {})
+})
+
+test("failed permission calls never authorize a page or poison later lookups", async t => {
+  const {run, inspected, discarded} = await harness(t, 18)
+  let lookups = 0
+  chrome.permissions.contains = async () => {
+    if (++lookups === 1) throw Error("permission lookup interrupted")
+    return true
+  }
+  await run()
+  assert.equal(lookups, 2)
+  assert.deepEqual(inspected, Array.from({length:11}, (_,i) => i + 1))
+  assert.deepEqual(discarded, [])
+})
+
+test("a settings change during the initial read avoids even the tab query", async t => {
+  const {run, changed, state, inspected} = await harness(t, 24)
+  let queries = 0
+  chrome.storage.local.get = async () => {
+    changed({keep:{newValue:9}}, "local")
+    return {...state}
+  }
+  chrome.tabs.query = async () => { queries++; return [] }
+  await run()
+  assert.equal(queries, 0)
+  assert.deepEqual(inspected, [])
+})

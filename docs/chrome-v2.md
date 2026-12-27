@@ -148,6 +148,12 @@ Her bellek sütunu, belirtilen zaman aralığındaki üç RssAnon toplamının o
 
 Üç profilde de uzantı yüklü olduğundan kurulumun tek başına bellek maliyeti ölçülmedi. Boşaltma sonrası aynı adayların sonraki alarmlarda tekrar seçileceği garanti edilemez. Sistem yükü yüksekti ve sekmeye dönüş her profilde bir kez, sırayla ölçüldü. Tavu’daki 3,3 saniyelik dönüşü ve bellek farklarını başka iş yüklerine genellemek için yeterli tekrar yok.
 
+## Aynı alarmdaki izin sorguları
+
+İşçi, başarılı bir `chrome.permissions.contains` çağrısının yanıtını yalnızca o alarm boyunca aynı protokol, sunucu ve port için tekrar kullanır. Ret yanıtları da o turda geçerlidir. Sorgu hata verirse ilgili sekme atlanır ve sonraki sekmede izin yeniden sorulur. Bir izin kaldırılırsa veya yerel ayar değişirse işçi devam eden taramayı keser. Yanıtlar diske yazılmaz.
+
+Her belge kendi köken, görünürlük, form ve ARIA kontrollerinden geçer. Boşaltma öncesi sekme durumu ve tercihler yeniden okunur. Aynı kökenden 24 yapay sekmenin yarısının korunduğu testte ilk sekiz sayfa incelendi ve dört sekme boşaltıldı. `dd7cb89` sürümünde sekiz izin sorgusu yapılırken güncel işçi bir sorgu yaptı. Sonraki alarmda izin yeniden soruldu. Bu karşılaştırma yalnızca API çağrılarını sayar. Üç profilli gerçek Chrome deneyi bu değişiklikten önce yapıldı.
+
 ## Sonraki çalışma
 
 Üç aşamalı 12, 24 ve 36 sekme testini, tarayıcı başlatma sırası dönüşümlü olacak şekilde tekrarla. 0.1.0 ve 0.2.0 karşılaştırmasında korumalı sayfaların oranını değiştirerek alarm başına denetim sayısı, işlemci zamanı, bellekte kalan sayfa sayısı ve sekmeye dönüş gecikmesini birlikte ölç. Özel kullanıcı profillerini bu deneye dahil etme.
