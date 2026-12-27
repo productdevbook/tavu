@@ -10,6 +10,11 @@ from pathlib import Path
 from statistics import median
 
 
+def cpu_ticks(proc):
+    fields = (proc / "stat").read_text().rsplit(")", 1)[1].split()
+    return int(fields[11]) + int(fields[12])
+
+
 def measure(command, route, args):
     with tempfile.TemporaryDirectory() as state:
         env = dict(os.environ, TAVU_RUN_DIR=state)
@@ -32,6 +37,7 @@ def measure(command, route, args):
                     raise RuntimeError(warm)
                 proc = Path("/proc") / str(server.pid)
                 peak = 0
+                start_cpu = cpu_ticks(proc)
                 with subprocess.Popen(
                     [*client, "-duration", "5s"], env=env, stdout=subprocess.PIPE
                 ) as load:
@@ -43,6 +49,7 @@ def measure(command, route, args):
                     if load.returncode or not peak:
                         raise RuntimeError("Incomplete load or missing memory measurement")
                     result = json.load(load.stdout)
+                result["cpu_seconds"] = (cpu_ticks(proc) - start_cpu) / os.sysconf("SC_CLK_TCK")
                 hwm = next(
                     line
                     for line in (proc / "status").read_text().splitlines()
@@ -67,6 +74,8 @@ def summarize(rows):
         max_rss_mib=round(max(r["rss_peak_kib"] for r in rows) / 1024, 2),
     )
 
+    if ok and all("cpu_seconds" in row for row in rows):
+        summary["cpu_us_per_request"] = round(sum(r["cpu_seconds"] for r in rows) * 1e6 / ok, 3)
     if all("latency_us" in row for row in rows):
         summary["median_trial_latency_us"] = {
             key: median(row["latency_us"][key] for row in rows) for key in ("p50", "p95", "p99")

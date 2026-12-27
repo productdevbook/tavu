@@ -225,6 +225,21 @@ def show_analysis(report):
     return text
 
 
+def missed_gain(metric, ratio):
+    gain = 100 * (1 - ratio)
+    if gain < 0:
+        return f"{metric} kullanımı arttı" if metric == "bellek" else "süre arttı"
+    if gain == 0:
+        return f"{metric} değişmedi"
+    # Never round a rejected candidate up to the 3% threshold.
+    shown = f"{gain:.3f}".replace(".", ",")
+    if shown == "3,000":
+        return f"{metric} kazancı %3 altında"
+    if shown == "0,000":
+        return f"{metric} kazancı %0,001 altında"
+    return f"{metric} kazancı %{shown} (gereken en az %3)"
+
+
 def decision(report, index, memory):
     evidence = report.get("comparison")
     if not evidence or not report.get("runs"):
@@ -240,9 +255,9 @@ def decision(report, index, memory):
             reasons.append("Özgün ölçüm sıfır, oran hesaplanamadı")
         else:
             if ratios["seconds"] > 0.97:
-                reasons.append("süre kazancı %3 altında")
+                reasons.append(missed_gain("süre", ratios["seconds"]))
             if ratios[memory] > 0.97:
-                reasons.append("bellek kazancı %3 altında")
+                reasons.append(missed_gain("bellek", ratios[memory]))
             if ratios["cpu_seconds"] > 1:
                 reasons.append("CPU süresi arttı")
             for latency in ("p95_us", "p99_us"):

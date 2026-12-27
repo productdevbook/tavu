@@ -19,7 +19,7 @@ Kaynak dönüşümü için `.js`, `.mjs` veya `.cjs` dosyasını doğrudan `node
 
 Yeni `copy-sum` kuralı, bir döngüde her adımda kopyalanan ve ardından yalnızca sayısal toplam almak için kullanılan yerel diziyi kaldırır. [Örnek işlevde](example/copy-sum.cjs) aynı sırada doğrudan toplama yapar. `--no-source` kaynak değişikliklerini kapatır. `--no-combine` birleşik denemeleri kapatır.
 
-[Sabit ürün tablosu deneyi](docs/products.md) Node.js ve Bun için üç yük düzeyinde istek sayısını, RAM tüketimini ve p99 gecikmesini karşılaştırır. Tavu ölçümlerde yeterli kazanç sağlayamayan dönüşümü uygulamaz.
+[Sabit ürün tablosu deneyi](docs/products.md) Node.js ve Bun için üç yük düzeyinde istek sayısını, RAM tüketimini ve p99 gecikmesini karşılaştırır. Tavu ölçümlerde yeterli kazanç sağlayamayan dönüşümü uygulamaz. [Düşük bellek deneyi](docs/products-low.md) için `./tavu latency-report benchmarks/products-low-namespace.json` komutu istek başına CPU değişimini de gösterir.
 
 [Toplu veri deneyinde](docs/json-kopya.md) Tavu, yerel kayıt dizilerinin JSON üzerinden kopyalandığı durumları saptar. Veri türleri uygunsa diziyi yeniden kullanır. Diğer durumlarda özgün JSON işlemini çalıştırır.
 

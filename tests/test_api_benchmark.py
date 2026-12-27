@@ -57,3 +57,12 @@ class ApiBenchmarkTests(unittest.TestCase):
         result = bench_api.summarize(rows)
         self.assertEqual(result["median_trial_latency_us"]["p95"], 40)
         self.assertEqual(result["max_latency_us"], 1005)
+
+    def test_cpu_uses_total_requests_and_process_ticks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            proc = Path(folder)
+            (proc / "stat").write_text("123 (a ) b) S 1 2 3 4 5 6 7 8 9 10 101 22 33 44")
+            self.assertEqual(bench_api.cpu_ticks(proc), 123)
+        row = dict(seconds=5, errors=0, pss_peak_kib=200, rss_peak_kib=400)
+        rows = [dict(row, ok=10, cpu_seconds=1), dict(row, ok=90, cpu_seconds=2)]
+        self.assertEqual(bench_api.summarize(rows)["cpu_us_per_request"], 30000)

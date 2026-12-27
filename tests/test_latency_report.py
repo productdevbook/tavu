@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from scripts.check_latency import verify
+from tavu_core.report import decision, missed_gain
 from tavu_core.verify import validate_report
 
 REPORTS = Path(__file__).resolve().parents[1] / "benchmarks"
@@ -10,7 +11,7 @@ REPORTS = Path(__file__).resolve().parents[1] / "benchmarks"
 
 class LatencyReportTests(unittest.TestCase):
     def test_archives(self):
-        for name in ("latency", "products"):
+        for name in ("latency", "products", "products-low"):
             data = json.loads((REPORTS / f"{name}-namespace.json").read_text())
             result = verify(data)
             self.assertEqual(len(result["comparisons"]), 6)
@@ -20,6 +21,14 @@ class LatencyReportTests(unittest.TestCase):
         data = json.loads((REPORTS / "products-selection.json").read_text())
         for runtime in ("node", "bun"):
             self.assertEqual(validate_report(data[runtime]), "release")
+
+    def test_threshold_explanation(self):
+        data = json.loads((REPORTS / "products-low-selection.json").read_text())
+        for runtime in ("node", "bun"):
+            self.assertEqual(validate_report(data[runtime]), "release")
+        self.assertIn("bellek kazancı %2,996", decision(data["node"], 0, "tree_pss_kib"))
+        self.assertIn("%3 altında", missed_gain("süre", 0.97000001))
+        self.assertIn("arttı", missed_gain("bellek", 1.01))
 
     def test_reject_inconsistent_reports(self):
         for issue in ("count", "order", "missing", "errors", "empty"):
@@ -38,3 +47,59 @@ class LatencyReportTests(unittest.TestCase):
                     rows[0]["ok"] = 0
                 with self.assertRaises(ValueError):
                     verify(data)
+
+
+class LatencyMeasurementTests(unittest.TestCase):
+    def generate(self, options):
+        import tempfile
+        from unittest.mock import patch
+
+        from scripts import bench_latency
+
+        def measure(command, route, args):
+            self.assertEqual(route, "products")
+            self.assertTrue(args.latency)
+            return dict(
+                seconds=5,
+                ok=200,
+                errors=0,
+                pss_peak_kib=1024,
+                rss_peak_kib=2048,
+                cpu_seconds=1 if len(command) == 3 else 2,
+                latency_us=dict(p50=1, p95=2, p99=3, max=4),
+            )
+
+        with (
+            tempfile.TemporaryDirectory() as work,
+            patch("sys.argv", ["bench", work, *options]),
+            patch.object(bench_latency.subprocess, "check_output", return_value="test"),
+            patch.object(bench_latency, "measure", side_effect=measure) as run,
+            patch("builtins.print"),
+        ):
+            bench_latency.main()
+            self.assertEqual(run.call_count, 48)
+            return json.loads((Path(work) / "latency.json").read_text())
+
+    def test_plans(self):
+        for options in [[], ["--source", "copy.cjs"], ["--source", "copy.cjs", "--low-memory"]]:
+            result = verify(self.generate(options))
+            self.assertEqual(result["ok"], 9600)
+            for row in result["comparisons"]:
+                self.assertEqual(row["cpu_change_pct"], 0 if len(options) == 2 else -50)
+
+    def test_corrupt_command_or_cpu(self):
+        from copy import deepcopy
+
+        data = self.generate(["--source", "optimized.cjs", "--low-memory"])
+        for change in [
+            lambda d: d.pop("commands"),
+            lambda d: d["commands"]["node"].insert(1, "--optimize-for-size"),
+            lambda d: d["commands"]["bun+source --smol"].pop(1),
+            lambda d: d["trials"]["16"]["node"][0].pop("cpu_seconds"),
+            lambda d: d["trials"]["1"]["bun"][0].update(cpu_seconds=float("inf")),
+            lambda d: d["summary"]["64"]["node"].update(cpu_us_per_request=5),
+        ]:
+            bad = deepcopy(data)
+            change(bad)
+            with self.assertRaises(ValueError):
+                verify(bad)

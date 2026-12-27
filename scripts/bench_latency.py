@@ -5,7 +5,10 @@ import json
 import subprocess
 from pathlib import Path
 
-from bench_api import measure, summarize
+if __package__:
+    from .bench_api import measure, summarize
+else:
+    from bench_api import measure, summarize
 
 
 def main():
@@ -16,7 +19,10 @@ def main():
     parser.add_argument(
         "--source", type=Path, help="Compare the generated products script to the original"
     )
+    parser.add_argument("--low-memory", action="store_true")
     args = parser.parse_args()
+    if args.low_memory and not args.source:
+        parser.error("--low-memory requires --source")
     args.latency = True
     commands = [["node"], ["node", "--optimize-for-size"], ["bun"], ["bun", "--smol"]]
     variants = {" ".join(cmd): [*cmd, "example/products.cjs"] for cmd in commands}
@@ -26,12 +32,17 @@ def main():
             for r in ("node", "bun")
             for suffix, path in [("", "example/products.cjs"), ("+source", args.source)]
         }
+    if args.low_memory:
+        for runtime, flag in [("node", "--optimize-for-size"), ("bun", "--smol")]:
+            variants.pop(runtime + "+source")
+            variants[runtime + "+source " + flag] = [runtime, flag, str(args.source)]
     names = list(variants)
     groups = {workers: {name: [] for name in names} for workers in (1, 16, 64)}
     data = {
         "versions": {
             r: subprocess.check_output([r, "--version"], text=True).strip() for r in ("node", "bun")
         },
+        "commands": variants,
         "server": args.server,
         "client": args.client,
         "trials": groups,

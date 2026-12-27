@@ -160,9 +160,13 @@ Saf zamanlama kontrolü, 25 ms aralık ve 6 ms okuma için sonraki hedefi 10,025
 
 Tavu Node.js’te sabit tablo dönüşümüyle V8 boyut ayarını birlikte deneyebilir. [Ürün API’si ölçümünde](bosta-bellek.md) iki ortamda da hız arttı ve istek başına CPU süresi düştü. Bekleme sonunda Node.js daha az, Bun daha fazla bellek kullandı. [Tavu Sekmeler](chrome-v2.md) taranacak sekmeleri Chrome sorgusunda daraltıyor ve sıralı adaylarda imleci ikili aramayla buluyor.
 
+## 2.0.0-dev.21 · Yük düzeyine göre CPU ve gecikme
+
+`latency-report` dört tekrarlı API deneylerinde ham veriden hız, tepe PSS, istek başına CPU ve p99 gecikme farklarını hesaplar. [Üç yük düzeyinde yapılan deney](products-low.md) ile otomatik seçim ayrı makinelerde çalıştı. HTML seçim gerekçesi %3 sınırının hemen altındaki kazançları daha hassas gösteriyor. [Chrome deneyinde](chrome-v2.md) sekmelerin süreç paylaşımı da ölçüldü.
+
 ## Açık çalışmalar
 
-1. Ürün API’sinde düşük yükteki bellek maliyetini azaltan adayları üç yük düzeyinde doğrula.
+1. Ürün API’sinde tek eşzamanlı istekte önbellek maliyetini azaltan bir aday geliştir.
 2. Tek süreçteki bellek değişimini daha uzun yük ve bekleme aralıklarında tekrarla.
 3. Node.js ve Bun dışındaki çalışma ortamlarında ölçümlü adaylar geliştir.
 

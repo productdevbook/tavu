@@ -16,10 +16,11 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$tmp"/{bin,dist,example,out,scripts}
 cp -L "$(command -v node)" "$(command -v bun)" "$tmp/bin/"
-if [[ $mode == latency || $mode == source ]]; then
+if [[ $mode == latency || $mode == source || $mode == low ]]; then
+  if [[ $mode == low ]]; then touch "$tmp/example/low-memory"; fi
   cp scripts/bench_{latency,api}.py "$tmp/scripts/"
   cp example/products.cjs "$tmp/example/"
-  if [[ $mode == source ]]; then
+  if [[ $mode == source || $mode == low ]]; then
     for runtime in node bun; do
       "$runtime" tavu_core/js_rewrite.mjs example/products.cjs "$tmp/example/$runtime.cjs"
     done
@@ -35,18 +36,19 @@ elif [[ $mode == gate || $mode == products ]]; then
     cp example/server.cjs "$tmp/example/"
   fi
 else
-  echo 'Expected gate, products, latency or source' >&2
+  echo 'Expected gate, products, latency, source or low' >&2
   exit 1
 fi
 go build -trimpath -o "$tmp/out/load" scripts/api_load.go
 cd "$tmp"
-if [[ $mode == latency || $mode == source ]]; then
+if [[ $mode == latency || $mode == source || $mode == low ]]; then
   cat > gate.sh <<'LATENCY'
 set -eu
 export PATH=/bench/bin:$PATH
 sha256sum -c hashes
 opts=()
 if [[ -f example/optimized.cjs ]]; then opts=(--source example/optimized.cjs); fi
+if [[ -f example/low-memory ]]; then opts+=(--low-memory); fi
 python3 scripts/bench_latency.py out "${opts[@]}"
 tar -czf /tmp/reports.tgz out/latency.json
 LATENCY
@@ -106,4 +108,8 @@ docker exec -w /bench tavu-test bash -ec "tar -xzf /tmp/test.tgz; bash gate.sh"
 docker cp tavu-test:/tmp/reports.tgz /tmp/reports.tgz'
   nsc instance download "$id" /tmp/reports.tgz "$out/reports.tgz"
 }
-run_remote
+# Parse the exit together with the call so edits during upload cannot append shell input.
+{
+  run_remote
+  exit 0
+}

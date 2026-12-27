@@ -20,6 +20,7 @@ from tavu_core.doctor import add_doctor, cmake_path
 from tavu_core.elf import elf_sections as elf_sections
 from tavu_core.elf import inspect_command, prepare_input, require_native
 from tavu_core.idle import add_idle
+from tavu_core.latency import add_latency
 from tavu_core.measure import measure as measure
 from tavu_core.measure import measure_command, medians_of, run_sample
 from tavu_core.memory import memory_command
@@ -269,6 +270,7 @@ def main():
     add_verify(commands)
     add_soak(commands)
     add_idle(commands)
+    add_latency(commands)
     add_optimize(commands)
     add_analyze(commands)
     add_report(commands)
