@@ -100,7 +100,8 @@ def instrument_worker(source):
 
 
 class Browser(Chromium):
-    def __init__(self, path, root, origin, enabled):
+    def __init__(self, path, root, origin, enabled, process_per_site=False):
+        self.initial_renderers = None
         self.buffer = b""
         self.seq = 0
         self.origin = origin
@@ -117,7 +118,8 @@ class Browser(Chromium):
         super().__init__(
             path,
             root,
-            [f"--load-extension={extension}", f"--disable-extensions-except={extension}"],
+            [f"--load-extension={extension}", f"--disable-extensions-except={extension}"]
+            + (["--process-per-site"] if process_per_site else []),
         )
         try:
             end = time.monotonic() + 15
@@ -206,6 +208,29 @@ class Browser(Chromium):
     def alarm_counts(self):
         return self.js("globalThis.alarms")
 
+    def renderer_sample(self):
+        processes = self.call("SystemInfo.getProcessInfo")["processInfo"]
+        renderers = {p["id"] for p in processes if p["type"] == "renderer"}
+        if self.initial_renderers is None:
+            self.initial_renderers = renderers
+        anon = 0
+        measured = 0
+        for pid in renderers:
+            try:
+                status = Path(f"/proc/{pid}/status").read_text()
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+            for line in status.splitlines():
+                if line.startswith("RssAnon:"):
+                    anon += int(line.split()[1])
+                    measured += 1
+        return dict(
+            renderers=len(renderers),
+            renderer_anon_kib=anon,
+            measured_renderers=measured,
+            initial_renderers_gone=len(self.initial_renderers - renderers),
+        )
+
     def snapshot(self):
         tabs = self.js("""(async () => {
           const tabs = (await chrome.tabs.query({})).filter(t=>t.url?.startsWith('http://127.0.0.1:'));
@@ -217,7 +242,7 @@ class Browser(Chromium):
             protected: forms.length === globalThis.expectedForms &&
               forms.every(t=>globalThis.tokens.has(t.id) && !t.discarded)}
         })()""")
-        return {**tabs, **self.resources()}
+        return {**tabs, **self.resources(), **self.renderer_sample()}
 
     def discarded_url(self):
         return self.js("""(async () => {
@@ -299,7 +324,7 @@ def trial(args, number, origin, output):
         for enabled in (tavu_first, not tavu_first):
             profile = Path(tmp) / str(enabled)
             profile.mkdir()
-            browser = Browser(args.chrome, profile, origin, enabled)
+            browser = Browser(args.chrome, profile, origin, enabled, args.process_per_site)
             stack.callback(browser.close)
             browsers.append(browser)
         print(f"Trial {number + 1}, {browsers[0].version}", flush=True)
@@ -315,6 +340,7 @@ def trial(args, number, origin, output):
                     "stage": stage + 1,
                     "protected_percent": args.protected_percent,
                     "started_first": browsers[0].mode,
+                    "process_per_site": args.process_per_site,
                     "elapsed": round(time.monotonic() - started, 2),
                     "stage_seconds": step * args.interval,
                     "version": browsers[0].version,
@@ -374,6 +400,11 @@ def main():
         "--protected-percent",
         type=int,
         help="Share of pages with a form (0–100), rounded up. Default: one form.",
+    )
+    parser.add_argument(
+        "--process-per-site",
+        action="store_true",
+        help="Request one shared renderer for the local test site in both profiles",
     )
     parser.add_argument("--trials", type=int, default=2)
     parser.add_argument(

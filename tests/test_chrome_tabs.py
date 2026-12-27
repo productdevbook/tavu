@@ -13,7 +13,7 @@ from scripts import bench_tabs
 class NoDiscardBrowser:
     version = "Chrome fixture"
 
-    def __init__(self, _chrome, _profile, _origin, enabled):
+    def __init__(self, _chrome, _profile, _origin, enabled, _process_per_site):
         self.mode = "tavu" if enabled else "baseline"
 
     def add(self, _first, _amount, _percent):
@@ -64,6 +64,7 @@ class ChromeTabTests(unittest.TestCase):
             require_discard=True,
             protected_percent=None,
             require_inspection=False,
+            process_per_site=False,
         )
 
     @patch.object(bench_tabs, "Browser", NoDiscardBrowser)
@@ -159,6 +160,45 @@ class ChromeTabTests(unittest.TestCase):
         )
         result = json.loads(subprocess.check_output(["node", "-e", program], timeout=10))
         self.assertEqual(result, dict(active=True, reloaded=True, form=True, activation_ms=17.625))
+
+    def test_renderer_sample_tracks_replacements_without_exporting_process_ids(self):
+        browser = object.__new__(bench_tabs.Browser)
+        browser.initial_renderers = None
+
+        def processes(*ids):
+            return {
+                "processInfo": [{"id": 50, "type": "browser"}]
+                + [{"id": pid, "type": "renderer"} for pid in ids]
+            }
+
+        with (
+            patch.object(browser, "call", side_effect=[processes(61, 62), processes(62, 63)]),
+            patch.object(
+                bench_tabs.Path,
+                "read_text",
+                side_effect=[
+                    "VmRSS: 500 kB\nRssAnon: 100 kB",
+                    "RssAnon: 200 kB",
+                    FileNotFoundError(),
+                    "RssAnon: 300 kB",
+                ],
+            ) as read_status,
+        ):
+            first = browser.renderer_sample()
+            second = browser.renderer_sample()
+        self.assertEqual(read_status.call_count, 4)
+        self.assertEqual(
+            first,
+            dict(
+                renderers=2, renderer_anon_kib=300, measured_renderers=2, initial_renderers_gone=0
+            ),
+        )
+        self.assertEqual(
+            second,
+            dict(
+                renderers=2, renderer_anon_kib=300, measured_renderers=1, initial_renderers_gone=1
+            ),
+        )
 
     def test_exact_form_percentages_across_stages(self):
         for percent, counts in [

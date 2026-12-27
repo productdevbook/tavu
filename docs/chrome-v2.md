@@ -105,6 +105,25 @@ Chrome 156.0.8078.4 ile her oran için 24 sekmeli tek bir 135 saniyelik deney ya
 
 Bu tek koşuda Tavu 7,7 MiB daha fazla anonim bellek kullandı ve sekmeye dönüş 129,2 ms daha uzun sürdü. Ölçüm, sorgunun sekmeleri seçip boşaltabildiğini doğruladı. Kontrol profilinde sekme boşaltma kapalıydı. Yeni sorgunun eski sorguya göre maliyeti bu deneyden çıkarılamaz.
 
+## Sekme boşaltma ve görüntüleme süreçleri
+
+Chrome for Testing 156.0.8078.4 ile aynı yerel sitede 24 sekme ve 12 form içeren iki deney eşzamanlı yürütüldü. Yukarıdaki 135 saniyelik yüzde 50 form komutu iki kez çalıştırıldı. İkinci komuta `--process-per-site` eklendi. Bu seçenek yalnız deneydeki iki geçici profile uygulanır. Dört tarayıcı da 4, 5, 10 ve 11 numaralı mantıksal işlemcileri paylaştı.
+
+`renderers` Chrome’un bildirdiği tüm görüntüleme süreçlerini, `measured_renderers` ise Linux’ta RssAnon değeri okunabilenleri sayar. `renderer_anon_kib` bu süreçlerin RssAnon toplamıdır. `initial_renderers_gone` ilk örnekte bulunup şimdiki listede bulunmayan süreçlerin sayısıdır. Süreç kimlikleri kayda yazılmaz. Bir sekmenin hangi sürece ait olduğu ölçülmez.
+
+Aşağıdaki değerler 80. ve 135. saniyelerdeki örneklerdir.
+
+| Deney | Profil | Görüntüleme süreci | Bu süreçlerin RssAnon toplamı (MiB) | Tüm süreçlerin RssAnon toplamı (MiB) |
+|---|---|---:|---:|---:|
+| [Varsayılan](../benchmarks/chrome-v2/renderer-default.jsonl) | Kontrol | 29 → 29 | 1026,8 → 998,2 | 1198,6 → 1178,4 |
+| [Varsayılan](../benchmarks/chrome-v2/renderer-default.jsonl) | Tavu | 29 → 29 | 1028,1 → 1006,5 | 1199,8 → 1186,7 |
+| [Site başına süreç](../benchmarks/chrome-v2/renderer-shared.jsonl) | Kontrol | 6 → 6 | 475,9 → 467,8 | 640,0 → 640,8 |
+| [Site başına süreç](../benchmarks/chrome-v2/renderer-shared.jsonl) | Tavu | 6 → 6 | 474,4 → 475,4 | 639,2 → 649,1 |
+
+İki deneyde de Tavu sekiz sekmeyi boşalttı ve 12 formun değerleri korundu. 80. saniyeden son örneğe kadar ilk örnekteki görüntüleme süreçlerinden başka kayıp görülmedi. Her iki ayarda da son örnekte Tavu’nun toplamı kontrolden yaklaşık 8 MiB yüksekti. Farkın büyük bölümü görüntüleme süreçlerinde ölçüldü.
+
+Site başına süreç seçeneği daha ilk boşaltmadan önce iki profilde de bellek kullanımını düşürdü. Bu farkı Tavu’ya bağlayamayız. Süreç paylaşımını artırmak, boşaltma sonrasında gözlenen küçük farkı açıklamaya yetmedi. Hangi bellek alanlarının tutulduğu ve daha uzun beklemede serbest bırakılıp bırakılmadığı bilinmiyor. Tek siteli bu yükten farklı siteler için sonuç çıkarılamaz.
+
 ## Sonraki çalışma
 
 Üç aşamalı 12, 24 ve 36 sekme testini, tarayıcı başlatma sırası dönüşümlü olacak şekilde tekrarla. 0.1.0 ve 0.2.0 karşılaştırmasında korumalı sayfaların oranını değiştirerek alarm başına denetim sayısı, işlemci zamanı, bellekte kalan sayfa sayısı ve sekmeye dönüş gecikmesini birlikte ölç. Özel kullanıcı profillerini bu deneye dahil etme.
