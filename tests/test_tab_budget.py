@@ -90,6 +90,24 @@ class TabBudgetTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     summarize(target)
 
+    def test_memory_samples_must_be_positive_and_finite(self):
+        source = Path(__file__).resolve().parents[1] / "benchmarks/macos/tab-budget-release"
+        for value in (-1, float("inf")):
+            with self.subTest(value=value), TemporaryDirectory() as work:
+                target = Path(work)
+                for path in source.glob("[0-3]-*.json"):
+                    (target / path.name).write_text(path.read_text())
+                changed = next(target.glob("0-*.json"))
+                row = json.loads(changed.read_text())
+                metric = row["memory"]
+                for sample in row["samples"]:
+                    if sample["elapsed"] >= 675:
+                        sample[metric] = value
+                row["final_median_kib"] = value
+                changed.write_text(json.dumps(row))
+                with self.assertRaisesRegex(ValueError, "Invalid memory"):
+                    summarize(target)
+
     def test_explicit_trials_must_discard_and_reload_every_tab(self):
         source = Path(__file__).resolve().parents[1] / "benchmarks/macos/renderer-release"
         for field in ("discarded", "reloaded"):

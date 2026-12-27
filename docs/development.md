@@ -202,6 +202,12 @@ Explicit renderer experiments now require all four requested tabs to report both
 
 The archived four-trial renderer experiment still reports the previous 29.538% memory reduction. Regression checks independently turn one discard marker and one reload marker false and require the summary to reject each archive. Browser behavior and selection thresholds did not change.
 
+## 2.0.0-dev.29 · Validating Chromium memory samples
+
+The four-trial Chromium summary now requires every memory value entering the final median, and the recorded median itself, to be positive and finite. Recomputing a median alone was insufficient because matching negative or infinite raw and reported values could previously pass equality checks and produce a meaningless reduction.
+
+The archived automatic experiment still reports the previous 32.163% memory reduction. Regression checks replace the complete final window and its median with either −1 or infinity and require both archives to be rejected. Sampling windows, selection thresholds and reported performance values did not change.
+
 ## Open work
 
 1. Develop a candidate reducing cache cost at one concurrent request on the products API.

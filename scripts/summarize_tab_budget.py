@@ -87,8 +87,15 @@ def summarize(directory):
         returns = validate_returns(run, 4 if explicit else 12, totals=not explicit)
         if explicit and not all(row["discarded"] and row["reloaded"] for row in returns):
             raise ValueError("Explicit discard trial did not discard and reload every tab")
-        memory = statistics.median(row[metric] for row in final)
-        if memory != run["final_median_kib"]:
+        memory_samples = [row.get(metric) if isinstance(row, dict) else None for row in final]
+        reported_memory = run.get("final_median_kib")
+        if not all(
+            type(value) in (int, float) and math.isfinite(value) and value > 0
+            for value in [*memory_samples, reported_memory]
+        ):
+            raise ValueError("Invalid memory measurement")
+        memory = statistics.median(memory_samples)
+        if memory != reported_memory:
             raise ValueError("Reported memory disagrees with raw samples")
         return_groups = {
             discarded: [
