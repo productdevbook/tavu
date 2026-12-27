@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .backend import core_path
 from .elf import architecture, build_id, sections_of
+from .portable import inspect_portable
 from .source import source_copy
 
 CALL_COSTS = {}
@@ -194,8 +195,18 @@ def analyze_one(name, previous=None):
         with tempfile.TemporaryDirectory() as work:
             _, info = source_copy(kind, kind, [str(path)], Path(work))
         result.update(format=kind, source=info)
+    elif portable := inspect_portable(path):
+        images = portable["images"]
+        for image in images:
+            image["code_section_bytes"] = sum(s["file_bytes"] for s in image["code_sections"])
+        result.update(
+            format=portable["format"],
+            arch=portable["arch"],
+            scanner="headers",
+            images=images,
+        )
     else:
-        raise ValueError("Tanımlanan dosya türleri ELF, JS ve Python")
+        raise ValueError("Tanımlanan dosya türleri ELF, Mach-O, PE32+, JS ve Python")
     return result
 
 
@@ -234,6 +245,13 @@ def analyze_command(a):
                     f"{counts.get('jump_to_next', 0):,} sonraki komuta atlama",
                     flush=True,
                 )
+            elif result.get("scanner") == "headers":
+                for image in result["images"]:
+                    print(
+                        f"{name} · {result['format']} · {image['arch']} · "
+                        f"{image['code_section_bytes']:,} bayt kod bölümü",
+                        flush=True,
+                    )
             else:
                 print(
                     f"{name} · {result['format']} · {result['source'].get('lines', [])}", flush=True
