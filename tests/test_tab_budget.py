@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock
 
-from scripts.bench_tab_budget import feature_flags, shutdown_histograms
+from scripts.bench_tab_budget import build_identity, feature_flags, shutdown_histograms
 from scripts.summarize_tab_budget import summarize
 
 
@@ -83,3 +83,31 @@ class TabBudgetTests(unittest.TestCase):
     def test_incomplete_trial_set(self):
         with TemporaryDirectory() as work, self.assertRaisesRegex(ValueError, "four"):
             summarize(Path(work))
+
+    def test_mac_engine_can_change_without_changing_launcher(self):
+        with TemporaryDirectory() as work:
+            contents = Path(work) / "Chromium.app/Contents"
+            launcher = contents / "MacOS/Chromium"
+            engine = (
+                contents
+                / "Frameworks/Chromium Framework.framework/Versions/Current/Chromium Framework"
+            )
+            launcher.parent.mkdir(parents=True)
+            launcher.write_bytes(b"shim")
+            with self.assertRaisesRegex(ValueError, "framework"):
+                build_identity(launcher)
+            engine.parent.mkdir(parents=True)
+            engine.write_bytes(b"first build")
+            first = build_identity(launcher)
+            engine.write_bytes(b"second build")
+            second = build_identity(launcher)
+            self.assertEqual(first["binary_sha256"], second["binary_sha256"])
+            self.assertNotEqual(first["framework_sha256"], second["framework_sha256"])
+            target = Path(work)
+            source = Path(__file__).resolve().parents[1] / "benchmarks/macos/renderer-release"
+            for path in source.glob("[0-3]-*.json"):
+                row = json.loads(path.read_text())
+                row.update(first if path.name.startswith("0-") else second)
+                (target / path.name).write_text(json.dumps(row))
+            with self.assertRaisesRegex(ValueError, "framework SHA-256 differs"):
+                summarize(target)

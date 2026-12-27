@@ -15,17 +15,21 @@ def summarize(directory):
     runs = [json.loads(p.read_text()) for p in paths]
     if len({(r["version"], r["memory"]) for r in runs}) != 1:
         raise ValueError("Browser version and memory metric must match")
-    hashes = [run.get("binary_sha256") for run in runs]
-    if all(value is None for value in hashes):
-        binary_sha256 = None
-    elif not all(
-        isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) for value in hashes
-    ):
-        raise ValueError("Every trial must record a valid Chromium binary SHA-256")
-    elif len(set(hashes)) != 1:
-        raise ValueError("Chromium binary SHA-256 differs across trials")
-    else:
-        binary_sha256 = hashes[0]
+    identity = {}
+    for field, label in (("binary_sha256", "binary"), ("framework_sha256", "framework")):
+        hashes = [run.get(field) for run in runs]
+        if all(field not in run for run in runs):
+            identity[field] = None
+        elif not all(
+            isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) for value in hashes
+        ):
+            raise ValueError(f"Every trial must record a valid Chromium {label} SHA-256")
+        elif len(set(hashes)) != 1:
+            raise ValueError(f"Chromium {label} SHA-256 differs across trials")
+        else:
+            identity[field] = hashes[0]
+    if identity["framework_sha256"] and not identity["binary_sha256"]:
+        raise ValueError("Missing Chromium binary SHA-256")
     explicit = "before" in runs[0]
     renderer_policies = set()
     arms = []
@@ -97,7 +101,7 @@ def summarize(directory):
     }
     return dict(
         version=runs[0]["version"],
-        binary_sha256=binary_sha256,
+        **identity,
         memory=runs[0]["memory"],
         order=arms,
         flags=[r.get("flags") for r in runs],

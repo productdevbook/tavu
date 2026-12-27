@@ -18,6 +18,24 @@ from tavu_core.chromium import Chromium, Handler, page_titles
 from tavu_core.optimize import resolve_command
 
 
+def build_identity(program):
+    """Include Chromium's engine when the executable is an app bundle shim."""
+    program = Path(program).resolve()
+    files = {"binary_sha256": program}
+    contents = program.parent.parent
+    if program.parent.name == "MacOS" and contents.name == "Contents":
+        name = f"{contents.parent.stem} Framework"
+        framework = contents / "Frameworks" / f"{name}.framework" / "Versions/Current" / name
+        if not framework.is_file():
+            raise ValueError(f"Missing browser framework: {framework}")
+        files["framework_sha256"] = framework
+    identity = {}
+    for key, path in files.items():
+        with path.open("rb") as stream:
+            identity[key] = hashlib.file_digest(stream, "sha256").hexdigest()
+    return identity
+
+
 class TrackingHandler(Handler):
     def do_GET(self):
         if self.path.startswith("/?") and self.path[2:].isdigit():
@@ -184,8 +202,7 @@ def main():
     )
     args = parser.parse_args()
     program = resolve_command([args.browser])[0]
-    with Path(program).open("rb") as stream:
-        binary_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
+    identity = build_identity(program)
     args.output.mkdir()
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), TrackingHandler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -199,7 +216,9 @@ def main():
                     program, server, enabled, 1 if args.smoke else 705, args.release_renderers
                 )
                 result["smoke"] = args.smoke
-                result["binary_sha256"] = binary_sha256
+                if build_identity(program) != identity:
+                    raise ValueError("Chromium build changed during measurement")
+                result.update(identity)
                 path = args.output / f"{index}-{result['requested']}.json"
                 path.write_text(json.dumps(result, indent=2) + "\n")
                 print(

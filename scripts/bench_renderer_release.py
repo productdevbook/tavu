@@ -2,7 +2,6 @@
 """Isolate renderer retention after explicit discards in disposable Chromium profiles."""
 
 import argparse
-import hashlib
 import http.server
 import json
 import statistics
@@ -14,6 +13,7 @@ from pathlib import Path
 from bench_tab_budget import (
     Chromium,
     Handler,
+    build_identity,
     feature_flags,
     page_titles,
     resolve_command,
@@ -145,15 +145,16 @@ def main():
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     program = resolve_command([args.browser])[0]
-    with Path(program).open("rb") as stream:
-        binary_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
+    identity = build_identity(program)
     args.output.mkdir()
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             for index, release in enumerate([False, True, True, False]):
                 result = trial(program, server.server_port, release)
-                result["binary_sha256"] = binary_sha256
+                if build_identity(program) != identity:
+                    raise ValueError("Chromium build changed during measurement")
+                result.update(identity)
                 path = args.output / f"{index}-{'release' if release else 'default'}.json"
                 path.write_text(json.dumps(result, indent=2) + "\n")
                 print(path, result["final_median_kib"] / 1024, "MiB", flush=True)
