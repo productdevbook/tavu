@@ -179,13 +179,16 @@ def show_analysis(report):
             [
                 escape(entry["name"]),
                 escape(entry["arch"]),
+                "—"
+                if entry.get("text_bytes") is None
+                else f"{int(entry['text_bytes']):,}".replace(",", " "),
                 f"{count['instructions']:,}".replace(",", " "),
                 str(int(sites.get("copy", 0))),
                 str(int(sites.get("allocate", 0))),
             ]
         )
     if files:
-        text += table(["Program", "Mimari", "Komut", "Kopyalama", "Ayırma"], rows)
+        text += table(["Program", "Mimari", ".text (bayt)", "Komut", "Kopyalama", "Ayırma"], rows)
     else:
         text = ""
     text += show_portable(report["files"])
@@ -524,7 +527,10 @@ def _binary_sizes(report):
             continue
         name = entry["name"]
         add((name, kind, None), entry["bytes"])
-        if kind != "ELF":
+        if kind == "ELF":
+            if entry.get("text_bytes") is not None:
+                add((name, kind, entry["arch"]), entry["text_bytes"])
+        else:
             for image in entry["images"]:
                 add((name, kind, image["arch"]), image["code_section_bytes"])
     if not sizes:
@@ -540,17 +546,22 @@ def size_diff(reports):
     for key in dict.fromkeys([*before, *after]):
         name, kind, arch = key
         old, new = before.get(key), after.get(key)
+        if kind == "ELF" and arch is not None and (old is None or new is None):
+            # Legacy reports have no .text measurement. Avoid a false addition or removal.
+            if (name, kind, None) in before and (name, kind, None) in after:
+                continue
         if old is None:
             delta = "Eklendi"
         elif new is None:
             delta = "Kaldırıldı"
         else:
             delta = f"{new - old:+,}".replace(",", " ") if new != old else "0"
+        scope = ".text" if kind == "ELF" else "Kod"
         rows.append(
             [
                 escape(name),
                 kind,
-                "Dosya" if arch is None else "Kod · " + escape(arch),
+                "Dosya" if arch is None else scope + " · " + escape(arch),
                 "—" if old is None else f"{old:,}".replace(",", " "),
                 "—" if new is None else f"{new:,}".replace(",", " "),
                 delta,

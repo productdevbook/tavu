@@ -1,10 +1,13 @@
 import json
+import platform
+import shutil
 import struct
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from tavu_core.portable import inspect_portable
 
@@ -229,3 +232,34 @@ class PortableTests(unittest.TestCase):
         report = json.loads(result)
         self.assertTrue(all(image["code_sections"] for image in report["images"]))
         self.assertEqual(report["format"], "Mach-O" if sys.platform == "darwin" else "PE32+")
+
+    @unittest.skipUnless(
+        sys.platform == "linux"
+        and shutil.which("size")
+        and shutil.which("objdump")
+        and platform.machine() == "x86_64",
+        "Linux x86-64 binutils",
+    )
+    def test_elf_text_size_and_legacy_reuse(self):
+        from tavu_core.analyze import analyze_one
+
+        binary = Path(sys.executable).resolve()
+        listing = subprocess.check_output(["size", "-A", "-d", binary], text=True)
+        expected = next(
+            int(line.split()[1]) for line in listing.splitlines() if line.startswith(".text ")
+        )
+        result = analyze_one(binary)
+        self.assertEqual(result.pop("text_bytes"), expected)
+        with patch("tavu_core.analyze.native_report", side_effect=AssertionError):
+            reused = analyze_one(binary, {result["sha256"]: result})
+        self.assertTrue(reused["reused"])
+        self.assertEqual(reused["text_bytes"], expected)
+
+    def test_elf_text_is_exact_and_unique(self):
+        from tavu_core.elf import section_info
+
+        line = "  [ 3] .text  PROGBITS  0000000000400500 000500 001aB0 00 AX 0 0 16\n"
+        extra = line.replace(".text", ".text.startup")
+        for listing, expected in [(extra, None), (line + extra, 0x1AB0), (line * 2, None)]:
+            with patch("tavu_core.elf.subprocess.check_output", return_value=listing):
+                self.assertEqual(section_info(self.path)[1], expected)

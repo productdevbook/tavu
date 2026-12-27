@@ -68,7 +68,9 @@ python3 tavu.py analyze yeni/program.exe yeni/mac-program --report yeni.json
 python3 tavu.py report --size-diff eski.json yeni.json -o fark.html
 ```
 
-İlk tablo, ikinci rapordaki boyuttan ilk rapordaki boyutu çıkarır. ELF, PE32+ ve Mach-O için dosya boyutunu, PE32+ ve Mach-O için ayrıca mimari başına kod boyutunu bayt cinsinden gösterir. Kod boyutu dosya boyutuna dahildir. Boyut farkı hızlanmayı kanıtlamaz.
+İlk tablo, ikinci rapordaki boyuttan ilk rapordaki boyutu çıkarır. ELF, PE32+ ve Mach-O için dosya boyutunu bayt cinsinden gösterir. ELF için ayrıca taranan `.text` bölümünün, PE32+ ve Mach-O için mimari başına kod bölümlerinin boyutunu verir. Kod boyutu dosya boyutuna dahildir. Boyut farkı hızlanmayı kanıtlamaz.
+
+ELF analizinde `text_bytes` alanı, `readelf -SW` çıktısındaki tek bir `.text` PROGBITS bölümünün boyutudur. Diğer çalıştırılabilir bölümler bu sayıya dahil değildir. Örneğin iki dosya diskte aynı boyutta olsa bile `.text` bölümlerinin boyutu farklı olabilir. Eski raporlarda ölçüm yoksa veya mimariler farklıysa aynı programın yalnızca dosya boyutu karşılaştırılır. Eski bir ELF raporunu `analyze --reuse` ile kullanırken eksik alan, komutlar tekrar taranmadan tamamlanır.
 
 Dosyalar ad ve biçime göre, kod bölümlerinin toplamları ayrıca mimariye göre eşleşir. Girdilerin sırası değişebilir. Ad değişikliği kaldırma ve ekleme olarak görünür. Aynı raporda tekrarlanan dosya veya mimari anahtarları ile analiz hataları karşılaştırmayı durdurur. Her iki raporda da en az bir derlenmiş program gerekir.
 

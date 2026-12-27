@@ -153,3 +153,31 @@ class ReportTests(unittest.TestCase):
                 self.assertFalse(output.exists())
             with self.assertRaisesRegex(ValueError, "size-diff"):
                 write_report(output, [("a", {})], compare_sizes=True)
+
+    def test_size_diff_preserves_legacy_elf_reports(self):
+        entry = dict(
+            name="runner",
+            format="ELF",
+            arch="x86_64",
+            bytes=4096,
+            static_counts={"instructions": 100},
+            short_backward_edges_with_calls={},
+        )
+
+        def render(a, b):
+            return page(
+                [
+                    (title, dict(files=[item], files_with_possible_loop_calls={}))
+                    for title, item in [("old", a), ("new", b)]
+                ],
+                compare_sizes=True,
+            )
+
+        new = dict(entry, text_bytes=256)
+        html = render(dict(entry, text_bytes=300), new)
+        self.assertIn("<td>.text · x86_64</td><td>300</td><td>256</td><td>-44</td>", html)
+        self.assertIn("<td>Dosya</td><td>4 096</td><td>4 096</td><td>0</td>", html)
+        for legacy in [render(entry, new), render(new, entry)]:
+            self.assertNotIn(".text · x86_64", legacy)
+            self.assertNotIn("Kaldırıldı", legacy)
+            self.assertNotIn("Eklendi", legacy)
