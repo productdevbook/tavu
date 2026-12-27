@@ -80,3 +80,71 @@ class StaticJsonTests(unittest.TestCase):
             with self.subTest(change=after):
                 self.assertIn(before, PRODUCTS)
                 self.assertIsNone(self.rewrite("node", PRODUCTS.replace(before, after))[1])
+
+    def test_stride_builds_only_matching_rows_and_reuses_strings(self):
+        for runtime in ("node", "bun"):
+            if not shutil.which(runtime):
+                continue
+            code = (
+                stand_alone(257, 8).split("for (const n")[0]
+                + """
+const explosive = { valueOf() { throw Error("coerced") } }
+for (const n of [-0, 0, 0, '0', 0n, 1.5, -2, Infinity, NaN, 8, undefined,
+                 null, Symbol('x'), false, explosive, 7, 7]) console.log(lookup(n))
+"""
+            )
+            with self.subTest(runtime=runtime):
+                source, output, detail = self.rewrite(runtime, code)
+                self.assertEqual(detail["strategy"], "stride")
+                rewritten = output.read_text()
+                self.assertNotIn("Array.from", rewritten)
+                self.assertNotIn(".filter(", rewritten)
+                self.assertEqual(rewritten.count("__tavuRows.push("), 1)
+                output.write_text(
+                    "let builds = 0;\n"
+                    + rewritten.replace("__tavuRows.push(", "builds++, __tavuRows.push(")
+                    + "\nconsole.log(builds, __tavuStaticJson.size)\n"
+                )
+                reference = subprocess.check_output([runtime, source])
+                # 33 rows for group 0, 32 for group 7. Invalid keys build nothing.
+                self.assertEqual(subprocess.check_output([runtime, output]), reference + b"65 2\n")
+
+    @unittest.skipUnless(shutil.which("node"), "Node required")
+    def test_stride_limits_and_fallback(self):
+        for expr, expected in [
+            ("i%64", True),
+            ("i%1", True),
+            ("i%65", False),
+            ("i%0", False),
+            ("(i+1)%8", False),
+            ("i%(4+4)", False),
+            ("i%8,kind:i%4", False),
+        ]:
+            with self.subTest(expr=expr):
+                source, output, detail = self.rewrite(
+                    "node", stand_alone(5, 8).replace("i%8", expr)
+                )
+                self.assertEqual(detail.get("strategy") == "stride", expected)
+                self.assertEqual(
+                    subprocess.check_output(["node", source]),
+                    subprocess.check_output(["node", output]),
+                )
+        for reserved in ("__tavuRows", "__tavuKey"):
+            _, output, detail = self.rewrite(
+                "node", f"const {reserved} = 0;\n" + stand_alone(17, 8)
+            )
+            self.assertNotIn("strategy", detail)
+            self.assertIn("Array.from", output.read_text())
+
+    @unittest.skipUnless(shutil.which("node"), "Node required")
+    def test_keep_table_control(self):
+        source, output, _ = self.rewrite("node", stand_alone(33, 6))
+        control = output.with_name("full.cjs")
+        subprocess.check_output(
+            ["node", ROOT / "tavu_core/js_rewrite.mjs", source, control, "--keep-table"]
+        )
+        self.assertIn("Array.from", control.read_text())
+        self.assertIn("__tavuStaticJson", control.read_text())
+        self.assertEqual(
+            subprocess.check_output(["node", output]), subprocess.check_output(["node", control])
+        )

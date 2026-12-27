@@ -20,7 +20,14 @@ def main():
         "--source", type=Path, help="Compare the generated products script to the original"
     )
     parser.add_argument("--low-memory", action="store_true")
+    parser.add_argument(
+        "--stride",
+        action="store_true",
+        help="Compare against the previous full-table cache with the same runtime flags",
+    )
     args = parser.parse_args()
+    if args.stride and not args.low_memory:
+        parser.error("--stride requires --low-memory")
     if args.low_memory and not args.source:
         parser.error("--low-memory requires --source")
     args.latency = True
@@ -35,7 +42,10 @@ def main():
     if args.low_memory:
         for runtime, flag in [("node", "--optimize-for-size"), ("bun", "--smol")]:
             variants.pop(runtime + "+source")
-            variants[runtime + "+source " + flag] = [runtime, flag, str(args.source)]
+            suffix = "+stride " if args.stride else "+source "
+            if args.stride:
+                variants[runtime] = [runtime, flag, "example/full.cjs"]
+            variants[runtime + suffix + flag] = [runtime, flag, str(args.source)]
     names = list(variants)
     groups = {workers: {name: [] for name in names} for workers in (1, 16, 64)}
     data = {

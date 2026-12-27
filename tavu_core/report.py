@@ -45,6 +45,7 @@ nav{display:none}table{font-size:11px}th,td{padding:5px}}
 NAMES = {
     "release": "Özgün",
     "source": "Kaynak kopyası",
+    "full-table": "Tüm satırları tutan önbellek",
     "v8-small": "V8 boyut optimizasyonu",
     "bun-smol": "Bun düşük bellek modu",
     "go-gc-150": "Go · GOGC=150",
@@ -211,6 +212,8 @@ def show_analysis(report):
             "stream-sum": "Ara liste üzerinden toplama",
         }
         note = ", ".join(escape(labels.get(key, key)) for key in rules)
+        if detail.get("strategy") == "stride":
+            note += " · Yalnızca istenen gruptaki satırları oluştur"
         scripts.append(
             [
                 escape(entry["name"]),

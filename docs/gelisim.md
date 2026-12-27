@@ -164,6 +164,10 @@ Tavu Node.js’te sabit tablo dönüşümüyle V8 boyut ayarını birlikte deney
 
 `latency-report` dört tekrarlı API deneylerinde ham veriden hız, tepe PSS, istek başına CPU ve p99 gecikme farklarını hesaplar. [Üç yük düzeyinde yapılan deney](products-low.md) ile otomatik seçim ayrı makinelerde çalıştı. HTML seçim gerekçesi %3 sınırının hemen altındaki kazançları daha hassas gösteriyor. [Chrome deneyinde](chrome-v2.md) sekmelerin süreç paylaşımı da ölçüldü.
 
+## 2.0.0-dev.22 · Kategoriye göre satır üretimi
+
+Tavu sabit sayısal tabloyu satır numarasının bölümünden kalana göre filtreleyen programlarda yalnızca istenen grubu üretebilir. [Ürün API’si deneylerinde](products-stride.md) özgün komut ve önceki önbellek ayrı ayrı referans alındı. [Chrome deneyine](chrome-v2.md) sekmeleri denetleyen ve boşaltmayan üçüncü bir profil eklendi.
+
 ## Açık çalışmalar
 
 1. Ürün API’sinde tek eşzamanlı istekte önbellek maliyetini azaltan bir aday geliştir.

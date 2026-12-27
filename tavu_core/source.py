@@ -285,7 +285,7 @@ def script_offset(kind, args):
     return int(kind == "bun" and args[:1] == ["run"])
 
 
-def source_copy(kind, program, args, folder):
+def source_copy(kind, program, args, folder, *, keep_table=False):
     offset = script_offset(kind, args)
     args = args[offset:]
     if not args or args[0].startswith("-") or kind not in (*JS_RUNTIMES, "python"):
@@ -293,11 +293,14 @@ def source_copy(kind, program, args, folder):
     source = Path(args[0])
     if not source.is_file() or source.stat().st_size > 4 * 1024**2:
         return None, {}
-    output = folder / ("optimized" + source.suffix)
+    output = folder / (("full-table" if keep_table else "optimized") + source.suffix)
     if kind in JS_RUNTIMES and source.suffix in (".js", ".cjs", ".mjs"):
         script = Path(__file__).with_name("js_rewrite.mjs")
+        command = [program, script, source.absolute(), output]
+        if keep_table:
+            command.append("--keep-table")
         result = subprocess.run(
-            [program, script, source.absolute(), output],
+            command,
             capture_output=True,
             timeout=30,
             check=True,

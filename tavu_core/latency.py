@@ -55,11 +55,13 @@ def check_group(rows, with_cpu):
 def check_commands(data):
     names = data["trials"]["1"]
     variants = {runtime: runtime + " " + flag for runtime, flag in LOW_MEMORY.items()}
-    combined = "node+source " + LOW_MEMORY["node"] in names
+    stride = "node+stride " + LOW_MEMORY["node"] in names
+    suffix = "+stride" if stride else "+source"
+    combined = "node" + suffix + " " + LOW_MEMORY["node"] in names
     source = combined or "node+source" in names
     if source:
         variants = {
-            r: r + "+source" + (" " + flag if combined else "") for r, flag in LOW_MEMORY.items()
+            r: r + suffix + (" " + flag if combined else "") for r, flag in LOW_MEMORY.items()
         }
     if "commands" not in data and not combined:
         return variants, False
@@ -70,11 +72,11 @@ def check_commands(data):
         or variants["node"] not in commands
     ):
         raise ValueError("Eksik komut bilgisi")
-    original = "example/products.cjs"
+    original = "example/full.cjs" if stride else "example/products.cjs"
     target = commands[variants["node"]][-1] if source else original
     if not isinstance(target, str) or not target or (source and Path(target) == Path(original)):
         raise ValueError("Geçersiz dönüşüm yolu")
-    expected = {r: [r, original] for r in variants}
+    expected = {r: [r, LOW_MEMORY[r], original] if stride else [r, original] for r in variants}
     for r, name in variants.items():
         flags = [LOW_MEMORY[r]] if combined or not source else []
         expected[name] = [r, *flags, target]
@@ -130,6 +132,7 @@ def verify(data):
                 )
             )
     return dict(
+        baseline="full-table" if "node+stride " + LOW_MEMORY["node"] in expected else "original",
         ok=sum(r["ok"] for group in data["summary"].values() for r in group.values()),
         comparisons=comparisons,
     )
@@ -143,6 +146,8 @@ def command(args):
     if args.json:
         print(json.dumps(result, indent=2))
         return
+    if result["baseline"] == "full-table":
+        print("Referans · Aynı çalıştırıcı ayarlarıyla tüm satırları tutan JSON önbelleği")
     print(f"Doğrulanan yanıt sayısı {result['ok']} · Değişimler yüzde olarak gösterilir")
     print("Eşzamanlı   İstek/sn   CPU/istek   Tepe PSS      p99   Hızlı tur   Aday")
     for row in result["comparisons"]:

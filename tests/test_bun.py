@@ -138,3 +138,17 @@ class NodeMemoryTests(unittest.TestCase):
                         combined[0].argv,
                         ["node", "--optimize-for-size", combined[0].artifact, "128"],
                     )
+
+    def test_control_failure_keeps_stride(self):
+        args = SimpleNamespace(no_source=False, no_combine=True)
+        info = {"strategy": "stride", "rules": ["static-table-json"]}
+        rejected = {}
+        with patch(
+            "tavu_core.optimize.source_copy",
+            side_effect=[(Path("optimized.cjs"), info), OSError("no control")],
+        ):
+            variants = build_variants(
+                args, ["node", "products.cjs"], "node", Path("."), rejected, {}, []
+            )
+        self.assertEqual(rejected, {"source+full-table": "no control"})
+        self.assertEqual([v.name for v in variants if v.artifact], ["source"])

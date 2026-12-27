@@ -57,7 +57,8 @@ def audit(out, route, runtime, original, bundle=None):
         env.update({k: str(v) for k, v in report["settings"].items()})
         command.extend(report.get("runtime_flags", []))
         if report["recommended"].split("+")[0] == "source":
-            source = bundle / "optimized.cjs"
+            full = "full-table" in report["recommended"].split("+")
+            source = bundle / ("full-table.cjs" if full else "optimized.cjs")
     code = source.read_text()
     if code.count(START) != 1:
         raise ValueError("Unexpected server source")

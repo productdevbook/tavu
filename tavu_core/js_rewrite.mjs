@@ -3,7 +3,7 @@
 import {readFileSync, writeFileSync} from "node:fs"
 import {parse} from "./vendor/acorn.mjs"
 
-const [input, output] = process.argv.slice(2)
+const [input, output, mode] = process.argv.slice(2)
 const code = readFileSync(input, "utf8")
 const options = {ecmaVersion: "latest", locations: true, allowHashBang: true}
 let ast
@@ -141,6 +141,31 @@ function arraySum(fn) {
 
 // Specialize a closed numeric table queried by strict equality. Only the JSON
 // string is shared. Never cache misses, arbitrary request fields or large bodies.
+// Rows whose category is index % stride can be constructed in original order
+// on a cache miss. Don't retain a second copy of every record in the server.
+function strideFactory(make, fields, column, size, refs) {
+  const index = make.params[1].name
+  const keys = fields.filter(p => p.key.name === column)
+  if (keys.length !== 1 || refs.has("__tavuKey") || refs.has("__tavuRows")) return
+  const term = keys[0].value
+  if (term.type !== "BinaryExpression" || term.operator !== "%" ||
+      term.left.type !== "Identifier" || term.left.name !== index ||
+      term.right.type !== "Literal") return
+  const stride = term.right.value
+  if (!Number.isSafeInteger(stride) || stride < 1 || stride > 64) return
+  // Keep strict equality for non-numbers, including objects with coercion hooks.
+  // Adding zero normalizes -0 to the table's first index (+0).
+  return `__tavuKey => {
+  const __tavuRows = []
+  if (typeof __tavuKey === "number" && __tavuKey >= 0 &&
+      __tavuKey < ${stride} && __tavuKey % 1 === 0) {
+    for (let ${index} = __tavuKey + 0; ${index} < ${size}; ${index} += ${stride})
+      __tavuRows.push(${code.slice(make.body.start, make.body.end)})
+  }
+  return __tavuRows
+}`
+}
+
 function staticJson() {
   if (!code.includes("stringify") || !code.includes("filter") || !code.includes("reduce")) return
   const refs = new Map()
@@ -220,8 +245,10 @@ function staticJson() {
       const cut = n => code.slice(n.start,n.end)
       const value = json.id.name
       const arg = key.id.name
+      const factory = mode === "--keep-table" ? undefined : strideFactory(make, fields, filter.body.left.property.name, size, refs)
+      const select = factory ? `const ${rows.id.name} = ${table.id.name}(${arg});` : cut(statements[i])
       const replacement = `const ${value} = ${cache}.get(${arg}) ?? (() => {
-    ${cut(statements[i])}
+    ${select}
     ${cut(statements[i+1])}
     ${cut(statements[i+2])}
     if (${rows.id.name}.length && ${cache}.size < 64 && ${value}.length <= 32768)
@@ -229,10 +256,15 @@ function staticJson() {
     return ${value}
   })();`
       match = {start:statements[i].start,end:statements[i+2].end,replacement,
-        line:statements[i].loc.start.line,rule:"static-table-json"}
+        line:statements[i].loc.start.line,rule:"static-table-json",factory}
     }
   })
-  if (match) return [match,{start:stmt.end,end:stmt.end,replacement:";\nconst "+cache+" = new Map();"}]
+  if (match) {
+    const edits = [match,{start:stmt.end,end:stmt.end,replacement:";\nconst "+cache+" = new Map();"}]
+    if (match.factory)
+      edits.push({start:table.init.start,end:table.init.end,replacement:match.factory})
+    return edits
+  }
 }
 
 // The array and each record are freshly allocated and have no other observers.
@@ -337,4 +369,4 @@ if (edits.length) {
   writeFileSync(output, text, {flag: "wx"})
 }
 const changes = edits.filter(e=>e.rule)
-console.log(JSON.stringify({lines:changes.map(e=>e.line), rules:changes.map(e=>e.rule), skip, type:ast.sourceType}))
+console.log(JSON.stringify({lines:changes.map(e=>e.line), rules:changes.map(e=>e.rule), strategy:changes.some(e=>e.factory) ? "stride" : undefined, skip, type:ast.sourceType}))

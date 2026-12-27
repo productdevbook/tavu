@@ -17,6 +17,17 @@ class LatencyReportTests(unittest.TestCase):
             self.assertEqual(len(result["comparisons"]), 6)
             self.assertGreater(result["ok"], 0)
 
+    def test_stride_archives(self):
+        for suffix, baseline in [("namespace", "original"), ("paired", "full-table")]:
+            data = json.loads((REPORTS / f"products-stride-{suffix}.json").read_text())
+            self.assertEqual(verify(data)["baseline"], baseline)
+        reports = json.loads((REPORTS / "products-stride-selection.json").read_text())
+        for runtime in ("node", "bun"):
+            report = reports[runtime]
+            self.assertEqual(validate_report(report), "release")
+            self.assertEqual(report["analysis"]["source"]["strategy"], "stride")
+            self.assertIn("source+full-table", report["comparison"])
+
     def test_selection(self):
         data = json.loads((REPORTS / "products-selection.json").read_text())
         for runtime in ("node", "bun"):
@@ -86,6 +97,15 @@ class LatencyMeasurementTests(unittest.TestCase):
             self.assertEqual(result["ok"], 9600)
             for row in result["comparisons"]:
                 self.assertEqual(row["cpu_change_pct"], 0 if len(options) == 2 else -50)
+
+    def test_stride_compares_identical_runtime_flags(self):
+        data = self.generate(["--source", "optimized.cjs", "--low-memory", "--stride"])
+        result = verify(data)
+        self.assertEqual(result["baseline"], "full-table")
+        self.assertTrue(all(c["cpu_change_pct"] == 0 for c in result["comparisons"]))
+        data["commands"]["bun"].pop(1)
+        with self.assertRaises(ValueError):
+            verify(data)
 
     def test_corrupt_command_or_cpu(self):
         from copy import deepcopy

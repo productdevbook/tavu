@@ -16,17 +16,28 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$tmp"/{bin,dist,example,out,scripts}
 cp -L "$(command -v node)" "$(command -v bun)" "$tmp/bin/"
-if [[ $mode == latency || $mode == source || $mode == low ]]; then
-  if [[ $mode == low ]]; then touch "$tmp/example/low-memory"; fi
+if [[ $mode == latency || $mode == source || $mode == low || $mode == stride ]]; then
+  if [[ $mode == low || $mode == stride ]]; then touch "$tmp/example/low-memory"; fi
   cp scripts/bench_{latency,api}.py "$tmp/scripts/"
   cp example/products.cjs "$tmp/example/"
-  if [[ $mode == source || $mode == low ]]; then
+  if [[ $mode == source || $mode == low || $mode == stride ]]; then
     for runtime in node bun; do
       "$runtime" tavu_core/js_rewrite.mjs example/products.cjs "$tmp/example/$runtime.cjs"
     done
     cmp "$tmp/example/node.cjs" "$tmp/example/bun.cjs"
     mv "$tmp/example/bun.cjs" "$tmp/verified-bun.cjs"
     mv "$tmp/example/node.cjs" "$tmp/example/optimized.cjs"
+    if [[ $mode == stride ]]; then
+      for runtime in node bun; do
+        "$runtime" tavu_core/js_rewrite.mjs example/products.cjs "$tmp/$runtime.cjs" --keep-table
+      done
+      cmp "$tmp/node.cjs" "$tmp/bun.cjs"
+      mv "$tmp/node.cjs" "$tmp/example/full.cjs"
+      if cmp -s "$tmp/example/full.cjs" "$tmp/example/optimized.cjs"; then
+        echo 'No stride candidate' >&2
+        exit 1
+      fi
+    fi
   fi
 elif [[ $mode == gate || $mode == products ]]; then
   cp dist/tavu-linux "$tmp/dist/"
@@ -36,12 +47,12 @@ elif [[ $mode == gate || $mode == products ]]; then
     cp example/server.cjs "$tmp/example/"
   fi
 else
-  echo 'Expected gate, products, latency, source or low' >&2
+  echo 'Expected gate, products, latency, source, low or stride' >&2
   exit 1
 fi
 go build -trimpath -o "$tmp/out/load" scripts/api_load.go
 cd "$tmp"
-if [[ $mode == latency || $mode == source || $mode == low ]]; then
+if [[ $mode == latency || $mode == source || $mode == low || $mode == stride ]]; then
   cat > gate.sh <<'LATENCY'
 set -eu
 export PATH=/bench/bin:$PATH
@@ -49,6 +60,7 @@ sha256sum -c hashes
 opts=()
 if [[ -f example/optimized.cjs ]]; then opts=(--source example/optimized.cjs); fi
 if [[ -f example/low-memory ]]; then opts+=(--low-memory); fi
+if [[ -f example/full.cjs ]]; then opts+=(--stride); fi
 python3 scripts/bench_latency.py out "${opts[@]}"
 tar -czf /tmp/reports.tgz out/latency.json
 LATENCY

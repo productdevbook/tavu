@@ -97,7 +97,11 @@ class GoProbeTests(unittest.TestCase):
                 args = SimpleNamespace(no_source=False, no_combine=False)
                 command = [runtime, str(ROOT / "example/products.cjs")]
                 variants = build_variants(args, command, runtime, Path(tmp), {}, {}, [])
-                selected = next(v for v in variants if v.name == name)
-                launcher = Path(tmp) / "run"
-                write_launcher(launcher, selected, ROOT)
-                self.check_probe(launcher, None, "products", 8)
+                paths = set()
+                for variant in (name, name.replace("source+", "source+full-table+")):
+                    selected = next(v for v in variants if v.name == variant)
+                    paths.add(selected.artifact.name)
+                    launcher = Path(tmp) / variant
+                    write_launcher(launcher, selected, ROOT)
+                    self.check_probe(launcher, None, "products", 8)
+                self.assertEqual(paths, {"optimized.cjs", "full-table.cjs"})

@@ -149,27 +149,39 @@ def build_variants(a, argv, kind, work, rejected, analysis, training):
     variants = list(runtime_variants(kind, argv, analysis=analysis))
     program, *args = argv
     if not a.no_source and kind in ("python", *JS_RUNTIMES):
+        source_name = "source"
         try:
             path, info = source_copy(kind, program, args, work)
             analysis["source"] = info
-            if path:
+
+            def add_source(name, artifact):
                 rewritten = argv.copy()
-                rewritten[1 + script_offset(kind, args)] = path
-                variants.append(Variant("source", rewritten, artifact=path))
-                if (
-                    kind == "bun" or (kind == "node" and "static-table-json" in info["rules"])
-                ) and not a.no_combine:
-                    for base in variants.copy():
-                        if base.name in ("bun-smol", "v8-small"):
-                            variants.append(
-                                Variant(
-                                    "source+" + base.name,
-                                    [program, LOW_MEMORY[kind], *rewritten[1:]],
-                                    artifact=path,
-                                )
-                            )
+                rewritten[1 + script_offset(kind, args)] = artifact
+                variants.append(Variant(name, rewritten, artifact=artifact))
+                if kind != "bun" and not (kind == "node" and "static-table-json" in info["rules"]):
+                    return
+                if not a.no_combine and memory_base:
+                    variants.append(
+                        Variant(
+                            name + "+" + memory_base.name,
+                            [program, LOW_MEMORY[kind], *rewritten[1:]],
+                            artifact=artifact,
+                        )
+                    )
+
+            if path:
+                memory_base = next(
+                    (v for v in variants if v.name in ("bun-smol", "v8-small")), None
+                )
+                add_source("source", path)
+                if info.get("strategy") == "stride":
+                    # Retain the previous cache as a competitor under identical runtime flags.
+                    source_name = "source+full-table"
+                    full, _ = source_copy(kind, program, args, work, keep_table=True)
+                    if full:
+                        add_source(source_name, full)
         except ERRORS as error:
-            rejected["source"] = str(error)
+            rejected[source_name] = str(error)
     if kind == "elf" and not a.no_bolt:
         try:
             bolt = bolt_path()
