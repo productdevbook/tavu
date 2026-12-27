@@ -253,3 +253,39 @@ için kullanılan deneyi depo kökünde şu komutlarla tekrarlayabilirsiniz.
 python3 scripts/native.py
 python3 scripts/bench_analyze_jobs.py
 ```
+
+### Tek dosyada komut başlangıcı ve ELF bilgileri
+
+`inspect` ve `analyze` yalnızca seçilen komutun seçeneklerini hazırlar.
+GNU readelf ile bölüm tablosu ve derleme kimliği aynı çağrıda alınır.
+`inspect` ayrıca aynı tabloyu hata ayıklama bağlantısı ve bölüm kontrolleri
+için kullanır. Tablo sonu tanınmazsa bilgiler ayrı sorgulanır.
+
+Namespace üzerinde Ubuntu 24.04 x86-64 ve 2 sanal CPU ile iki seri ölçtük.
+Aşağıdaki değerler Python sürecinin başlamasından komutun çıkışına kadar
+geçen medyan süreyi milisaniye olarak gösterir.
+
+| Komut | Önce (1) | Sonra (1) | Önce (2) | Sonra (2) |
+| --- | ---: | ---: | ---: | ---: |
+| `inspect /usr/bin/true` | 40,7 | 24,6 | 43,4 | 26,2 |
+| `analyze /usr/bin/true` | 49,6 | 37,2 | 43,9 | 34,5 |
+| `analyze /usr/bin/python3` | 422,6 | 404,1 | 439,2 | 421,2 |
+
+Her seride bir ısınma turundan sonra eski ve yeni sürümün sırasını değiştirerek
+`true` için 20, Python için 6 tur çalıştırdık. Terminal çıktısı ve varsa JSON
+raporu tüm turlarda aynıydı. Büyük dosyalarda makine komutlarını çözümleme
+maliyeti sürdüğü için başlangıçtaki kazancın toplam süreye etkisi azalıyor.
+[Ham verileri](../benchmarks/static-cli.json) üreten karşılaştırmayı aynı
+yerel yardımcılarla tekrarlamak için depo kökünde çalıştırın.
+
+```sh
+(
+  set -eu
+  python3 scripts/native.py
+  old=$(mktemp -d)
+  trap 'rm -rf "$old"' EXIT
+  git archive 8dc4a09 tavu.py tavu_core | tar xf - -C "$old"
+  ln -s "$PWD/dist" "$old/dist"
+  python3 scripts/bench_static_cli.py "$old/tavu.py"
+)
+```

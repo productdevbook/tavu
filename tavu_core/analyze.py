@@ -12,7 +12,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from .backend import core_path
-from .elf import architecture, build_id, section_info
+from .elf import architecture, elf_metadata, section_info
 from .portable import inspect_portable
 from .source import source_copy
 
@@ -118,7 +118,7 @@ def scan_lines(lines, arm):
 
 def native_report(path):
     arch = architecture(path)
-    names, text_bytes = section_info(path)
+    names, text_bytes, identity, _ = elf_metadata(path)
     if ".text" not in names:
         raise ValueError(".text bölümü yok")
     arm = arch == "aarch64"
@@ -159,7 +159,7 @@ def native_report(path):
         format="ELF",
         scanner="native" if core else "python",
         arch=arch,
-        build_id=build_id(path),
+        build_id=identity,
         text_bytes=text_bytes,
         symbols=".symtab" in names,
         relocations=".rela.text" in names,

@@ -12,26 +12,14 @@ import tempfile
 from pathlib import Path
 
 from tavu_core import VERSION
-from tavu_core.analyze import add_analyze
 from tavu_core.bolt import bolt_path, make_candidate, profile_flags, train_profile
-from tavu_core.compact import add_compact
-from tavu_core.compare import add_compare
-from tavu_core.doctor import add_doctor, cmake_path
+from tavu_core.doctor import cmake_path
 from tavu_core.elf import elf_sections as elf_sections
 from tavu_core.elf import inspect_command, prepare_input, require_native
-from tavu_core.idle import add_idle
-from tavu_core.latency import add_latency
 from tavu_core.measure import measure as measure
 from tavu_core.measure import measure_command, medians_of, run_sample
-from tavu_core.memory import memory_command
-from tavu_core.optimize import add_optimize
-from tavu_core.profile import add_profile
-from tavu_core.report import add_report
 from tavu_core.search import choose_cases as choose_cases
 from tavu_core.search import compare, load_cases, publish, report_path
-from tavu_core.soak import add_soak
-from tavu_core.verify import add_verify
-from tavu_core.wasm import add_wasm
 
 
 def choose(stats, goal):
@@ -255,17 +243,39 @@ def positive(s):
     return int(s)
 
 
-def main():
-    # Keep bundled shared libraries out of the programs being measured.
-    if getattr(sys, "frozen", False):
-        old = os.environ.pop("LD_LIBRARY_PATH_ORIG", None)
-        if old is not None:
-            os.environ["LD_LIBRARY_PATH"] = old
-        else:
-            os.environ.pop("LD_LIBRARY_PATH", None)
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", action="version", version=f"Tavu {VERSION}")
-    commands = parser.add_subparsers(required=True)
+def add_inspect(commands):
+    inspect = commands.add_parser(
+        "inspect", help="ELF, PE32+ ve Mach-O başlıklarını çalıştırmadan incele"
+    )
+    inspect.set_defaults(handler=inspect_command)
+    inspect.add_argument("source", type=Path)
+
+
+def register_commands(commands, selected):
+    # Static inspection doesn't need to load the optimizer or its CLI parsers.
+    if selected == "inspect":
+        add_inspect(commands)
+        return
+
+    from tavu_core.analyze import add_analyze
+
+    if selected == "analyze":
+        add_analyze(commands)
+        return
+
+    from tavu_core.compact import add_compact
+    from tavu_core.compare import add_compare
+    from tavu_core.doctor import add_doctor
+    from tavu_core.idle import add_idle
+    from tavu_core.latency import add_latency
+    from tavu_core.memory import memory_command
+    from tavu_core.optimize import add_optimize
+    from tavu_core.profile import add_profile
+    from tavu_core.report import add_report
+    from tavu_core.soak import add_soak
+    from tavu_core.verify import add_verify
+    from tavu_core.wasm import add_wasm
+
     add_doctor(commands)
     add_verify(commands)
     add_soak(commands)
@@ -278,9 +288,7 @@ def main():
     add_wasm(commands)
     add_compact(commands)
     add_compare(commands)
-    inspect = commands.add_parser("inspect", help="ELF, PE32+ ve Mach-O başlıklarını çalıştırmadan incele")
-    inspect.set_defaults(handler=inspect_command)
-    inspect.add_argument("source", type=Path)
+    add_inspect(commands)
     for name, handler in (
         ("binary", rewrite),
         ("tune", optimize),
@@ -341,7 +349,21 @@ def main():
                     choices=["seconds", "cpu_seconds", "peak_kib", "tree_pss_kib"],
                     default="peak_kib" if name == "memory" else "cpu_seconds",
                 )
+
+
+def main():
+    # Keep bundled shared libraries out of the programs being measured.
+    if getattr(sys, "frozen", False):
+        old = os.environ.pop("LD_LIBRARY_PATH_ORIG", None)
+        if old is not None:
+            os.environ["LD_LIBRARY_PATH"] = old
+        else:
+            os.environ.pop("LD_LIBRARY_PATH", None)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=f"Tavu {VERSION}")
+    commands = parser.add_subparsers(required=True)
     args = sys.argv[1:]
+    register_commands(commands, args[0] if args else None)
     if args and args[0] not in (*commands.choices, "-h", "--help", "--version"):
         args.insert(0, "wasm" if args[0].endswith(".wasm") else "binary")
     a = parser.parse_args(args)
