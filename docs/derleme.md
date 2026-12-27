@@ -229,3 +229,27 @@ kullanın. Aşağıdaki komutlar depo kökünde çalışır ve kaynakları deği
 
 Araç karşılaştırma için çalışma dizinindeki `native/core.cpp` dosyasını
 kullanır. Daha yeni sürümlerde temel ölçüm bu yüzden değişebilir.
+
+### Birden çok ELF dosyasını tarama
+
+Namespace Linux x86-64 üzerinde 2 sanal CPU ve 4 GiB bellekle Ubuntu 24.04
+içinde `python3`, `as`, `ld`, `bash`, `objdump` ve `gcc` dosyalarını birlikte
+taradık. Her ayarda bir ısınma turunun ardından sıralamayı dönüşümlü
+değiştirerek altı ölçüm aldık. Süreler komutun başlamasını ve JSON raporunun
+yazılmasını içerir. Her koşuda terminal çıktısı ve rapor bayt düzeyinde aynıydı.
+
+| Eşzamanlı iş | Medyan süre |
+| ---: | ---: |
+| 1 | 684,9 ms |
+| 2 | 452,1 ms |
+| 4 | 483,2 ms |
+
+Bu altı dosyada iki iş toplam süreyi %34 azalttı. Dosyaların büyüklüğüne ve
+kullanılabilir CPU sayısına göre sonuç değişebilir. Tek dosya için paralel
+tarama yapılmaz. [Ham ölçümler ve girdi kimlikleri](../benchmarks/analyze-jobs.json)
+için kullanılan deneyi depo kökünde şu komutlarla tekrarlayabilirsiniz.
+
+```sh
+python3 scripts/native.py
+python3 scripts/bench_analyze_jobs.py
+```
