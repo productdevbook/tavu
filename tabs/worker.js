@@ -32,7 +32,9 @@ export async function trim() {
   try {
     const {enabled, keep, delay} = await settings()
     if (!enabled.size) return
-    const tabs = await chrome.tabs.query({})
+    // Avoid transferring unloaded tabs. Keep pinned and audible pages in
+    // the query because they still count towards the newest-page reserve.
+    const tabs = await chrome.tabs.query({active: false, discarded: false, status: "complete"})
     const {limit, ordered} = select(tabs, enabled, Date.now(), delay, keep)
     const rotate = ordered.length > inspectionBudget
     const cursor = rotate ? (await chrome.storage.session.get("scanCursor")).scanCursor : null

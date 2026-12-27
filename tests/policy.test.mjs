@@ -138,3 +138,25 @@ test("read-only inspection protects custom ARIA input widgets", () => {
   }
 })
 
+
+test("late cursors in a large sorted queue require logarithmic lookup and wrap correctly", () => {
+  let reads = 0
+  const ordered = Array.from({length: 10000}, (_, id) => ({
+    id, get lastAccessed() { reads++; return 1 }
+  }))
+  const window = inspectWindow(ordered, {lastAccessed: 1, id: 9997})
+  assert.deepEqual(window.map(t => t.id), [9998,9999,0,1,2,3,4,5,6,7,8,9])
+  assert.ok(reads <= Math.ceil(Math.log2(ordered.length + 1)), String(reads))
+})
+
+test("candidate compaction preserves caller order and matches a full sort with mixed protections", () => {
+  const tabs = Object.freeze(Array.from({length: 10000}, (_, id) => Object.freeze({
+    ...tab, id, lastAccessed: id % 17, pinned: id % 2 === 0, audible: id % 7 === 0,
+    highlighted: id % 11 === 0, autoDiscardable: id % 13 !== 0
+  })).reverse())
+  const sorted = [...tabs].sort((a,b) => a.lastAccessed - b.lastAccessed || a.id - b.id)
+  for (const keep of [1,6,100]) {
+    const expected = sorted.slice(0, -keep).filter(t => candidate(t, enabled, now, delay))
+    assert.deepEqual(select(tabs, enabled, now, delay, keep).ordered, expected)
+  }
+})

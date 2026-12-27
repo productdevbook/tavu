@@ -14,7 +14,11 @@ Onaylanan sitelerde yüklü ve tamamlanmış arka plan sekmelerinin en son kulla
 
 Her alarmda en fazla 12 aday incelenir ve en fazla dört sekme bellekten çıkarılır. Sınır, pahalı sayfa denetimlerine uygulanır. Sekme listesini alma ve sıralama maliyeti sekme sayısıyla büyür. Önceki sürüm dört başarılı boşaltma gerçekleşene kadar bütün adayları inceleyebiliyordu. Örneğin 1.000 form sayfasını denetlemek tek alarmda 1.000 betik çalıştırmayı gerektirebiliyordu.
 
+Chrome sorgusu etkin, boşaltılmış ve henüz yüklenmekte olan sekmeleri dışarıda bırakır. Sabitlenmiş ve ses çalan sayfalar en son kullanılanlar arasında yer alabildiği için sonuçta tutulur. Seçici, sıraladığı özel dizinin başına uygun adayları yazar. Böylece en yeni sekmeleri ayırmak ve uygun adayları süzmek için iki ek dizi oluşturmaz.
+
 Sıranın devamı `chrome.storage.session` içinde son incelenen sekmenin sayısal kimliği ve erişim zamanı ile tutulur. Sayfa içeriği veya adresi bu kayda girmez. Aynı sırada kalan 1.000 adayın tamamı, boşaltma yapılamadığında 84 alarmda taranır. Bu sınır çok sayıda korunmuş sayfanın bulunduğu durumlarda uygun bir sekmenin boşaltılmasını geciktirebilir.
+
+Sıradaki adayı bulmak için sıralı listede ikili arama yapılır. Aynı erişim zamanına sahip 10.000 yapay adayda, son incelenen kimlik 9.997 iken `a0ba9c6` sürümünde 9.999, ikili aramada 13 erişim zamanı okundu. İkisi de 9.998 ve 9.999 kimlikli sekmelerden sonra listenin başındaki 10 sekmeyi seçti. Bu sayılar yalnızca imleç aramasına aittir. Tarayıcının toplam işlemci veya bellek kullanımındaki değişimi göstermez.
 
 İçerik kontrolünden sonra sekmenin durumu, URL’si, erişim zamanı ve site tercihi yeniden denetlenir. Bu kontroller sayfa içindeki bütün kaydedilmemiş verileri tanıyamaz. Uzantı yalnızca kullanıcı tarafından seçilen okuma sitelerinde kullanılmalıdır.
 

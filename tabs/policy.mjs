@@ -51,17 +51,32 @@ export function select(tabs, enabled, now, delay, keep) {
   // Reserve the newest pages before checking eligibility. A form or a
   // pinned page outside this window must not expose a newer page to discard.
   const excess = Math.max(0, background.length - keep)
-  const ordered = excess ? background.sort(oldestFirst).slice(0, excess)
-    .filter(t => eligible(t, now, delay)) : []
-  return {limit: Math.min(4, excess), ordered}
+  if (!excess) return {limit: 0, ordered: []}
+  background.sort(oldestFirst)
+  // Compact the private filter result. Never mutate the caller's tab list.
+  let count = 0
+  for (let i = 0; i < excess; i++) {
+    const tab = background[i]
+    if (eligible(tab, now, delay)) background[count++] = tab
+  }
+  background.length = count
+  return {limit: Math.min(4, excess), ordered: background}
 }
 
 export const inspectionBudget = 12
 
 export function inspectWindow(ordered, cursor) {
   if (ordered.length <= inspectionBudget) return ordered
-  const next = cursor ? ordered.findIndex(tab => oldestFirst(tab, cursor) > 0) : 0
-  const start = next < 0 ? 0 : next
+  // Find the first key strictly after the cursor, even if its tab closed.
+  let start = 0
+  if (cursor) {
+    let end = ordered.length
+    while (start < end) {
+      const mid = Math.floor((start + end) / 2)
+      if (oldestFirst(ordered[mid], cursor) > 0) end = mid
+      else start = mid + 1
+    }
+  }
   return Array.from({length: inspectionBudget}, (_, i) => ordered[(start + i) % ordered.length])
 }
 

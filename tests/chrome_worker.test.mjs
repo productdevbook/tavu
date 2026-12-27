@@ -161,3 +161,22 @@ test("permission cleanup does not write back a superseded site list", async t =>
   assert.deepEqual(written, [])
   assert.deepEqual(cache, {})
 })
+
+test("the browser query excludes unloaded tabs but retains protected pages in the reserve", async t => {
+  const {run, inspected} = await harness(t, 0)
+  const tabs = Array.from({length: 10000}, (_, id) => ({
+    ...tab(id), active: id === 9999, discarded: id < 9000,
+    status: id >= 9010 && id < 9999 ? "loading" : "complete",
+    pinned: id === 9008, audible: id === 9009
+  }))
+  let returned
+  chrome.tabs.query = async filter => {
+    const entries = Object.entries(filter)
+    const result = tabs.filter(tab => entries.every(([key, value]) => tab[key] === value))
+    returned = result.length
+    return result
+  }
+  await run()
+  assert.equal(returned, 10)
+  assert.deepEqual(inspected, [9000, 9001, 9002, 9003])
+})
