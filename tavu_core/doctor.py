@@ -27,6 +27,7 @@ def doctor(a):
         ("ELF tarayıcısı", core_path() or sys.executable),
         ("PSS okuma", "/proc/self/smaps_rollup"),
         ("ELF bilgisi", "readelf"),
+        ("ELF küçültme", "strip"),
         ("x86-64 inceleme", "objdump"),
         ("ARM64 inceleme", shutil.which("llvm-objdump-18") or "llvm-objdump"),
         ("ELF dönüşümü", bolt),

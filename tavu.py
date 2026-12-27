@@ -14,6 +14,7 @@ from pathlib import Path
 from tavu_core import VERSION
 from tavu_core.analyze import add_analyze
 from tavu_core.bolt import bolt_path, make_candidate, profile_flags, train_profile
+from tavu_core.compact import add_compact
 from tavu_core.compare import add_compare
 from tavu_core.doctor import add_doctor, cmake_path
 from tavu_core.elf import elf_sections as elf_sections
@@ -271,6 +272,7 @@ def main():
     add_report(commands)
     add_profile(commands)
     add_wasm(commands)
+    add_compact(commands)
     add_compare(commands)
     inspect = commands.add_parser("inspect", help="ELF, PE32+ ve Mach-O başlıklarını çalıştırmadan incele")
     inspect.set_defaults(handler=inspect_command)

@@ -108,6 +108,10 @@ TAVU=./tavu TAVU_SUSTAIN_SECONDS=5 TAVU_SUSTAIN_LATENCY=1 scripts/tune_api.sh "$
 
 `static-table-json` kuralı sınırlı bir önbellekle tekrarlanan filtreleme ve JSON üretimini azaltır. [Ürün API’si deneyinde](products.md) yüksek yükte iki ortam hızlandı. Otomatik seçim tüm yükler için yeterli bellek kazancı doğrulayamadı. `scripts/check_latency.py` hem bu deneyin hem önceki gecikme deneyinin ham ölçümlerini denetler.
 
+## 2.0.0-dev.10 · Derlenmiş programlarda dosya boyutu
+
+`compact` dağıtım kopyasının ELF başlıklarını ve segmentlerini denetler. [Karşılaştırmada](compact.md) Node.js dosyası %14,325 küçüldü. Performans seçim koşulları değişmedi.
+
 ## Açık çalışmalar
 
 1. Gerçekçi yükte yavaş yanıtları karşılaştırırken bellek kazancının gecikme bedelini incele.
