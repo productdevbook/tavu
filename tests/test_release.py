@@ -154,6 +154,32 @@ class NativeTests(unittest.TestCase):
             )
             self.assertEqual(json.loads(got), expected)
 
+    def test_native_scanner_input_blocks(self):
+        for size in (65535, 65536, 65537, 3 * 65536 + 7):
+            with self.subTest(size=size):
+                first = b"  1000: call 2000 <malloc>"
+                data = first.ljust(size, b" ") + b"\n\n  1005: jne 1000\n  1007: ret"
+                got = subprocess.check_output(
+                    [ROOT / "dist/tavu-core", "scan", "x86_64", "allocate=malloc"], input=data
+                )
+                self.assertEqual(json.loads(got), scan_lines(data.splitlines(), False))
+
+    def test_native_scanner_token_boundaries(self):
+        for sep in (b" ", b"\t", b"\r", b"\v", b"\f", b" \t "):
+            with self.subTest(separator=sep):
+                lines = [
+                    b"  1000:" + sep + b"call" + sep + b"1200 <malloc>" + sep,
+                    b"  1005:" + sep + b"mov" + sep + b"rax,rax" + sep,
+                    b"  1008:" + sep + b"jne" + sep + b"1000 <loop>" + sep,
+                    b"  100a:" + sep + b"ret",
+                    b"  100b:" + sep,
+                ]
+                got = subprocess.check_output(
+                    [ROOT / "dist/tavu-core", "scan", "x86_64", "allocate=malloc"],
+                    input=b"\n".join(lines),
+                )
+                self.assertEqual(json.loads(got), scan_lines(lines, False))
+
     def test_runner_separates_output_and_metrics(self):
         with tempfile.NamedTemporaryFile() as temp:
             cmd = [ROOT / "dist/tavu-runner", "measure", temp.name]

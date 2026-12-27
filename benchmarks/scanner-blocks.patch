@@ -1,0 +1,106 @@
+--- a/native/core.cpp
++++ b/native/core.cpp
+@@ -4,0 +5 @@
++#include <cstring>
+@@ -12 +13,2 @@
+-constexpr View space = " \t\r\n\v\f";
++// objdump emits ASCII separators. Keep the token boundaries independent of locale.
++static bool space(char c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
+@@ -15,4 +17,5 @@
+-  auto first = s.find_first_not_of(space);
+-  if (first == View::npos)
+-    return {};
+-  return s.substr(first, s.find_last_not_of(space) - first + 1);
++  while (!s.empty() && space(s.front()))
++    s.remove_prefix(1);
++  while (!s.empty() && space(s.back()))
++    s.remove_suffix(1);
++  return s;
+@@ -19,0 +23,45 @@
++
++static View word(View s) {
++  size_t n = 0;
++  while (n < s.size() && !space(s[n]))
++    ++n;
++  return s.substr(0, n);
++}
++
++// Most lines fit in one input block. Copy only those crossing a boundary.
++class Lines {
++  std::array<char, 65536> block;
++  size_t pos = 0, end = 0;
++  std::string partial;
++
++public:
++  bool next(View &line) {
++    partial.clear();
++    for (;;) {
++      if (pos == end) {
++        std::cin.read(block.data(), block.size());
++        end = std::cin.gcount();
++        pos = 0;
++        if (!end) {
++          line = partial;
++          return !line.empty();
++        }
++      }
++      const char *begin = block.data() + pos;
++      auto newline = static_cast<const char *>(std::memchr(begin, '\n', end - pos));
++      if (!newline) {
++        partial.append(begin, end - pos);
++        pos = end;
++        continue;
++      }
++      line = View(begin, newline - begin);
++      pos += line.size() + 1;
++      if (!partial.empty()) {
++        partial.append(line);
++        line = partial;
++      }
++      return true;
++    }
++  }
++};
++
+@@ -90 +138,3 @@
+-  std::string line, previous;
++  std::string previous;
++  Lines lines;
++  View s;
+@@ -93,2 +143 @@
+-  while (std::getline(std::cin, line)) {
+-    View s = line;
++  while (lines.next(s)) {
+@@ -102,3 +151,3 @@
+-    View address = trim(s.substr(0, colon)), rest = trim(s.substr(colon + 1));
+-    auto end = rest.find_first_of(space);
+-    View op = rest.substr(0, end);
++    auto address = [&] { return trim(s.substr(0, colon)); };
++    View rest = trim(s.substr(colon + 1));
++    View op = word(rest);
+@@ -107 +156 @@
+-    auto arg = end == View::npos ? View{} : trim(rest.substr(end));
++    auto operands = [&] { return trim(rest.substr(op.size())); };
+@@ -109 +158 @@
+-    if (!previous.empty() && address == previous)
++    if (!previous.empty() && address() == previous)
+@@ -117 +166 @@
+-      counts[3] += same_reg(arg, arm);
++      counts[3] += same_reg(operands(), arm);
+@@ -121,0 +171 @@
++      View arg = operands();
+@@ -133 +183 @@
+-      if (!hex_number(address, pc))
++      if (!hex_number(address(), pc))
+@@ -143 +193,4 @@
+-    if (!branch || arg.empty())
++    if (!branch)
++      continue;
++    View arg = operands();
++    if (arg.empty())
+@@ -148 +201 @@
+-    auto token = arg.substr(0, arg.find_first_of(space));
++    auto token = word(arg);
+@@ -154 +207 @@
+-    if (!hex_number(address, pc))
++    if (!hex_number(address(), pc))
