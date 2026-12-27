@@ -1,4 +1,4 @@
-import {candidate, inspectionBudget, inspectWindow, originOf, patternFor, readOnlyDocument, select} from "./policy.mjs"
+import {candidate, inspectionBudget, inspectWindow, originOf, patternFor, readOnlyDocument, select, storedOrigins} from "./policy.mjs"
 
 const alarmName = "tavu.trim"
 let busy = false
@@ -7,7 +7,7 @@ async function settings() {
   const {sites = [], keep = 6, minutes = 5} = await chrome.storage.local.get(
     ["sites", "keep", "minutes"])
   return {
-    enabled: new Set(sites),
+    enabled: new Set(storedOrigins(sites)),
     keep: Number.isInteger(keep) && keep >= 1 && keep <= 100 ? keep : 6,
     delay: Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440 ?
       minutes * 60000 : 300000
@@ -83,3 +83,4 @@ chrome.permissions.onRemoved.addListener(async () => {
   }
   if (sites.length !== enabled.size) await chrome.storage.local.set({sites})
 })
+

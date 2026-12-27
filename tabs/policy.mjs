@@ -12,6 +12,12 @@ export function patternFor(origin) {
   return url.protocol + "//" + url.hostname + "/*"
 }
 
+export function storedOrigins(values) {
+  if (!Array.isArray(values)) return []
+  return [...new Set(values.filter(value =>
+    typeof value === "string" && originOf(value) === value))]
+}
+
 export function candidate(tab, enabled, now, delay) {
   return Number.isInteger(tab.id) && tab.id >= 0 && !tab.incognito &&
     enabled.has(originOf(tab.url)) && tab.status === "complete" &&
@@ -53,3 +59,4 @@ export function readOnlyDocument() {
     !document.fullscreenElement && !document.querySelector(
       "form,input,textarea,select,[contenteditable],iframe,frame,video,audio,canvas,embed,object")
 }
+
