@@ -3,9 +3,27 @@
 
 import argparse
 import json
+import math
 import re
 import statistics
 from pathlib import Path
+
+
+def validate_returns(run, expected, totals):
+    rows = run.get("returns")
+    if not isinstance(rows, list) or len(rows) != expected:
+        raise ValueError("Number of returned tabs disagrees with experiment")
+    for row in rows:
+        seconds = row.get("seconds") if isinstance(row, dict) else None
+        if type(seconds) not in (int, float) or not math.isfinite(seconds) or seconds <= 0:
+            raise ValueError("Invalid tab return duration")
+        if type(row.get("discarded")) is not bool or type(row.get("reloaded")) is not bool:
+            raise ValueError("Invalid tab return state")
+    if totals:
+        for field in ("discarded", "reloaded"):
+            if type(run.get(field)) is not int or run[field] != sum(row[field] for row in rows):
+                raise ValueError("Reported return totals disagree with raw returns")
+    return rows
 
 
 def summarize(directory):
@@ -64,15 +82,16 @@ def summarize(directory):
             if rows[-1]["elapsed"] < 705:
                 raise ValueError("Incomplete observation window")
             final = [row for row in rows if row["elapsed"] >= 675]
-        if path.stem[2:] != arm or len(run["returns"]) != (4 if explicit else 12):
-            raise ValueError("Trial label or number of tabs disagrees with experiment")
+        if path.stem[2:] != arm:
+            raise ValueError("Trial label disagrees with experiment")
+        returns = validate_returns(run, 4 if explicit else 12, totals=not explicit)
         memory = statistics.median(row[metric] for row in final)
         if memory != run["final_median_kib"]:
             raise ValueError("Reported memory disagrees with raw samples")
         return_groups = {
             discarded: [
                 row["seconds"] * 1000
-                for row in run["returns"]
+                for row in returns
                 if row["discarded"] is discarded
             ]
             for discarded in (False, True)
@@ -86,7 +105,7 @@ def summarize(directory):
         values = dict(
             memory_mib=memory / 1024,
             processes=rows[-1]["processes"],
-            return_ms=statistics.median(r["seconds"] for r in run["returns"]) * 1000,
+            return_ms=statistics.median(row["seconds"] for row in returns) * 1000,
             discarded_return_ms=discarded_return,
             retained_return_ms=retained_return,
             discard_return_delta_ms=(
@@ -94,8 +113,8 @@ def summarize(directory):
                 if discarded_return is not None and retained_return is not None
                 else None
             ),
-            discarded=sum(r["discarded"] for r in run["returns"]),
-            reloaded=sum(r["reloaded"] for r in run["returns"]),
+            discarded=sum(row["discarded"] for row in returns),
+            reloaded=sum(row["reloaded"] for row in returns),
         )
         if explicit:
             values["renderers"] = rows[-1]["renderers"]

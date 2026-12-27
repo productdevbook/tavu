@@ -67,6 +67,29 @@ class TabBudgetTests(unittest.TestCase):
             explicit["means"]["release"]["return_ms"], explicit["means"]["default"]["return_ms"]
         )
 
+    def test_return_records_must_be_consistent(self):
+        source = Path(__file__).resolve().parents[1] / "benchmarks/macos/tab-budget-release"
+        for kind, message in (
+            ("total", "totals"),
+            ("duration", "duration"),
+            ("state", "state"),
+        ):
+            with self.subTest(kind=kind), TemporaryDirectory() as work:
+                target = Path(work)
+                for path in source.glob("[0-3]-*.json"):
+                    (target / path.name).write_text(path.read_text())
+                changed = next(target.glob("0-*.json"))
+                row = json.loads(changed.read_text())
+                if kind == "total":
+                    row["discarded"] += 1
+                elif kind == "duration":
+                    row["returns"][0]["seconds"] = float("nan")
+                else:
+                    row["returns"][0]["discarded"] = 1
+                changed.write_text(json.dumps(row))
+                with self.assertRaisesRegex(ValueError, message):
+                    summarize(target)
+
     def test_binary_identity_must_match_when_present(self):
         source = Path(__file__).resolve().parents[1] / "benchmarks/macos/renderer-release"
         with TemporaryDirectory() as work:

@@ -190,6 +190,12 @@ The four-trial Chromium summary now reports return medians separately for discar
 
 In the archived twelve-tab experiment with the budget enabled, six discarded and reloaded tabs returned in 92.1 ms and six retained tabs in 105.7 ms on average. The −13.6 ms difference does not measure a causal reload benefit: tabs were activated sequentially and each timing includes target lookup, DevTools attachment and two animation frames. This reporting change preserves every selection threshold and makes no new browser performance claim.
 
+## 2.0.0-dev.27 · Rejecting inconsistent Chromium return records
+
+The four-trial Chromium summary now requires every tab return duration to be positive and finite and every discard and reload marker to be boolean. For automatic tab-budget experiments, the reported discard and reload totals must equal the counts reconstructed from individual tab returns. Explicit renderer experiments remain compatible because their older records do not contain top-level totals.
+
+All three archived experiment sets still summarize to the previous memory and latency values. Regression checks reject a changed total, a non-finite duration and a numeric value in place of a boolean state. Selection thresholds and browser behavior did not change.
+
 ## Open work
 
 1. Develop a candidate reducing cache cost at one concurrent request on the products API.
