@@ -88,3 +88,27 @@ test("rotating inspections stay bounded and eventually visit every protected can
   assert.deepEqual(inspectWindow(ordered.slice(0, 3), cursor), ordered.slice(0, 3))
 })
 
+
+test("host wildcards never become permission grants or saved sites", () => {
+  const wildcard = ["https://*", "https://*.example.test", "https://%2a.example.test", "http://a*b.test:8000"]
+  for (const host of wildcard) {
+    assert.equal(originOf(host), null)
+    assert.throws(() => patternFor(host), TypeError)
+  }
+  const exact = ["https://[::1]:8080", "https://xn--e1afmkfd.xn--p1ai"]
+  assert.deepEqual(storedOrigins([...wildcard,...exact]), exact)
+  assert.equal(patternFor(exact[0]), "https://[::1]/*")
+  assert.equal(originOf(site+"/path/*"), site)
+  assert.equal(originOf({toString(){throw Error("should not coerce")}}), null)
+})
+
+test("selection parses a visible URL once and skips inaccessible or private tabs", () => {
+  let reads=0
+  const tracked = Array.from({length: 100}, (_,id)=>({...tab, id,
+    get url() { reads++; return site }
+  }))
+  const privateTab = {...tab, incognito:true, get url(){throw Error("private tab accessed")}}
+  const {ordered} = select([...tracked, privateTab, {...tab,url:undefined}], enabled, now, delay, 6)
+  assert.equal(reads, 100)
+  assert.equal(ordered.length, 94)
+})

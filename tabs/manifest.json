@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Tavu Sekmeler",
   "description": "Seçtiğiniz okuma sitelerinde kullanılmayan sekmeleri bellekten çıkarır.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "minimum_chrome_version": "120",
   "permissions": ["activeTab", "scripting", "storage", "alarms"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],

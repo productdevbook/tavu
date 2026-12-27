@@ -1,4 +1,12 @@
-# Tavu Sekmeler 0.2.0
+# Tavu Sekmeler 0.2.1
+
+## 0.2.1 · Site izinlerini yeniden denetleme
+
+Uzantı yalnızca tam HTTP ve HTTPS kökenlerini kabul eder. Joker karakter içeren sunucu adları izin listesine alınmaz. Chrome’un site izin deseni portları ayırmadığı için sayfa denetimi önce etkin belgenin protokolünü, sunucu adını ve portunu seçilen kökenle karşılaştırır. Örneğin `https://example.test` için izin verilmiş bir sekme denetim sırasında `https://example.test:8080` adresine giderse belge içeriği okunmaz. Site listesi veya koruma ayarı değiştiğinde ya da izin kaldırıldığında devam eden tarama eski tercihle yeni boşaltma başlatmaz.
+
+Sekme seçimi gizli ve kullanılamayan sekmeleri URL çözümlemesinden önce eler. Yüz uygun sekmeden en yeni altısının korunduğu benzetimde URL alanı önceki sürümde 194, güncel seçimde 100 defa okundu. Her ikisi de aynı 94 adayı üretti. Bu ölçüm yalnız seçim aşamasındaki erişimleri sayar. Hız veya RAM tasarrufu ölçümü değildir.
+
+0.2.1 değişiklikleri taklit sekmeler ve belge nesneleriyle sınandı. Aşağıdaki gerçek Chrome ölçümleri 0.2.0 sürümüne aittir.
 
 ## Sekme seçimi
 

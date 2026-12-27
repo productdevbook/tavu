@@ -2,6 +2,7 @@ import {candidate, inspectionBudget, inspectWindow, originOf, patternFor, readOn
 
 const alarmName = "tavu.trim"
 let busy = false
+let revision = 0
 
 async function settings() {
   const {sites = [], keep = 6, minutes = 5} = await chrome.storage.local.get(
@@ -26,6 +27,7 @@ async function schedule() {
 
 async function trim() {
   if (busy) return
+  const scanRevision = revision
   busy = true
   try {
     const {enabled, keep, delay} = await settings()
@@ -37,19 +39,22 @@ async function trim() {
     let removed = 0
     let last
     for (const tab of inspectWindow(ordered, cursor)) {
+      if (revision !== scanRevision) return
       if (removed >= limit) break
       last = tab
       try {
         const origin = originOf(tab.url)
         const permission = {origins: [patternFor(origin)]}
         if (!await chrome.permissions.contains(permission)) continue
+        if (revision !== scanRevision) return
         const results = await chrome.scripting.executeScript({
-          target: {tabId: tab.id}, func: readOnlyDocument
+          target: {tabId: tab.id}, func: readOnlyDocument, args: [origin]
         })
         if (results.length !== 1 || results[0].result !== true) continue
         const fresh = await settings()
         if (fresh.keep !== keep || fresh.delay !== delay) return
         const current = await chrome.tabs.get(tab.id)
+        if (revision !== scanRevision) return
         if (current.url !== tab.url || current.lastAccessed !== tab.lastAccessed ||
             !candidate(current, fresh.enabled, Date.now(), delay)) continue
         if ((await chrome.tabs.discard(tab.id))?.discarded) removed++
@@ -73,13 +78,18 @@ chrome.alarms.onAlarm.addListener(alarm => {
 chrome.runtime.onInstalled.addListener(schedule)
 chrome.runtime.onStartup.addListener(schedule)
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.sites) void schedule()
+  if (area !== "local") return
+  if (changes.sites || changes.keep || changes.minutes) revision++
+  if (changes.sites) void schedule()
 })
 chrome.permissions.onRemoved.addListener(async () => {
+  const cleanupRevision = ++revision
   const {enabled} = await settings()
   const sites = []
   for (const site of enabled) {
     if (await chrome.permissions.contains({origins: [patternFor(site)]})) sites.push(site)
+    // Never restore a removed origin from an older settings snapshot.
+    if (cleanupRevision !== revision) return
   }
   if (sites.length !== enabled.size) await chrome.storage.local.set({sites})
 })

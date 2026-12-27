@@ -1,5 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import {runInNewContext} from "node:vm"
 import {setImmediate} from "node:timers/promises"
 
 const site = "https://example.test"
@@ -13,16 +14,16 @@ async function harness(t, amount) {
   const cache = {}
   const inspected = [], discarded = []
   const ignore = {addListener() {}}
-  let alarm
+  let alarm, changed, revoked
   globalThis.chrome = {
     storage: {
-      onChanged: ignore,
+      onChanged: {addListener: listener => { changed = listener }},
       local: {get: async () => ({...state})},
       session: {get: async () => ({...cache}), set: async fields => Object.assign(cache, fields)}
     },
-    alarms: {onAlarm: {addListener: listener => { alarm = listener }}},
+    alarms: {get: async () => null, create: async () => {}, onAlarm: {addListener: listener => { alarm = listener }}},
     runtime: {onStartup: ignore, onInstalled: ignore},
-    permissions: {onRemoved: ignore, contains: async () => true},
+    permissions: {onRemoved: {addListener: listener => { revoked = listener }}, contains: async () => true},
     tabs: {
       query: async () => tabs,
       get: async id => tabs[id],
@@ -44,7 +45,7 @@ async function harness(t, amount) {
     alarm({name:"tavu.trim"})
     await setImmediate()
   }
-  return {run, cache, state, inspected, discarded}
+  return {run, cache, state, inspected, discarded, changed, revoked}
 }
 
 test("the worker advances past protected tabs without storing URLs", async t => {
@@ -82,4 +83,75 @@ test("recheck eligibility after injecting into the original document", async t =
   chrome.scripting.executeScript = async () => [{result: true}]
   await run()
   assert.deepEqual(discarded, [0])
+})
+
+test("the injected check rejects a different port before reading any document property", async t => {
+  const {run, discarded} = await harness(t, 7)
+  const origins = []
+  let documentReads = 0
+  let current = site + ":8080"
+  chrome.scripting.executeScript = async ({func, args}) => {
+    origins.push(args)
+    const result = runInNewContext("("+func.toString()+")(...args)", {
+      args,
+      location: {origin: current},
+      get document() {
+        documentReads++
+        return {visibilityState:"hidden", readyState:"complete", querySelector:()=>null}
+      }
+    })
+    return [{result}]
+  }
+  await run()
+  assert.deepEqual(origins, [[site]])
+  assert.equal(documentReads, 0)
+  assert.deepEqual(discarded, [])
+  current = site
+  await run()
+  assert.ok(documentReads > 0)
+  assert.deepEqual(discarded, [0])
+})
+
+test("ignore session changes, stop a stale scan when the local site list changes", async t => {
+  const {run, changed, state, inspected, discarded} = await harness(t, 30)
+  chrome.permissions.contains = async () => {
+    changed({scanCursor:{}}, "session")
+    return true
+  }
+  await run()
+  assert.equal(inspected.length, 12)
+  chrome.permissions.contains = async () => {
+    state.sites = []
+    changed({sites:{newValue:[]}}, "local")
+    return true
+  }
+  await run()
+  assert.equal(inspected.length, 12)
+  assert.deepEqual(discarded, [])
+})
+
+test("a permission revocation during final tab lookup cancels discard", async t => {
+  const {run, revoked, discarded} = await harness(t, 7)
+  chrome.scripting.executeScript = async () => [{result:true}]
+  chrome.tabs.get = async id => {
+    await revoked()
+    return tab(id)
+  }
+  await run()
+  assert.deepEqual(discarded, [])
+})
+
+test("permission cleanup does not write back a superseded site list", async t => {
+  const {state, changed, revoked} = await harness(t, 7)
+  state.sites = [site, "https://other.example.test"]
+  const written = []
+  chrome.storage.local.set = async value => written.push(value)
+  chrome.permissions.contains = async ({origins}) => {
+    if (origins[0] === site + "/*") return true
+    state.sites = []
+    changed({sites:{newValue:[]}}, "local")
+    return false
+  }
+  await revoked()
+  assert.deepEqual(written, [])
 })
