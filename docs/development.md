@@ -178,6 +178,12 @@ The single-return patterns `sum(list(expression for i in range(...)))` and `sum(
 
 In a [seven-run local measurement](../benchmarks/generator-sum-python.json) the million-element example’s median wall time fell from 114.128 to 86.436 ms, CPU time from 113.149 to 86.128 ms and peak RSS from 44.1 to 7.9 MiB. The candidate ran faster in all seven paired runs and every output matched the original program byte for byte. We pinned measurement to two logical processors on the same machine. Results are specific to this example and Python 3.11.8.
 
+## 2.0.0-dev.25 · Stabilizing foreground PSS sampling
+
+Foreground process-tree sampling with `measure --tree-ms` now advances from the previous scheduled time, using the same fixed-cadence rule as sustained server measurements. Previously each `/proc` tree read delayed the next foreground sample by its own cost. Reads that complete within the interval no longer reduce the requested sample frequency; an overrun still waits a full interval before sampling again to avoid back-to-back measurement load.
+
+A deterministic timing check covers both a 6 ms read within a 25 ms interval and a 30 ms overrun. The process-tree memory test and sustained-selection tests remain unchanged. Selection thresholds did not change, and this measurement correction makes no speed or memory claim.
+
 ## Open work
 
 1. Develop a candidate reducing cache cost at one concurrent request on the products API.

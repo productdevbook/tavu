@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import time
 
-from .measure import tree_snapshot
+from .measure import sample_deadline, tree_snapshot
 
 
 def terminate(proc):
@@ -41,12 +41,6 @@ def terminate(proc):
 def tail(stream):
     stream.seek(max(0, stream.tell() - 1000))
     return stream.read().decode("utf-8", errors="replace").strip()
-
-
-def sample_deadline(previous, interval, finished):
-    """Keep a fixed cadence unless one sample itself overruns the interval."""
-    scheduled = previous + interval
-    return scheduled if scheduled > finished else finished + interval
 
 
 def measure_service(a, command, case, *, timed=False):

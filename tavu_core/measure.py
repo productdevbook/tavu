@@ -66,6 +66,12 @@ def tree_snapshot(pid, include_root=True):
     return total, count
 
 
+def sample_deadline(previous, interval, finished):
+    """Keep a fixed cadence unless one sample itself overruns the interval."""
+    scheduled = previous + interval
+    return scheduled if scheduled > finished else finished + interval
+
+
 def measure(binary, args, timeout, *, tree_ms=None, env=None, stdin=None, diagnostics=False):
     darwin = sys.platform == "darwin"
     if darwin and tree_ms is not None:
@@ -109,6 +115,7 @@ def measure(binary, args, timeout, *, tree_ms=None, env=None, stdin=None, diagno
                 except OSError:
                     pass
             next_sample = start
+            sample_interval = tree_ms / 1000 if tree_ms else None
             peak_pss = None
             try:
                 while True:
@@ -123,7 +130,9 @@ def measure(binary, args, timeout, *, tree_ms=None, env=None, stdin=None, diagno
                         pss, count = tree_snapshot(proc.pid, include_root=False)
                         if count:
                             peak_pss = max(peak_pss or 0, pss)
-                            next_sample = time.monotonic() + tree_ms / 1000
+                            next_sample = sample_deadline(
+                                next_sample, sample_interval, time.monotonic()
+                            )
                     deadline = min(start + timeout, next_sample) if tree_ms else start + timeout
                     delay = max(0.001, deadline - time.monotonic())
                     if event_wait:
