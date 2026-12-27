@@ -1,0 +1,465 @@
+{
+  "runtime": "node",
+  "goal": "memory",
+  "tavu": "2.0.0-dev.20",
+  "measurement": "wait4",
+  "recommended": "release",
+  "memory": "peak_kib",
+  "runs": 3,
+  "workload": "command",
+  "analysis": {},
+  "medians": [
+    {
+      "release": {
+        "seconds": 0.292993679,
+        "cpu_seconds": 0.272336,
+        "peak_kib": 80880
+      },
+      "v8-small": {
+        "seconds": 0.320585347,
+        "cpu_seconds": 0.264129,
+        "peak_kib": 78316
+      },
+      "v8-young": {
+        "seconds": 0.299130725,
+        "cpu_seconds": 0.266868,
+        "peak_kib": 81824
+      },
+      "v8-serial": {
+        "seconds": 0.330903049,
+        "cpu_seconds": 0.262038,
+        "peak_kib": 82428
+      },
+      "arenas": {
+        "seconds": 0.283772904,
+        "cpu_seconds": 0.259011,
+        "peak_kib": 81208
+      },
+      "trim": {
+        "seconds": 0.362964137,
+        "cpu_seconds": 0.272246,
+        "peak_kib": 81516
+      },
+      "combined": {
+        "seconds": 0.28040369,
+        "cpu_seconds": 0.262299,
+        "peak_kib": 82452
+      }
+    },
+    {
+      "release": {
+        "seconds": 0.294279448,
+        "cpu_seconds": 0.262731,
+        "peak_kib": 83536
+      },
+      "v8-small": {
+        "seconds": 0.303213309,
+        "cpu_seconds": 0.2822,
+        "peak_kib": 80568
+      },
+      "v8-young": {
+        "seconds": 0.324414566,
+        "cpu_seconds": 0.264727,
+        "peak_kib": 81936
+      },
+      "v8-serial": {
+        "seconds": 0.29315522,
+        "cpu_seconds": 0.262352,
+        "peak_kib": 82088
+      },
+      "arenas": {
+        "seconds": 0.287472832,
+        "cpu_seconds": 0.26467,
+        "peak_kib": 81252
+      },
+      "trim": {
+        "seconds": 0.358483006,
+        "cpu_seconds": 0.264178,
+        "peak_kib": 81088
+      },
+      "combined": {
+        "seconds": 0.37900036,
+        "cpu_seconds": 0.274749,
+        "peak_kib": 81492
+      }
+    }
+  ],
+  "comparison": {
+    "v8-small": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.0941715469568203,
+          "peak_kib": 0.9682987141444115,
+          "cpu_seconds": 0.9698644321720227
+        },
+        "paired_wins": 3
+      },
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.030358426525253,
+          "peak_kib": 0.9644704079678222,
+          "cpu_seconds": 1.0741024089277627
+        },
+        "paired_wins": 3
+      }
+    ],
+    "v8-young": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.0209460013640772,
+          "peak_kib": 1.0116716122650842,
+          "cpu_seconds": 0.9799218612302449
+        },
+        "paired_wins": 1
+      },
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.1024030668971487,
+          "peak_kib": 0.980846581114729,
+          "cpu_seconds": 1.0075971240546415
+        },
+        "paired_wins": 3
+      }
+    ],
+    "v8-serial": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.129386306658172,
+          "peak_kib": 1.019139465875371,
+          "cpu_seconds": 0.9621864167792725
+        },
+        "paired_wins": 1
+      },
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 0.9961797264211261,
+          "peak_kib": 0.9826661559088298,
+          "cpu_seconds": 0.9985574599114683
+        },
+        "paired_wins": 2
+      }
+    ],
+    "arenas": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 0.9685290992233316,
+          "peak_kib": 1.004055390702275,
+          "cpu_seconds": 0.9510714705363961
+        },
+        "paired_wins": 1
+      },
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 0.9768702298231849,
+          "peak_kib": 0.9726584945412756,
+          "cpu_seconds": 1.0073801721152054
+        },
+        "paired_wins": 3
+      }
+    ],
+    "trim": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.2388121758763266,
+          "peak_kib": 1.0078635014836794,
+          "cpu_seconds": 0.9996695258797954
+        },
+        "paired_wins": 1
+      },
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.2181720756795764,
+          "peak_kib": 0.9706952691055354,
+          "cpu_seconds": 1.0055075343221775
+        },
+        "paired_wins": 2
+      }
+    ],
+    "combined": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 0.9570298272543961,
+          "peak_kib": 1.0194362017804155,
+          "cpu_seconds": 0.9631447917278655
+        },
+        "paired_wins": 2
+      },
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.287892724333233,
+          "peak_kib": 0.9755315073740662,
+          "cpu_seconds": 1.0457426036516437
+        },
+        "paired_wins": 3
+      }
+    ]
+  },
+  "rejected": {},
+  "samples": [
+    {
+      "release": [
+        {
+          "seconds": 0.275578004,
+          "cpu_seconds": 0.257078,
+          "peak_kib": 80584
+        },
+        {
+          "seconds": 0.292993679,
+          "cpu_seconds": 0.272336,
+          "peak_kib": 80880
+        },
+        {
+          "seconds": 0.313021025,
+          "cpu_seconds": 0.279096,
+          "peak_kib": 83064
+        }
+      ],
+      "v8-small": [
+        {
+          "seconds": 0.320585347,
+          "cpu_seconds": 0.264129,
+          "peak_kib": 78176
+        },
+        {
+          "seconds": 0.274759751,
+          "cpu_seconds": 0.260556,
+          "peak_kib": 78316
+        },
+        {
+          "seconds": 0.394380942,
+          "cpu_seconds": 0.27677,
+          "peak_kib": 80420
+        }
+      ],
+      "v8-young": [
+        {
+          "seconds": 0.30817902,
+          "cpu_seconds": 0.266868,
+          "peak_kib": 82724
+        },
+        {
+          "seconds": 0.239597684,
+          "cpu_seconds": 0.261489,
+          "peak_kib": 81824
+        },
+        {
+          "seconds": 0.299130725,
+          "cpu_seconds": 0.2725,
+          "peak_kib": 79276
+        }
+      ],
+      "v8-serial": [
+        {
+          "seconds": 0.360073842,
+          "cpu_seconds": 0.266211,
+          "peak_kib": 82428
+        },
+        {
+          "seconds": 0.280017454,
+          "cpu_seconds": 0.262038,
+          "peak_kib": 85504
+        },
+        {
+          "seconds": 0.330903049,
+          "cpu_seconds": 0.259879,
+          "peak_kib": 79316
+        }
+      ],
+      "arenas": [
+        {
+          "seconds": 0.245993316,
+          "cpu_seconds": 0.259011,
+          "peak_kib": 81632
+        },
+        {
+          "seconds": 0.283772904,
+          "cpu_seconds": 0.258132,
+          "peak_kib": 81208
+        },
+        {
+          "seconds": 0.503830466,
+          "cpu_seconds": 0.28648,
+          "peak_kib": 79084
+        }
+      ],
+      "trim": [
+        {
+          "seconds": 0.353666721,
+          "cpu_seconds": 0.272246,
+          "peak_kib": 81516
+        },
+        {
+          "seconds": 0.362964137,
+          "cpu_seconds": 0.265835,
+          "peak_kib": 83576
+        },
+        {
+          "seconds": 0.449999244,
+          "cpu_seconds": 0.274827,
+          "peak_kib": 81360
+        }
+      ],
+      "combined": [
+        {
+          "seconds": 0.256057265,
+          "cpu_seconds": 0.265742,
+          "peak_kib": 82452
+        },
+        {
+          "seconds": 0.28040369,
+          "cpu_seconds": 0.255729,
+          "peak_kib": 78780
+        },
+        {
+          "seconds": 0.306233798,
+          "cpu_seconds": 0.262299,
+          "peak_kib": 82896
+        }
+      ]
+    },
+    {
+      "release": [
+        {
+          "seconds": 0.254416909,
+          "cpu_seconds": 0.262731,
+          "peak_kib": 83496
+        },
+        {
+          "seconds": 0.333012972,
+          "cpu_seconds": 0.267249,
+          "peak_kib": 85004
+        },
+        {
+          "seconds": 0.294279448,
+          "cpu_seconds": 0.258814,
+          "peak_kib": 83536
+        }
+      ],
+      "v8-small": [
+        {
+          "seconds": 0.385463724,
+          "cpu_seconds": 0.285104,
+          "peak_kib": 80664
+        },
+        {
+          "seconds": 0.252377985,
+          "cpu_seconds": 0.265038,
+          "peak_kib": 80568
+        },
+        {
+          "seconds": 0.303213309,
+          "cpu_seconds": 0.2822,
+          "peak_kib": 78796
+        }
+      ],
+      "v8-young": [
+        {
+          "seconds": 0.401392986,
+          "cpu_seconds": 0.264727,
+          "peak_kib": 81936
+        },
+        {
+          "seconds": 0.324414566,
+          "cpu_seconds": 0.266739,
+          "peak_kib": 82908
+        },
+        {
+          "seconds": 0.298827389,
+          "cpu_seconds": 0.258885,
+          "peak_kib": 80824
+        }
+      ],
+      "v8-serial": [
+        {
+          "seconds": 0.270645175,
+          "cpu_seconds": 0.26057,
+          "peak_kib": 80896
+        },
+        {
+          "seconds": 0.352507551,
+          "cpu_seconds": 0.266785,
+          "peak_kib": 82088
+        },
+        {
+          "seconds": 0.29315522,
+          "cpu_seconds": 0.262352,
+          "peak_kib": 85692
+        }
+      ],
+      "arenas": [
+        {
+          "seconds": 0.287472832,
+          "cpu_seconds": 0.266324,
+          "peak_kib": 83152
+        },
+        {
+          "seconds": 0.293406815,
+          "cpu_seconds": 0.26467,
+          "peak_kib": 80040
+        },
+        {
+          "seconds": 0.242495399,
+          "cpu_seconds": 0.262116,
+          "peak_kib": 81252
+        }
+      ],
+      "trim": [
+        {
+          "seconds": 0.358483006,
+          "cpu_seconds": 0.264178,
+          "peak_kib": 81088
+        },
+        {
+          "seconds": 0.383846037,
+          "cpu_seconds": 0.27474,
+          "peak_kib": 79780
+        },
+        {
+          "seconds": 0.280388938,
+          "cpu_seconds": 0.263655,
+          "peak_kib": 85384
+        }
+      ],
+      "combined": [
+        {
+          "seconds": 0.259506519,
+          "cpu_seconds": 0.26911,
+          "peak_kib": 78644
+        },
+        {
+          "seconds": 0.37900036,
+          "cpu_seconds": 0.274749,
+          "peak_kib": 83532
+        },
+        {
+          "seconds": 0.401971013,
+          "cpu_seconds": 0.27667,
+          "peak_kib": 81492
+        }
+      ]
+    }
+  ],
+  "stdout_sha256": [
+    "2a9a9282acc02dd27acba9126b92cb9e48b7d54be5d1af6a2609f77cbe5e3043",
+    "2188471974bcf785c8b5f5e665f683e979a6c72f1bbb893f1a0a0c1804e05226"
+  ],
+  "verification": {
+    "extra_cases": 1,
+    "stdout_sha256": [
+      "eabe6adc6727e387186ca2052c80651f0ef15366349a78ae8f07efadd66d9466"
+    ]
+  },
+  "settings": {}
+}

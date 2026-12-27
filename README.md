@@ -89,6 +89,8 @@ Aşağıdaki her satır bağımsız bir örnek. `--` sonrasına normalde kulland
 
 ```bash
 ./tavu optimize -o js -- node app.js
+./tavu optimize --goal speed --confirm-runs 5 -o hiz -- node app.js
+./tavu optimize --goal memory -o bellek -- uygulama.jar veri.txt
 ./tavu optimize -o py -- uygulama.py veri.csv
 ./tavu optimize -o jvm -- uygulama.jar veri.txt
 ./tavu optimize -o yerel -- ./program veri.txt
@@ -125,7 +127,7 @@ Bu modda başlatıcının ilk argümanı yeni çıktı yoludur. Başlatıcı var
 
 ## Kod ve bellek ayarlarını birlikte deneme
 
-Tavu her yeni kod kopyasını bir çalışma ayarıyla da sınayabilir. Ön denemede kod bellekten kazandırıyorsa hız, diğer durumlarda bellek açısından en iyi ayarı arar. Ayar ilgili ölçüde her girdide en az %3 kazandırmalı. Adayları yeniden ölçer ve ek doğrulama girdilerini seçim hesabına katmaz. Bu adımı `--no-combine` kapatır.
+Tavu her yeni kod kopyasını bir çalışma ayarıyla da sınayabilir. Varsayılan hedefte ön denemede kod bellekten kazandırıyorsa hız, diğer durumlarda bellek açısından en iyi ayarı arar. Ayar ilgili ölçüde her girdide en az %3 kazandırmalı. Adayları yeniden ölçer ve ek doğrulama girdilerini seçim hesabına katmaz. Bu adımı `--no-combine` kapatır.
 
 ### Derlenmiş programda çalışma profili
 
@@ -149,7 +151,9 @@ Bu özellik LLVM BOLT, işlev sembolleri ve `.rela.text` gerektirir. Sunucu dene
 
 Her `--cases` girdisi komutun sonuna eklenecek JSON dizisidir. Örneğin `[["11000"],["16000"]]`. `--verify-cases` aynı biçimde yalnızca doğruluk kontrolüne ayrılan farklı girdileri alır. Olağan komutlarda her çalıştırma başarılı olmalı, standart çıktı ve hata akışlarının SHA-256 özetleri eşleşmelidir. Çıktısı boş bir girdi varsa Tavu özgün sürümü korur. Aynı çıktı tüm davranışların eşleştiğini kanıtlamaz.
 
-Varsayılan 7 tekrar, alt sınır 3. Sıra her turda değişir. Bir aday her ölçüm girdisinde şu koşulları sağlamalıdır.
+`--goal speed` süreyi en az %3 kısaltmayı hedefler. CPU süresi artamaz, bellek en fazla %5 artabilir. `--goal memory` belleği en az %3 azaltmayı hedefler. Süre ve CPU süresi en fazla %5 artabilir. Her girdide eşleşmelerin en az üçte ikisinde hedeflenen değer düşmelidir. [Seçim kuralları ve gerçek araçlarla deneme](docs/hedefler.md).
+
+Varsayılan 7 tekrar, alt sınır 3. Sıra her turda değişir. Varsayılan `--goal both` ile bir aday her ölçüm girdisinde şu koşulları sağlamalıdır.
 
 1. Medyan geçen süre ve medyan bellek ayrı ayrı en az %3 azalmalı.
 2. Medyan CPU süresi artmamalı.
