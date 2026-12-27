@@ -43,6 +43,8 @@ python3 scripts/bench_tab_budget.py "$browser" automatic --release-renderers
 python3 scripts/summarize_tab_budget.py automatic
 ```
 
+New experiment archives record the SHA-256 of the resolved Chromium executable. The summary accepts legacy archives where all four trials predate this field, but rejects mixed, malformed or different hashes. This prevents two builds with the same Chromium version string from entering one comparison. Keep the source revision alongside the archive because the executable digest identifies bytes, not the source commit.
+
 The last comparison disables transient retention in both arms. Only the tab budget changes. It runs with the budget on, off, off and on. Each trial records Chromium shutdown histograms before activation. HTTP requests include timestamps relative to fixture readiness. A cached page can reload without a new HTTP request, so the return checks also read `document.wasDiscarded`, compare unique document titles and verify restored content. Return timing includes target lookup, activation, DevTools attachment and two animation frames.
 
 To recompute the two tables, pass `benchmarks/macos/tab-budget` or `benchmarks/macos/renderer-release` to the summary script.

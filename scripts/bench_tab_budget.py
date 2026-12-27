@@ -2,6 +2,7 @@
 """Compare the desktop tab budget on and off in one patched Chromium binary."""
 
 import argparse
+import hashlib
 import http.server
 import json
 import statistics
@@ -183,6 +184,8 @@ def main():
     )
     args = parser.parse_args()
     program = resolve_command([args.browser])[0]
+    with Path(program).open("rb") as stream:
+        binary_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
     args.output.mkdir()
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), TrackingHandler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -196,6 +199,7 @@ def main():
                     program, server, enabled, 1 if args.smoke else 705, args.release_renderers
                 )
                 result["smoke"] = args.smoke
+                result["binary_sha256"] = binary_sha256
                 path = args.output / f"{index}-{result['requested']}.json"
                 path.write_text(json.dumps(result, indent=2) + "\n")
                 print(

@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -47,6 +48,37 @@ class TabBudgetTests(unittest.TestCase):
         self.assertGreater(
             explicit["means"]["release"]["return_ms"], explicit["means"]["default"]["return_ms"]
         )
+
+    def test_binary_identity_must_match_when_present(self):
+        source = Path(__file__).resolve().parents[1] / "benchmarks/macos/renderer-release"
+        with TemporaryDirectory() as work:
+            target = Path(work)
+            for path in source.glob("[0-3]-*.json"):
+                row = json.loads(path.read_text())
+                row["binary_sha256"] = "a" * 64
+                (target / path.name).write_text(json.dumps(row))
+            self.assertEqual(summarize(target)["binary_sha256"], "a" * 64)
+            changed = next(target.glob("3-*.json"))
+            row = json.loads(changed.read_text())
+            row["binary_sha256"] = "b" * 64
+            changed.write_text(json.dumps(row))
+            with self.assertRaisesRegex(ValueError, "differs"):
+                summarize(target)
+
+    def test_binary_identity_rejects_mixed_or_invalid_records(self):
+        source = Path(__file__).resolve().parents[1] / "benchmarks/macos/renderer-release"
+        with TemporaryDirectory() as work:
+            target = Path(work)
+            for path in source.glob("[0-3]-*.json"):
+                row = json.loads(path.read_text())
+                row["binary_sha256"] = "a" * 64
+                (target / path.name).write_text(json.dumps(row))
+            first = next(target.glob("0-*.json"))
+            row = json.loads(first.read_text())
+            row.pop("binary_sha256")
+            first.write_text(json.dumps(row))
+            with self.assertRaisesRegex(ValueError, "Every trial"):
+                summarize(target)
 
     def test_incomplete_trial_set(self):
         with TemporaryDirectory() as work, self.assertRaisesRegex(ValueError, "four"):
