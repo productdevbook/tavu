@@ -46,3 +46,47 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn("<script>", html)
         self.assertIn("test.cjs", html)
         self.assertNotIn("Makine komutu", html)
+
+    def test_portable_and_elf(self):
+        data = {
+            "files_with_possible_loop_calls": {},
+            "files": [
+                {
+                    "name": "demo",
+                    "format": "ELF",
+                    "arch": "x86_64",
+                    "static_counts": {"instructions": 42},
+                    "short_backward_edges_with_calls": {},
+                },
+                {
+                    "name": "<sample>",
+                    "format": "Mach-O",
+                    "images": [
+                        {
+                            "arch": "<arm>",
+                            "code_section_bytes": 1024,
+                            "symbol_records": 0,
+                            "function_starts_records": None,
+                        }
+                    ],
+                },
+                {
+                    "name": "demo.exe",
+                    "format": "PE32+",
+                    "images": [
+                        {
+                            "arch": "x86_64",
+                            "code_section_bytes": 2048,
+                            "coff_symbol_records": 3,
+                            "exception_directory_records": 12,
+                        }
+                    ],
+                },
+            ],
+        }
+        html = page([("analysis", data)])
+        self.assertIn("Makine komutu", html)
+        self.assertIn("&lt;sample&gt;", html)
+        self.assertIn("&lt;arm&gt;", html)
+        self.assertIn("<td>1 024</td><td>0</td><td>—</td><td>—</td>", html)
+        self.assertIn("<td>2 048</td><td>3</td><td>—</td><td>12</td>", html)

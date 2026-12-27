@@ -154,6 +154,14 @@ class PortableTests(unittest.TestCase):
             self.assertNotIn("static_counts", entry)
             self.assertNotIn("path", entry)
 
+        html = self.path.with_name("analysis.html")
+        subprocess.check_call([sys.executable, CLI, "report", report, "-o", html])
+        page = html.read_text(encoding="utf-8")
+        self.assertIn("PE32+", page)
+        self.assertEqual(page.count("<td>universal</td>"), 2)
+        self.assertIn("<td>8</td>", page)
+        self.assertNotIn("Makine komutu", page)
+
     def test_invalid_headers(self):
         for data in [
             b"MZ",
