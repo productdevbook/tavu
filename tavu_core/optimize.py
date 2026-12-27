@@ -552,6 +552,7 @@ def command(a):
             report["sustain_policy"] = dict(
                 limit=a.sustain_limit or 1,
                 latency=a.sustain_latency,
+                latency_pairs=a.sustain_latency,
                 duration=a.sustain_seconds,
                 cases=len(sustained),
                 prior=sustained_result[:-1],

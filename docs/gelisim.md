@@ -134,10 +134,17 @@ Tek dönüş deyimindeki `sum([ifade for i in range(...)])` kalıbı, tek bir fi
 
 `owned-json` kuralı, başka yerde kullanılmayan yeni bir dizideki alanların değerlerini kontrol eder. [İki aşamalı deneyde](json-kopya.md) Node.js kaynak adayı iki girdide de seçimi geçti. Bun için küçük girdide yeterli sayıda eşleşme sağlanamadı.
 
+## 2.0.0-dev.16 · Gecikmeyi eşleşmiş turlarda koruma
+
+`--sustain-latency`, p95 ve p99 medyanlarının artmamasına ek olarak her iki yüzdelik için eşleşmiş turların en az üçte ikisinde adayın özgün komuttan yavaş olmamasını ister. Hız ve bellek için kullanılan eşleşmiş tur ilkesi böylece uzun kuyruk gecikmesine de uygulanır. Koşul sıkılaştırıldı; süre, bellek ve CPU seçim eşikleri değişmedi.
+
+Yeni raporlar `latency_pairs` politikasını ve her yüzdelik için eşleşme sayısını kaydeder. `verify` bunları ham örneklerden yeniden hesaplar. Alanı içermeyen eski raporlar önceki medyan kuralıyla doğrulanmaya devam eder. Birim kontrolünde p95/p99 medyanı iyileşirken yalnız 3/5 eşleşmeyi geçen aday artık elendi.
+
+[Ürün API’sinin mevcut beş tekrarlı kaydında](../benchmarks/products-selection.json) Bun adayının orta yük p95 değeri yalnız 2/5 eşleşmede iyileşti; medyan da arttığı için özgün komutu koruyan eski karar değişmedi. Düşük ve yüksek yüklerde p95 eşleşmeleri sırasıyla 4/5 ve 5/5, p99 eşleşmeleri 3/5, 4/5 ve 5/5 oldu. Bu yeniden değerlendirme yeni bir hız veya bellek kazancı iddiası değildir.
+
 ## Açık çalışmalar
 
-1. Gerçekçi yükte yavaş yanıtları karşılaştırırken bellek kazancının gecikme bedelini incele.
-2. Ürün API’sinde düşük yükteki bellek maliyetini azaltan adayları üç yük düzeyinde doğrula.
-3. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları gerçek deney tamamlandığında değerlendir. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.
-4. Node.js ve Bun dışındaki çalışma ortamlarında ölçümlü adaylar geliştir.
+1. Ürün API’sinde düşük yükteki bellek maliyetini azaltan adayları üç yük düzeyinde doğrula.
+2. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları gerçek deney tamamlandığında değerlendir. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.
+3. Node.js ve Bun dışındaki çalışma ortamlarında ölçümlü adaylar geliştir.
 

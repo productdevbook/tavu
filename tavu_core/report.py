@@ -244,6 +244,12 @@ def decision(report, index, memory):
             for latency in ("p95_us", "p99_us"):
                 if ratios.get(latency, 1) > 1:
                     reasons.append(f"{latency[:3]} gecikmesi arttı")
+            for latency, wins_latency in check.get("latency_paired_wins", {}).items():
+                wins_latency = int(wins_latency)
+                if wins_latency < required:
+                    reasons.append(
+                        f"{latency[:3]} eşleşmesi {wins_latency}/{runs}, gereken en az {required}"
+                    )
             wins = int(check["paired_wins"])
             if wins < required:
                 reasons.append(f"birlikte kazanç {wins}/{runs}, gereken en az {required}")

@@ -170,6 +170,53 @@ class SustainTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validate_attempts(report, "source", 3)
 
+    def test_paired_tail_latency_requires_two_thirds(self):
+        samples = dict(release=[], source=[])
+        for bad in (True, True, False, False, False):
+            samples["release"].append(
+                dict(row(), latency_us=dict(p50=20, p95=100, p99=200, max=1000))
+            )
+            samples["source"].append(
+                dict(
+                    row(200, 70),
+                    latency_us=dict(
+                        p50=20,
+                        p95=101 if bad else 90,
+                        p99=201 if bad else 190,
+                        max=1000,
+                    ),
+                )
+            )
+        old = evaluate("source", [samples], 5, 2, True)
+        self.assertEqual(old["recommended"], "source")
+        result = evaluate("source", [samples], 5, 2, True, True)
+        self.assertEqual(result["recommended"], "release")
+        self.assertEqual(
+            result["comparison"]["source"][0]["latency_paired_wins"],
+            {"p95_us": 3, "p99_us": 3},
+        )
+        html = sustained_section(result, 5)
+        self.assertIn("p95 eşleşmesi 3/5", html)
+        self.assertIn("p99 eşleşmesi 3/5", html)
+        report = dict(
+            sustained=result,
+            sustain_policy=dict(
+                prior=[],
+                limit=1,
+                cases=1,
+                duration=2,
+                latency=True,
+                latency_pairs=True,
+            ),
+            comparison={
+                "source": [dict(passes=True, ratios=dict(seconds=0.5, tree_pss_kib=0.8))]
+            },
+        )
+        self.assertEqual(validate_attempts(report, "source", 5), "release")
+        result["comparison"]["source"][0]["latency_paired_wins"]["p99_us"] = 4
+        with self.assertRaises(ValueError):
+            validate_attempts(report, "source", 5)
+
     def test_malformed_latency_refused(self):
         for values in [
             None,

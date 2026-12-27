@@ -47,7 +47,7 @@ def normalized(row, duration, latency=False):
     )
 
 
-def evaluate(candidate, samples, runs, duration, latency=False):
+def evaluate(candidate, samples, runs, duration, latency=False, paired_latency=False):
     from .optimize import joint_choice
 
     if candidate == "release" or not samples or type(duration) is not int or duration < 1:
@@ -62,13 +62,27 @@ def evaluate(candidate, samples, runs, duration, latency=False):
     medians = [medians_of(case) for case in scaled]
     winner, evidence = joint_choice(scaled, medians, "tree_pss_kib")
     if latency:
-        for case, check in zip(medians, evidence[candidate], strict=True):
+        required = math.ceil(runs * 2 / 3)
+        for raw, case, check in zip(scaled, medians, evidence[candidate], strict=True):
+            paired = {}
             for key in ("p95_us", "p99_us"):
                 ratio = case[candidate][key] / case["release"][key]
                 check["ratios"][key] = ratio
                 if ratio > 1:
                     check["passes"] = False
                     winner = "release"
+                if paired_latency:
+                    paired[key] = sum(
+                        choice[key] <= baseline[key]
+                        for baseline, choice in zip(
+                            raw["release"], raw[candidate], strict=True
+                        )
+                    )
+                    if paired[key] < required:
+                        check["passes"] = False
+                        winner = "release"
+            if paired_latency:
+                check["latency_paired_wins"] = paired
     return dict(
         candidate=candidate,
         duration=duration,
@@ -111,10 +125,10 @@ def confirm(a, work, candidate, cases):
                         recommended="release",
                     )
                 case[name].append(row)
-    return evaluate(candidate, samples, a.runs, a.sustain_seconds, latency)
+    return evaluate(candidate, samples, a.runs, a.sustain_seconds, latency, latency)
 
 
-def validate(result, candidate, runs, latency=False):
+def validate(result, candidate, runs, latency=False, paired_latency=False):
     if result["candidate"] != candidate or candidate == "release":
         raise ValueError("Sürekli yük adayı ilk seçimle uyuşmuyor")
     if "failed" in result:
@@ -124,7 +138,7 @@ def validate(result, candidate, runs, latency=False):
             or result["recommended"] != "release"
         ):
             raise ValueError("Sürekli yük hata kaydı geçersiz")
-    elif evaluate(candidate, result["samples"], runs, result["duration"], latency) != result:
+    elif evaluate(candidate, result["samples"], runs, result["duration"], latency, paired_latency) != result:
         raise ValueError("Sürekli yük kararı ölçümlerle uyuşmuyor")
     return result["recommended"]
 
@@ -156,7 +170,8 @@ def validate_attempts(report, pick, runs):
         return validate(final, pick, runs)
     policy = report["sustain_policy"]
     latency = policy.get("latency", False)
-    if type(latency) is not bool:
+    paired_latency = policy.get("latency_pairs", False)
+    if type(latency) is not bool or type(paired_latency) is not bool or paired_latency > latency:
         raise ValueError("Gecikme ölçümü ayarı geçersiz")
     ranked = shortlist(report["comparison"], "tree_pss_kib")
     if (
@@ -174,7 +189,7 @@ def validate_attempts(report, pick, runs):
             len(result["samples"]) != policy["cases"] or result["duration"] != policy["duration"]
         ):
             raise ValueError("Sürekli yük süresi veya girdi sayısı değişti")
-        outcome = validate(result, ranked[pos], runs, latency)
+        outcome = validate(result, ranked[pos], runs, latency, paired_latency)
         stop = outcome != "release" or result.get("failed") == "release" or pos + 1 == limit
         if stop != (pos + 1 == len(attempts)):
             raise ValueError("Sürekli yük deneme sırası tutarsız")
