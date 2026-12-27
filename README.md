@@ -25,6 +25,10 @@ Yeni `copy-sum` kuralı, bir döngüde her adımda kopyalanan ve ardından yaln�
 
 `./tavu compact ./program -o ./program-small` uygun Linux ELF dosyasından sembolleri ve hata ayıklama verilerini ayıklar. Özgün dosyayı korur. [Node.js, Bun ve Chrome sonuçları](docs/compact.md) disk boyutunu ve çalışırken kullanılan belleği ayrı değerlendirir.
 
+## Seçimi yeni ölçümlerle doğrulama
+
+`--confirm-runs 5` ile Tavu ilk aşamada seçtiği adayı özgün komutla beş kez daha karşılaştırır. Yeni ölçümler süre, CPU ve bellek koşullarını geçmezse özgün komut korunur. [İkinci ölçüm ve örnek sonuçlar](docs/dogrulama.md).
+
 ## Kodu nereden okumalı?
 
 1. [Komut satırı](tavu.py) istenen işlemi seçer.
@@ -151,7 +155,7 @@ Varsayılan bellek ölçüsü tepe RSS değeridir. C yardımcısı Linux wait4 i
 
 Tarayıcı deneyinde Chrome otomasyon kanalı ile başsız çalışır. Yerel sayfalar için ayrı geçici profiller kullanılır. Testin süresi başlatmadan tüm sekmelerin beklenen başlığı üretmesine kadardır. `--settle` saniye sonra CPU süresi ve süreçlerin anonim RSS toplamı kaydedilir. Paylaşılan sayfalar birden fazla sayılabilir. Bu değer toplam fiziksel RAM değildir. Masaüstü başlatıcısı kendi profilini açar. Süreç hedefi kesin bir sınır sağlamaz. Farklı siteler ve etkileşimli kullanımda sonuçlar değişebilir.
 
-[Tavu Sekmeler 0.2.0](docs/chrome-v2.md) ayrı, deneysel bir uzantıdır. Kaynakları `tabs/` klasöründedir. Chrome uzantılarında geliştirici moduyla klasörü yükleyip yalnızca istediğiniz okuma sitelerine izin verebilirsiniz. Etkin, sabitlenmiş, sesli, gizli gezinme ve algılanan form içeren sekmeler için korumalar vardır. Yeniden yükleme kaydedilmemiş sayfa durumunu kaybettirebilir. Uzun deneyde belirgin bir bellek kazancı doğrulanmadı. Otomatik kurulmaz.
+[Tavu Sekmeler 0.2.1](docs/chrome-v2.md) ayrı, deneysel bir uzantıdır. Kaynakları `tabs/` klasöründedir. Chrome uzantılarında geliştirici moduyla klasörü yükleyip yalnızca istediğiniz okuma sitelerine izin verebilirsiniz. Etkin, sabitlenmiş, sesli, gizli gezinme ve algılanan form içeren sekmeler için korumalar vardır. Yeniden yükleme kaydedilmemiş sayfa durumunu kaybettirebilir. Uzun deneyde belirgin bir bellek kazancı doğrulanmadı. Otomatik kurulmaz.
 
 Sunucularda sınırlı bir iş yükü çalıştıran test istemcisi verin.
 

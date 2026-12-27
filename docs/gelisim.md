@@ -116,6 +116,10 @@ TAVU=./tavu TAVU_SUSTAIN_SECONDS=5 TAVU_SUSTAIN_LATENCY=1 scripts/tune_api.sh "$
 
 ELF bölüm adlarından Go çalışma ortamı tanınır. `GOMAXPROCS` ve `GOGC` adayları otomatik karşılaştırılır. [Go araçlarıyla yapılan deneyler](go.md) metin çıktısı ve nesne dosyası üreten iki farklı programı kapsar.
 
+## 2.0.0-dev.12 · Seçilen adayı yeniden ölçme
+
+`--confirm-runs` ile normal komutlar ve dosya üreten işler [ikinci ölçümden](dogrulama.md) geçebilir. [Go deneyinde](go.md) paralellik sınırları çöp toplama ayarıyla birlikte denendi. HTML seçim gerekçesinde aday adı yerine p99 alanının görünmesi düzeltildi.
+
 ## Açık çalışmalar
 
 1. Gerçekçi yükte yavaş yanıtları karşılaştırırken bellek kazancının gecikme bedelini incele.

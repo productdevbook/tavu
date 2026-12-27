@@ -46,6 +46,7 @@ NAMES = {
     "release": "Özgün",
     "source": "Kaynak kopyası",
     "bun-smol": "Bun düşük bellek modu",
+    "go-gc-150": "Go · GOGC=150",
     "go-gc-50": "Go · GOGC=50",
     "arenas": "Bellek havuzları",
     "trim": "Belleği iade et",
@@ -226,9 +227,9 @@ def decision(report, index, memory):
                 reasons.append("bellek kazancı %3 altında")
             if ratios["cpu_seconds"] > 1:
                 reasons.append("CPU süresi arttı")
-            for key in ("p95_us", "p99_us"):
-                if ratios.get(key, 1) > 1:
-                    reasons.append(f"{key[:3]} gecikmesi arttı")
+            for latency in ("p95_us", "p99_us"):
+                if ratios.get(latency, 1) > 1:
+                    reasons.append(f"{latency[:3]} gecikmesi arttı")
             wins = int(check["paired_wins"])
             if wins < required:
                 reasons.append(f"birlikte kazanç {wins}/{runs}, gereken en az {required}")
@@ -329,10 +330,28 @@ def show_performance(report):
     if report.get("analysis", {}).get("profile"):
         text += native_profile(report["analysis"]["profile"])
     if report.get("analysis", {}).get("combinations"):
-        text += "<p>Birleşik adaylar bir kod değişikliğini ve bir çalışma ayarını birlikte uygular. Seçim için ön denemeden ayrı ölçümler kullanıldı.</p>"
+        text += "<p>Birleşik adaylar birden fazla ayarı veya kod değişikliğiyle birlikte bir ayarı sınar. Seçim için ön denemeden ayrı ölçümler kullanıldı.</p>"
     warning = report.get("analysis", {}).get("warning")
     if warning:
         text += f'<p class="neg">{escape(warning)}</p>'
+    if "confirmation" in report:
+        confirm = report["confirmation"]
+        text += f"<h3>İkinci ölçüm · {int(confirm['runs'])} tekrar</h3>"
+        for i, rows in enumerate(confirm["medians"]):
+            text += table(
+                [f"Girdi {i + 1}", "Süre (ms)", "CPU (ms)", unit],
+                [
+                    [
+                        name(k),
+                        number(v["seconds"] * 1000),
+                        number(v["cpu_seconds"] * 1000),
+                        number(v[memory] / 1024),
+                    ]
+                    for k, v in rows.items()
+                ],
+            )
+            text += decision(confirm, i, memory)
+        text += "<h3>İlk seçim</h3>"
     if "sustained" in report:
         for attempt in report.get("sustain_policy", {}).get("prior", []):
             text += sustained_section(attempt, report["runs"])

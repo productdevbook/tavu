@@ -290,7 +290,7 @@ def verify_run(a, path, args, reference, *, direct=False):
 
 
 def combinations(variants, pilot, memory):
-    """Nominate at most one complementary setting per rewritten program. Only fresh measurements can select it."""
+    """Nominate combinations from pilot data. Only fresh measurements can select a winner."""
     base = pilot["release"]
     metrics = ("seconds", memory)
     if any(row[key] <= 0 for row in base for key in metrics):
@@ -305,6 +305,14 @@ def combinations(variants, pilot, memory):
     settings = [v for v in variants if v.env and not v.artifact and v.name in pilot]
     if not settings:
         return
+    # Spend some of the memory saved by limiting Go parallelism on less frequent GC.
+    # Require the ordinary GC probe to have passed output checks and honor user limits.
+    if "go-gc-50" in pilot and not {"GOGC", "GOMEMLIMIT", "GOMAXPROCS"} & os.environ.keys():
+        eligible = [
+            v for v in settings if v.name.startswith("go-procs-") and ratio(v, memory) <= 0.90
+        ]
+        for v in sorted(eligible, key=lambda v: ratio(v, "seconds"))[:2]:
+            yield Variant(v.name + "+go-gc-150", v.argv, {**v.env, "GOGC": 150})
     for code in variants:
         if not code.artifact or code.env or "+" in code.name or code.name not in pilot:
             continue
@@ -370,6 +378,27 @@ def search(a, variants, cases, refs, rejected, work, checks, analysis):
     return samples
 
 
+def confirm_choice(a, work, candidate, cases, refs, memory):
+    """Repeat the head-to-head comparison, reversing the order on alternate runs."""
+    names = ["release", candidate]
+    samples = [{key: [] for key in names} for _ in cases]
+    for run in range(a.confirm_runs):
+        for i, args in enumerate(cases):
+            for key in names[:: (-1 if (run + i) % 2 else 1)]:
+                row = verify_run(a, work / ("run-" + key), args, refs[i])
+                samples[i][key].append(row)
+    medians = [medians_of(rows) for rows in samples]
+    winner, evidence = joint_choice(samples, medians, memory)
+    return dict(
+        runs=a.confirm_runs,
+        memory=memory,
+        samples=samples,
+        medians=medians,
+        comparison=evidence,
+        recommended=winner,
+    )
+
+
 def resolve_command(command):
     argv = command[1:] if command[:1] == ["--"] else command
     if not argv:
@@ -425,6 +454,8 @@ def command(a):
         load_cases(argparse.Namespace(cases=a.sustain_cases, arg=[])) if a.sustain_cases else [[]]
     )
     kind = runtime(program)
+    if a.confirm_runs is not None and (a.confirm_runs < 3 or a.probe or kind == "chromium"):
+        raise ValueError("--confirm-runs normal komutlar için en az üç tekrar gerektirir")
     if a.output_file is not None:
         if (
             not a.output_file
@@ -479,6 +510,12 @@ def command(a):
         if any(ref[0] == EMPTY and (len(ref) == 2 or ref[2] == EMPTY) for ref in refs):
             analysis["warning"] = "Çıktı boş. İşlevsel eşdeğerlik doğrulanamadı."
             winner = "release"
+        confirmation = None
+        if a.confirm_runs and winner != "release":
+            confirmation = confirm_choice(a, work, winner, cases, refs, memory)
+            winner = confirmation["recommended"]
+            if winner == "release":
+                analysis["warning"] = "İkinci ölçümde kazanç doğrulanamadı. Özgün komut korundu."
         sustained_result = None
         if a.sustain_seconds and winner != "release":
             sustained_result = try_candidates(a, work, shortlist(evidence, memory), sustained)
@@ -508,6 +545,8 @@ def command(a):
                 extra_cases=len(extra), stdout_sha256=[ref[0] for ref in refs[len(cases) :]]
             ),
         )
+        if confirmation:
+            report["confirmation"] = confirmation
         if sustained_result:
             report["sustained"] = sustained_result[-1]
             report["sustain_policy"] = dict(
@@ -573,6 +612,7 @@ def add_optimize(commands):
         "--verify-cases", type=Path, help="Yalnız doğruluk kontrolü için farklı JSON girdileri"
     )
     p.add_argument("--runs", type=int, default=7)
+    p.add_argument("--confirm-runs", type=int, help="İlk seçimi özgün komutla tekrar karşılaştır")
     p.add_argument("--timeout", type=int, default=120)
     p.add_argument("--tree-ms", type=int)
     p.add_argument("--stdin", type=Path)

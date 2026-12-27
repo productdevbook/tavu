@@ -39,3 +39,23 @@ Aşağıdaki betikler Go kurulumu ve yeni birer sonuç dizini gerektirir. İşle
 taskset -c 0-3,6-9 scripts/bench_go.sh go-format
 taskset -c 0-3,6-9 scripts/bench_go_compile.sh go-compile
 ```
+
+## 2.0.0-dev.12 ile birleşik ayarlar
+
+Ön denemede her girdide en az %10 tepe bellek tasarrufu sağlayan paralellik sınırları arasından en fazla iki tanesi seçilir. Sıralamada her adayın en kötü süre oranı kullanılır. Tavu bu ayarları `GOGC=150` ile tekrar dener. Amaç daha seyrek çöp toplamayla süreyi kısaltırken bellek kazancını korumaktır. Bu ek adaylar için `GOGC=50` denemesinin çıktı kontrollerinden geçmiş olması gerekir. `GOMAXPROCS`, `GOGC` veya `GOMEMLIMIT` zaten tanımlıysa ya da `--no-combine` verilirse bu birleşimler atlanır.
+
+[Aynı gofmt işinde yedi tekrarlı aramada](../benchmarks/go-pairs.json) iki birleşim denendi. `GOMAXPROCS=2 GOGC=150` ile encoding/json süresi %20,0 düştü, net/http süresi %8,1 arttı. İki girdi için ortak bir aday seçilmedi.
+
+Bu birleşimi ayrıca [dokuz tekrarlı karşılaştırmada](../benchmarks/go-confirm.json) aynı girdilerle sınadık. Her iki sürümün sırası değiştirildi. Diğer yerel işler çalışmaya devam ettiği için süreler dalgalanabilir. Değerler özgün → birleşik ayar sırasındadır.
+
+| Girdi | Süre (ms) | CPU (ms) | Tepe PSS (MiB) | Süre ve bellekte birlikte kazanç |
+|---|---:|---:|---:|---:|
+| net/http | 594,6 → 754,9 | 585,4 → 500,2 | 45,3 → 33,4 | 1/9 |
+| encoding/json | 563,1 → 503,8 | 452,3 → 385,4 | 31,9 → 27,6 | 6/9 |
+
+Yalnız ikinci girdi tüm seçim koşullarını geçti. İki girdide de tepe bellek ve CPU süresi azaldı. İlk girdide işin bitmesi %27 daha uzun sürdü. Bu ek deneyde aday elle belirlendi. Otomatik seçim özgün komutu koruduğunda `--confirm-runs` ikinci aşamayı başlatmaz.
+
+```bash
+taskset -c 0-3,6-9 scripts/bench_go.sh yeni-go
+taskset -c 0-3,6-9 scripts/confirm_go.sh yeni-go
+```

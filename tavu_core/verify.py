@@ -26,8 +26,8 @@ def seal(folder):
         stream.write("\n")
 
 
-def validate_report(report):
-    from .optimize import EMPTY, joint_choice
+def validate_samples(report):
+    from .optimize import joint_choice
 
     samples = report["samples"]
     count = report["runs"]
@@ -61,6 +61,14 @@ def validate_report(report):
     pick, evidence = joint_choice(samples, medians, memory)
     if report["comparison"] != evidence:
         raise ValueError("Karşılaştırma ham ölçümlerle uyuşmuyor")
+    return pick
+
+
+def validate_report(report):
+    from .optimize import EMPTY
+
+    pick = validate_samples(report)
+    samples, count, memory = report["samples"], report["runs"], report["memory"]
     if report["runtime"] != "chromium" or "tabs" not in report:
         extra = report["verification"]
         for group, n in [(report, len(samples)), (extra, extra["extra_cases"])]:
@@ -70,6 +78,19 @@ def validate_report(report):
                 raise ValueError("Girdi sayısı tutarsız")
             if any(a == b == EMPTY for a, b in zip(outputs, files)):
                 pick = "release"
+    if "confirmation" in report:
+        confirm = report["confirmation"]
+        if (
+            pick == "release"
+            or report["workload"] not in ("command", "file")
+            or confirm["memory"] != memory
+            or len(confirm["samples"]) != len(samples)
+            or set(confirm["samples"][0]) != {"release", pick}
+        ):
+            raise ValueError("İkinci ölçüm ilk seçimle uyuşmuyor")
+        pick = validate_samples(confirm)
+        if confirm["recommended"] != pick:
+            raise ValueError("İkinci ölçümün kararı tutarsız")
     if "sustain_policy" in report and "sustained" not in report:
         raise ValueError("Sürekli yük sonucu eksik")
     if "sustained" in report:
