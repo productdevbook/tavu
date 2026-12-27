@@ -20,6 +20,7 @@ from . import VERSION
 from .backend import core_path
 from .bolt import bolt_path, make_candidate, train_profile
 from .elf import check_explicit_symbols, prepare_input, safe_mode, sections_of
+from .idle import LOW_MEMORY
 from .measure import medians_of, run_sample
 from .memory import PROFILES
 from .report import write_report
@@ -122,14 +123,19 @@ def runtime_variants(kind, argv, *, analysis=None):
         for n in openmp_limits(program):
             yield Variant(f"omp-{n}", argv, {"OMP_NUM_THREADS": n})
     flags = {
-        "node": {"v8-small": ["--optimize-for-size"], "v8-young": ["--max-semi-space-size=4"]},
-        "bun": {"bun-smol": ["--smol"]},
+        "node": {"v8-small": [LOW_MEMORY["node"]], "v8-young": ["--max-semi-space-size=4"]},
+        "bun": {"bun-smol": [LOW_MEMORY["bun"]]},
         "java": {
             "serial-gc": ["-XX:+UseSerialGC"],
             "client": ["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"],
         },
     }
     for name, options in flags.get(kind, {}).items():
+        if name == "v8-small" and any(
+            re.match(r"^--(?:no-?)?optimize-for-size(?:=|$)", arg.replace("_", "-").strip("\"'"))
+            for arg in [*args, *os.environ.get("NODE_OPTIONS", "").split()]
+        ):
+            continue
         if not any(flag.split("=")[0] == arg.split("=")[0] for flag in options for arg in args):
             yield Variant(name, [program, *options, *args])
     if kind == "python" and "PYTHONMALLOC" not in os.environ:
@@ -150,12 +156,18 @@ def build_variants(a, argv, kind, work, rejected, analysis, training):
                 rewritten = argv.copy()
                 rewritten[1 + script_offset(kind, args)] = path
                 variants.append(Variant("source", rewritten, artifact=path))
-                if kind == "bun" and not a.no_combine and "--smol" not in args:
-                    variants.append(
-                        Variant(
-                            "source+bun-smol", [program, "--smol", *rewritten[1:]], artifact=path
-                        )
-                    )
+                if (
+                    kind == "bun" or (kind == "node" and "static-table-json" in info["rules"])
+                ) and not a.no_combine:
+                    for base in variants.copy():
+                        if base.name in ("bun-smol", "v8-small"):
+                            variants.append(
+                                Variant(
+                                    "source+" + base.name,
+                                    [program, LOW_MEMORY[kind], *rewritten[1:]],
+                                    artifact=path,
+                                )
+                            )
         except ERRORS as error:
             rejected["source"] = str(error)
     if kind == "elf" and not a.no_bolt:

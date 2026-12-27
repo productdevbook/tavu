@@ -103,3 +103,38 @@ class CopySumTests(unittest.TestCase):
                 with self.subTest(after=after):
                     original.write_text(code.replace(before, after))
                     self.assertIsNone(source_copy("node", "node", [str(original)], folder)[0])
+
+
+class NodeMemoryTests(unittest.TestCase):
+    def test_existing_v8_flag(self):
+        for flag in ("--no-optimize-for-size", "--optimize_for_size", "--nooptimize_for_size"):
+            with patch.dict("os.environ", {"NODE_OPTIONS": ""}):
+                self.assertNotIn(
+                    "v8-small",
+                    [v.name for v in runtime_variants("node", ["node", flag, "app.cjs"])],
+                )
+
+            with patch.dict("os.environ", {"NODE_OPTIONS": flag}):
+                self.assertNotIn(
+                    "v8-small", [v.name for v in runtime_variants("node", ["node", "app.cjs"])]
+                )
+
+    @unittest.skipUnless(shutil.which("node"), "Node required")
+    @patch.dict("os.environ", {"NODE_OPTIONS": ""})
+    def test_products_combination(self):
+        for script, combine, expected in [
+            ("products", True, True),
+            ("products", False, False),
+            ("rows", True, False),
+        ]:
+            with tempfile.TemporaryDirectory() as work:
+                args = SimpleNamespace(no_source=False, no_combine=not combine)
+                command = ["node", str(ROOT / f"example/{script}.cjs"), "128"]
+                variants = build_variants(args, command, "node", Path(work), {}, {}, [])
+                combined = [v for v in variants if v.name == "source+v8-small"]
+                self.assertEqual(len(combined), int(expected))
+                if expected:
+                    self.assertEqual(
+                        combined[0].argv,
+                        ["node", "--optimize-for-size", combined[0].artifact, "128"],
+                    )

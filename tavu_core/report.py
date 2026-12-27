@@ -45,6 +45,7 @@ nav{display:none}table{font-size:11px}th,td{padding:5px}}
 NAMES = {
     "release": "Özgün",
     "source": "Kaynak kopyası",
+    "v8-small": "V8 boyut optimizasyonu",
     "bun-smol": "Bun düşük bellek modu",
     "go-gc-150": "Go · GOGC=150",
     "go-gc-50": "Go · GOGC=50",

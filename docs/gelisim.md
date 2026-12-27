@@ -156,6 +156,10 @@ Saf zamanlama kontrolü, 25 ms aralık ve 6 ms okuma için sonraki hedefi 10,025
 
 `idle-report` tekrarlı isteklerden sonra sunucunun tuttuğu belleği ve yük başına CPU maliyetini raporlar. [Ürün API’si deneyi](bosta-bellek.md) sunucu yeniden başlatılmadan dört yük ve bekleme döngüsünü karşılaştırır.
 
+## 2.0.0-dev.20 · Sabit tablo dönüşümüyle düşük bellek ayarları
+
+Tavu Node.js’te sabit tablo dönüşümüyle V8 boyut ayarını birlikte deneyebilir. [Ürün API’si ölçümünde](bosta-bellek.md) iki ortamda da hız arttı ve istek başına CPU süresi düştü. Bekleme sonunda Node.js daha az, Bun daha fazla bellek kullandı. [Tavu Sekmeler](chrome-v2.md) taranacak sekmeleri Chrome sorgusunda daraltıyor ve sıralı adaylarda imleci ikili aramayla buluyor.
+
 ## Açık çalışmalar
 
 1. Ürün API’sinde düşük yükteki bellek maliyetini azaltan adayları üç yük düzeyinde doğrula.

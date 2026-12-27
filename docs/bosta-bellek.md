@@ -2,7 +2,7 @@
 
 [Beş saatlik deneyde](uzun-deney.md) her koşu yeni bir sunucu başlatıyordu. Bu deneyde aynı süreç dört kez yük alıyor ve tur aralarında beş saniye boşta kalıyor. Amaç sunucunun çalışma sırasındaki tepe belleğini, son yanıtın ardından ölçülen belleği ve istek gelmediğinde tuttuğu belleği ayrı görmek.
 
-[Ürün sunucusu](../example/products.cjs) ile Tavu’nun [sabit tablo dönüşümünü](products.md) kullanan kopyası karşılaştırıldı. Her iki çalışma ortamının ürettiği JavaScript kopyalarının aynı olduğu kontrol edildi. Çalıştırıcılara ek bayrak verilmedi. Bu doğrudan deney otomatik seçim yapmaz.
+[Ürün sunucusu](../example/products.cjs) ile Tavu’nun [sabit tablo dönüşümünü](products.md) kullanan kopyası karşılaştırıldı. Her iki çalışma ortamının ürettiği JavaScript kopyalarının aynı olduğu kontrol edildi. İlk deneylerde çalıştırıcılara ek bayrak verilmedi. Bu doğrudan deney otomatik seçim yapmaz.
 
 ## Yöntem
 
@@ -33,6 +33,23 @@ Node.js’te sekiz eşleşmenin hiçbirinde adayın bekleme sonu PSS değeri dah
 
 İkinci deney için iki çalıştırıcı ayrı dosyalara kopyalandı. Kopyalar yalnızca deney için kullanıldı. Betik bu kopyaları deney sonunda temizler. İşletim sisteminin paylaşılan kitaplıkları ve makinedeki diğer işler hâlâ sonuçları etkileyebilir. İki deneyin mutlak bellek değerleri birleştirilmedi.
 
+## Düşük bellek ayarıyla birlikte dönüşüm
+
+Aynı yöntemi ve ayrı çalıştırıcı kopyalarını kullanarak 2.560.000 ölçüm isteği daha doğruladık. Özgün betiğin ayarları değişmedi. Dönüştürülmüş kopyaya [Node.js’te](../benchmarks/idle-node-low.json) `--optimize-for-size`, [Bun’da](../benchmarks/idle-bun-low.json) `--smol` ekledik. Sunucu betiklerinin ve yük aracının SHA-256 değerleri önceki deneyle aynıydı.
+
+| Ortam | Betik ve ayar | İstek/sn | CPU µs/istek | Tepe PSS (MiB) | Yük sonu (MiB) | Beş saniye sonra (MiB) |
+|---|---|---:|---:|---:|---:|---:|
+| Node.js | Özgün | 10953,99 | 55,88 | 68,70 | 68,47 | 68,47 |
+| Node.js | Dönüşüm ve `--optimize-for-size` | 14585,13 | 50,94 | 66,72 | 66,42 | 66,42 |
+| Bun | Özgün | 12197,38 | 42,36 | 47,86 | 47,21 | 40,81 |
+| Bun | Dönüşüm ve `--smol` | 17519,71 | 37,50 | 47,10 | 46,30 | 42,23 |
+
+Node.js’te saniyedeki istek sayısı %33,1 arttı. İstek başına CPU süresi %8,8, medyan tepe PSS %2,9 ve bekleme sonu PSS %3,0 azaldı. Sekiz eşleşmenin tamamında bekleme sonu PSS düştü. Altısında dört ölçüt birlikte iyileşti veya CPU aynı kaldı. Adayın iki sürecinde ilk beklemeden son beklemeye bellek 3,20 ve 3,21 MiB arttı. Daha uzun sürelerde farkın korunup korunmadığı açık.
+
+Bun’da saniyedeki istek sayısı %43,6 arttı. İstek başına CPU süresi %11,5 ve medyan tepe PSS %1,6 düştü. Bekleme sonu PSS %3,5 arttı. Sekiz eşleşmenin hiçbirinde aday bekleme sonunda daha az bellek kullanmadı.
+
+Yüzdeler her ortamın bu deneydeki özgün betiğine göredir. Diğer testler de aynı makinede çalıştığı için deneyler arasındaki farkı yalnızca bayrağa bağlayamayız. Tavu `static-table-json` dönüşümünde `source+v8-small` adayını da sınar. `--no-combine` bu denemeyi kapatır. Bu tablonun sonuçları otomatik seçimi belirlemez.
+
 ## Raporun okunması
 
 `idle-report` aynı süreçteki ilk ve son bekleme değerleri arasındaki farkı her sunucu için ayrı hesaplar. `--json` çıktısındaki `idle_shift_mib` bu iki farkı, `idle_curve_mib` ise her bekleme saniyesindeki PSS medyanını verir. Negatif düşüş, belleğin arttığını gösterir.
@@ -48,3 +65,12 @@ NODE_CPUS=0,1,6,7 BUN_CPUS=2,3,8,9 scripts/bench_idle.sh yeni-deney
 ```
 
 İlk iki komut arşivdeki ölçümleri çevrimdışı okur. Son komut Go, Node.js, Bun, Python ve Linux taskset ile yeni bir deney başlatır. İşlemci listelerini makinenize göre düzenleyin. Daha kısa bir işlev kontrolü için son komuta `--count 128 --cycles 2 --idle 1` eklenebilir. Bu kontrolün süreleri performans kıyasına uygun değildir.
+
+
+Düşük bellek ayarlarını denemek ve arşivdeki sonuçları okumak için şu komutları kullanın.
+
+```bash
+scripts/bench_idle.sh yeni-deney-dusuk --low-memory
+./tavu idle-report benchmarks/idle-node-low.json
+./tavu idle-report benchmarks/idle-bun-low.json
+```

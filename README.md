@@ -29,7 +29,7 @@ Yeni `copy-sum` kuralı, bir döngüde her adımda kopyalanan ve ardından yaln�
 
 [Beş saatlik API deneyi](docs/uzun-deney.md) Node.js ve Bun sunucularını 30, 90 ve 180 saniyelik yüklerde karşılaştırır.
 
-[Boşta bellek deneyi](docs/bosta-bellek.md) aynı sunucuda art arda yükler bittikten sonra kalan RAM’i ölçer. Arşivi okumak için `./tavu idle-report benchmarks/idle-node.json` kullanın.
+[Boşta bellek deneyi](docs/bosta-bellek.md) aynı sunucuda art arda yükler bittikten sonra kalan RAM’i ölçer. Ürün API’sinde dönüşüm ve düşük bellek ayarıyla beş saniye sonraki medyan PSS Node.js’te %3,0 azaldı, Bun’da %3,5 arttı. Arşivi okumak için `./tavu idle-report benchmarks/idle-node-low.json` kullanın.
 
 ## Seçimi yeni ölçümlerle doğrulama
 

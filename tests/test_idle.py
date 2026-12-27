@@ -88,3 +88,19 @@ class IdleReportTests(unittest.TestCase):
             change(bad)
             with self.assertRaises(ValueError):
                 summarize(bad)
+
+    def test_candidate_flags_match_both_launches(self):
+        for runtime, flag in [("node", "--optimize-for-size"), ("bun", "--smol")]:
+            data = fixture()
+            data.update(runtime=runtime, candidate_flag=flag)
+            for index in (1, 2):
+                data["series"][index]["flags"] = [flag]
+            self.assertEqual(summarize(data)["candidate_flag"], flag)
+            for index in range(4):
+                bad = copy.deepcopy(data)
+                bad["series"][index]["flags"] = [] if index in (1, 2) else [flag]
+                with self.assertRaises(ValueError):
+                    summarize(bad)
+            data["runtime"] = "node" if runtime == "bun" else "bun"
+            with self.assertRaises(ValueError):
+                summarize(data)

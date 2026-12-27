@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from statistics import median
 
+LOW_MEMORY = {"node": "--optimize-for-size", "bun": "--smol"}
 ORDER = ("products.cjs", "optimized.cjs", "optimized.cjs", "products.cjs")
 
 
@@ -47,8 +48,14 @@ def summarize(report):
         or not all(re.fullmatch("[0-9a-f]{64}", v) for v in hashes.values())
     ):
         raise ValueError("Eksik veya yinelenen dosya özeti")
+    flag = report.get("candidate_flag")
+    if flag is not None and flag != LOW_MEMORY[report["runtime"]]:
+        raise ValueError("Çalıştırıcı ve bellek ayarı uyuşmuyor")
     groups = {key: [] for key in ORDER}
     for entry, expected in zip(report["series"], ORDER, strict=True):
+        expected_flags = [flag] if flag and expected == "optimized.cjs" else []
+        if entry.get("flags", []) != expected_flags:
+            raise ValueError("Deneme komutu beklenen ayarla uyuşmuyor")
         rows = entry["cycles"]
         if entry["script"] != expected or not isinstance(rows, list) or len(rows) != cycles:
             raise ValueError("Sunucu sırası veya döngü sayısı tutarsız")
@@ -93,6 +100,7 @@ def summarize(report):
     ]
     return dict(
         runtime=report["runtime"],
+        candidate_flag=flag,
         cycles=cycles,
         idle=idle,
         rows=results,
@@ -119,6 +127,8 @@ def command(args):
     print(
         f"{summary['runtime']} · Sunucu başına {summary['cycles']} tur · {summary['idle']} s bekleme"
     )
+    if summary["candidate_flag"]:
+        print(f"Aday ayarı · {summary['candidate_flag']}")
     print("İstek/sn   CPU µs/istek   Tepe PSS    Yük sonu   Boşta PSS   Düşüş (MiB)  Betik")
     for row in summary["rows"]:
         print(

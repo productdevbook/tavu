@@ -5,7 +5,10 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
+from tavu_core.optimize import build_variants, write_launcher
 from tavu_core.source import source_copy
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,7 +39,8 @@ class GoProbeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             env = dict(os.environ, TAVU_RUN_DIR=work)
             port = Path(work) / "port"
-            with subprocess.Popen([runtime, script], env=env) as server:
+            command = [runtime, script] if script else [runtime]
+            with subprocess.Popen(command, env=env) as server:
                 try:
                     deadline = time.monotonic() + 5
                     while not port.exists() or not port.stat().st_size:
@@ -83,3 +87,17 @@ class GoProbeTests(unittest.TestCase):
                 generated, details = source_copy(runtime, runtime, [str(products)], Path(tmp))
                 self.assertEqual(details["rules"], ["static-table-json"])
                 self.check_probe(runtime, generated, "products", 8)
+
+    @patch.dict("os.environ", {"NODE_OPTIONS": ""})
+    def test_low_memory_launchers(self):
+        for runtime, name in (("node", "source+v8-small"), ("bun", "source+bun-smol")):
+            if not shutil.which(runtime):
+                continue
+            with self.subTest(runtime=runtime), tempfile.TemporaryDirectory() as tmp:
+                args = SimpleNamespace(no_source=False, no_combine=False)
+                command = [runtime, str(ROOT / "example/products.cjs")]
+                variants = build_variants(args, command, runtime, Path(tmp), {}, {}, [])
+                selected = next(v for v in variants if v.name == name)
+                launcher = Path(tmp) / "run"
+                write_launcher(launcher, selected, ROOT)
+                self.check_probe(launcher, None, "products", 8)
