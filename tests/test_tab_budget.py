@@ -90,6 +90,20 @@ class TabBudgetTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     summarize(target)
 
+    def test_explicit_trials_must_discard_and_reload_every_tab(self):
+        source = Path(__file__).resolve().parents[1] / "benchmarks/macos/renderer-release"
+        for field in ("discarded", "reloaded"):
+            with self.subTest(field=field), TemporaryDirectory() as work:
+                target = Path(work)
+                for path in source.glob("[0-3]-*.json"):
+                    (target / path.name).write_text(path.read_text())
+                changed = next(target.glob("0-*.json"))
+                row = json.loads(changed.read_text())
+                row["returns"][0][field] = False
+                changed.write_text(json.dumps(row))
+                with self.assertRaisesRegex(ValueError, "Explicit discard"):
+                    summarize(target)
+
     def test_binary_identity_must_match_when_present(self):
         source = Path(__file__).resolve().parents[1] / "benchmarks/macos/renderer-release"
         with TemporaryDirectory() as work:

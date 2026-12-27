@@ -196,6 +196,12 @@ The four-trial Chromium summary now requires every tab return duration to be pos
 
 All three archived experiment sets still summarize to the previous memory and latency values. Regression checks reject a changed total, a non-finite duration and a numeric value in place of a boolean state. Selection thresholds and browser behavior did not change.
 
+## 2.0.0-dev.28 · Verifying explicit Chromium discards
+
+Explicit renderer experiments now require all four requested tabs to report both `discarded: true` and `reloaded: true` on return. A successful discard request alone is insufficient because the later page state is the evidence used by the comparison. Automatic tab-budget experiments retain mixed discarded and retained classes.
+
+The archived four-trial renderer experiment still reports the previous 29.538% memory reduction. Regression checks independently turn one discard marker and one reload marker false and require the summary to reject each archive. Browser behavior and selection thresholds did not change.
+
 ## Open work
 
 1. Develop a candidate reducing cache cost at one concurrent request on the products API.

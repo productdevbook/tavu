@@ -85,6 +85,8 @@ def summarize(directory):
         if path.stem[2:] != arm:
             raise ValueError("Trial label disagrees with experiment")
         returns = validate_returns(run, 4 if explicit else 12, totals=not explicit)
+        if explicit and not all(row["discarded"] and row["reloaded"] for row in returns):
+            raise ValueError("Explicit discard trial did not discard and reload every tab")
         memory = statistics.median(row[metric] for row in final)
         if memory != run["final_median_kib"]:
             raise ValueError("Reported memory disagrees with raw samples")
