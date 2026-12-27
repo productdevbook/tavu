@@ -264,9 +264,11 @@ def browser_search(a, program, target):
         finally:
             server.shutdown()
     medians = medians_of(rows)
-    selected, evidence = joint_choice([rows], [medians], "anon_rss_kib")
+    goal = getattr(a, "goal", "both")
+    selected, evidence = joint_choice([rows], [medians], "anon_rss_kib", goal)
     report = dict(
         runtime="chromium",
+        goal=goal,
         tavu=VERSION,
         version=version,
         tabs=a.tabs,
@@ -295,9 +297,8 @@ def browser_search(a, program, target):
         write_report(bundle / "report.html", [(program.name, report)])
         (bundle / "run").write_text(launcher)
         (bundle / "run").chmod(0o700)
-        seal(bundle)
+        seal(bundle, goal)
         verify_bundle(bundle)
         bundle.rename(target)
     print(f"Chromium · {selected} → {target / 'run'}")
     print("Yeni profil kullanılacak. Bellek ölçüsü süreçlerin tepe RssAnon toplamıdır.")
-

@@ -5,6 +5,8 @@ import math
 from html import escape
 from pathlib import Path
 
+from .goals import GOALS
+
 CSS = """
 :root{color-scheme:light;--text:#132d32;--muted:#476165;--line:#cbdcdb;--green:#00694e}
 *{box-sizing:border-box}
@@ -47,6 +49,9 @@ NAMES = {
     "source": "Kaynak kopyası",
     "full-table": "Tüm satırları tutan önbellek",
     "v8-small": "V8 boyut optimizasyonu",
+    "tier-one": "JVM · TieredStopAtLevel=1",
+    "v8-serial": "V8 · Tek iş parçacığında çöp toplama",
+    "bun-gc": "Bun · Eşzamanlı çöp toplama kapalı",
     "bun-smol": "Bun düşük bellek modu",
     "go-gc-150": "Go · GOGC=150",
     "go-gc-50": "Go · GOGC=50",
@@ -247,6 +252,8 @@ def decision(report, index, memory):
     evidence = report.get("comparison")
     if not evidence or not report.get("runs"):
         return ""
+    goal = report.get("goal", "both")
+    policy = GOALS[goal]
     runs = int(report["runs"])
     required = math.ceil(runs * 2 / 3)
     items = []
@@ -257,12 +264,22 @@ def decision(report, index, memory):
         if not ratios:
             reasons.append("Özgün ölçüm sıfır, oran hesaplanamadı")
         else:
-            if ratios["seconds"] > 0.97:
-                reasons.append(missed_gain("süre", ratios["seconds"]))
-            if ratios[memory] > 0.97:
-                reasons.append(missed_gain("bellek", ratios[memory]))
-            if ratios["cpu_seconds"] > 1:
-                reasons.append("CPU süresi arttı")
+            if ratios["seconds"] > policy.time_limit:
+                reasons.append(
+                    "süre artışı %5 üzerinde"
+                    if goal == "memory"
+                    else missed_gain("süre", ratios["seconds"])
+                )
+            if ratios[memory] > policy.memory_limit:
+                reasons.append(
+                    "bellek artışı %5 üzerinde"
+                    if goal == "speed"
+                    else missed_gain("bellek", ratios[memory])
+                )
+            if ratios["cpu_seconds"] > policy.cpu_limit:
+                reasons.append(
+                    "CPU süresi artışı %5 üzerinde" if goal == "memory" else "CPU süresi arttı"
+                )
             for latency in ("p95_us", "p99_us"):
                 if ratios.get(latency, 1) > 1:
                     reasons.append(f"{latency[:3]} gecikmesi arttı")
@@ -274,7 +291,12 @@ def decision(report, index, memory):
                     )
             wins = int(check["paired_wins"])
             if wins < required:
-                reasons.append(f"birlikte kazanç {wins}/{runs}, gereken en az {required}")
+                label = {
+                    "both": "birlikte kazanç",
+                    "speed": "süre kazancı",
+                    "memory": "bellek kazancı",
+                }[goal]
+                reasons.append(f"{label} {wins}/{runs}, gereken en az {required}")
         result = ", ".join(reasons) or f"ölçütler sağlandı ({wins}/{runs})"
         items.append(f"<li><strong>{name(key)}</strong> · {result}</li>")
     return "<details><summary>Seçim gerekçesi</summary><ul>" + "".join(items) + "</ul></details>"
@@ -315,7 +337,7 @@ def native_profile(info):
     return text + table(["Hedef işlev", "Giriş sayısı"], rows)
 
 
-def sustained_section(result, runs):
+def sustained_section(result, runs, goal="both"):
     candidate = result["candidate"]
     text = f"<h3>Sürekli yük kontrolü · {name(candidate)}</h3>"
     if "failed" in result:
@@ -339,7 +361,7 @@ def sustained_section(result, runs):
             for values, key in zip(rows, ("release", candidate), strict=True):
                 values.extend([number(case[key]["p95_us"]), number(case[key]["p99_us"])])
         text += table(headings, rows)
-        text += decision(dict(result, runs=runs), index, "tree_pss_kib")
+        text += decision(dict(result, runs=runs, goal=goal), index, "tree_pss_kib")
     return text
 
 
@@ -357,7 +379,10 @@ def show_performance(report):
         if selected == "release"
         else f"Seçilen sürüm <strong>{name(selected)}</strong>."
     )
+    goal = report.get("goal", "both")
     text = f"<p>{label} {len(cases)} girdi grubu."
+    if report.get("goal") in GOALS:
+        text += f" Hedef · {GOALS[goal].label} ({escape(goal)})."
     if report.get("runs"):
         text += f" Her sürüm için {int(report['runs'])} tekrar."
     text += "</p>"
@@ -393,12 +418,12 @@ def show_performance(report):
                         for k, v in rows.items()
                     ],
                 )
-                text += decision(confirm, i, memory)
+                text += decision(dict(confirm, goal=goal), i, memory)
         text += "<h3>İlk seçim</h3>"
     if "sustained" in report:
         for attempt in report.get("sustain_policy", {}).get("prior", []):
-            text += sustained_section(attempt, report["runs"])
-        text += sustained_section(report["sustained"], report["runs"])
+            text += sustained_section(attempt, report["runs"], goal)
+        text += sustained_section(report["sustained"], report["runs"], goal)
         text += "<h3>İlk seçim · sabit iş miktarı</h3>"
     if "tabs" in report:
         text += (

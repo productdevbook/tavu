@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 from . import VERSION
+from .goals import GOALS
 from .measure import medians_of
 
 REQUIRED = {"run", "report.json", "report.html"}
@@ -19,14 +20,14 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def seal(folder):
+def seal(folder, goal="both"):
     files = {p.name: digest(p) for p in sorted(folder.iterdir())}
     with (folder / "manifest.json").open("x", encoding="utf-8") as stream:
-        json.dump(dict(schema=1, tavu=VERSION, files=files), stream, indent=2)
+        json.dump(dict(schema=1, tavu=VERSION, goal=goal, files=files), stream, indent=2)
         stream.write("\n")
 
 
-def validate_samples(report):
+def validate_samples(report, goal="both"):
     from .optimize import joint_choice
 
     samples = report["samples"]
@@ -58,7 +59,7 @@ def validate_samples(report):
     medians = [medians_of(rows) for rows in samples]
     if medians != report["medians"]:
         raise ValueError("Medyanlar ham ölçümlerle uyuşmuyor")
-    pick, evidence = joint_choice(samples, medians, memory)
+    pick, evidence = joint_choice(samples, medians, memory, goal)
     if report["comparison"] != evidence:
         raise ValueError("Karşılaştırma ham ölçümlerle uyuşmuyor")
     return pick
@@ -67,7 +68,10 @@ def validate_samples(report):
 def validate_report(report):
     from .optimize import EMPTY
 
-    pick = validate_samples(report)
+    goal = report.get("goal", "both")
+    if not isinstance(goal, str) or goal not in GOALS:
+        raise ValueError("Geçersiz seçim hedefi")
+    pick = validate_samples(report, goal)
     samples, count, memory = report["samples"], report["runs"], report["memory"]
     if report["runtime"] != "chromium" or "tabs" not in report:
         extra = report["verification"]
@@ -85,7 +89,7 @@ def validate_report(report):
 
         final = report["confirmation"]
         policy = report.get("confirm_policy", dict(limit=1, runs=final["runs"], prior=[]))
-        ranked = shortlist(report["comparison"], memory)
+        ranked = shortlist(report["comparison"], memory, goal)
         if (
             pick == "release"
             or not ranked
@@ -109,7 +113,7 @@ def validate_report(report):
                 or set(confirm["samples"][0]) != {"release", ranked[i]}
             ):
                 raise ValueError("İkinci ölçüm ilk seçimle uyuşmuyor")
-            pick = validate_samples(confirm)
+            pick = validate_samples(confirm, goal)
             stop = pick != "release" or i + 1 == limit
             if confirm["recommended"] != pick or stop != (i + 1 == len(attempts)):
                 raise ValueError("İkinci ölçümün kararı veya deneme sırası tutarsız")
@@ -138,6 +142,8 @@ def verify_bundle(folder):
         if not os.access(folder / "run", os.X_OK):
             raise ValueError("Başlatıcı çalıştırma izni eksik")
         result = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+        if index.get("goal") != result.get("goal"):
+            raise ValueError("Paket ve rapor hedefleri uyuşmuyor")
         return validate_report(result)
     except (AttributeError, KeyError, IndexError, TypeError, ArithmeticError) as error:
         raise ValueError("Eksik veya bozuk sonuç paketi") from error

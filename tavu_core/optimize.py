@@ -20,6 +20,7 @@ from . import VERSION
 from .backend import core_path
 from .bolt import bolt_path, make_candidate, train_profile
 from .elf import check_explicit_symbols, prepare_input, safe_mode, sections_of
+from .goals import GOALS, goal_metrics
 from .idle import LOW_MEMORY
 from .measure import medians_of, run_sample
 from .memory import PROFILES
@@ -99,7 +100,7 @@ def go_sections(program):
     return set()
 
 
-def go_variants(argv):
+def go_variants(argv, goal="both"):
     if "GOMAXPROCS" not in os.environ:
         cpus = len(os.sched_getaffinity(0))
         for n in (1, 2, 4):
@@ -107,37 +108,98 @@ def go_variants(argv):
                 yield Variant(f"go-procs-{n}", argv, {"GOMAXPROCS": n})
     if not {"GOGC", "GOMEMLIMIT"} & os.environ.keys():
         yield Variant("go-gc-50", argv, {"GOGC": 50})
+        if goal != "both":
+            yield Variant("go-gc-150", argv, {"GOGC": 150})
 
 
-def runtime_variants(kind, argv, *, analysis=None):
-    yield Variant("release", argv)
+def runtime_options(kind, args):
+    keys = {
+        "java": ("JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "_JAVA_OPTIONS"),
+        "node": ("NODE_OPTIONS",),
+        "bun": ("BUN_OPTIONS", "BUN_FLAGS", "NODE_OPTIONS"),
+    }
+    options = list(args)
+    for key in keys[kind]:
+        try:
+            options.extend(shlex.split(os.environ.get(key, "")))
+        except ValueError:
+            return None
+    if kind == "node" and any(
+        arg.startswith(
+            ("--env-file", "--experimental-config-file", "--experimental-default-config-file")
+        )
+        for arg in options
+    ):
+        return None
+    if kind == "java":
+        if any(arg.startswith(("@", "-XX:Flags=", "-XX:VMOptionsFile=")) for arg in options):
+            return None
+        return {
+            arg.partition("=")[0].replace("-XX:+", "-XX:").replace("-XX:-", "-XX:")
+            for arg in options
+        }
+    return {
+        re.sub("^--no-?", "--", arg.strip("\"'").partition("=")[0].replace("_", "-"))
+        for arg in options
+    }
+
+
+def runtime_flags(kind, argv, goal, case_args):
     program, *args = argv
+    options = runtime_options(kind, [*args, *case_args])
+    if options is None:
+        return
+    if kind == "java":
+        gc = any(re.fullmatch(r"-XX:Use\w+GC", arg) for arg in options)
+        tiered = options & {
+            "-XX:TieredStopAtLevel",
+            "-XX:TieredCompilation",
+            "-Xint",
+            "-Xcomp",
+            "-XX:CompilationMode",
+        }
+        serial = "-XX:+UseSerialGC"
+        level = "-XX:TieredStopAtLevel=1"
+        if not gc:
+            yield Variant("serial-gc", [program, serial, *args])
+            if not tiered:
+                yield Variant("client", [program, level, serial, *args])
+        if goal != "both" and not tiered:
+            yield Variant("tier-one", [program, level, *args])
+    elif kind == "node":
+        if LOW_MEMORY["node"] not in options:
+            yield Variant("v8-small", [program, LOW_MEMORY["node"], *args])
+        if not options & {"--max-semi-space-size", "--min-semi-space-size", "--max-heap-size"}:
+            yield Variant("v8-young", [program, "--max-semi-space-size=4", *args])
+        if goal != "both" and not any(
+            key.startswith(("--single-threaded", "--parallel-", "--concurrent-")) for key in options
+        ):
+            yield Variant("v8-serial", [program, "--single-threaded-gc", *args])
+    elif (
+        not any(key.startswith("BUN_JSC_") for key in os.environ)
+        and "BUN_SMOL" not in os.environ
+        and LOW_MEMORY["bun"] not in options
+    ):
+        yield Variant("bun-smol", [program, LOW_MEMORY["bun"], *args])
+        if goal != "both":
+            yield Variant("bun-gc", argv, {"BUN_JSC_useConcurrentGC": "false"})
+
+
+def runtime_variants(kind, argv, *, analysis=None, goal="both", case_args=()):
+    yield Variant("release", argv)
+    program = argv[0]
     if kind == "elf":
         sections = go_sections(program)
         if sections:
             if analysis is not None:
                 analysis["go"] = {"dynamic": ".dynamic" in sections}
-            yield from go_variants(argv)
+            yield from go_variants(argv, goal)
             if ".dynamic" not in sections:
                 return
         for n in openmp_limits(program):
             yield Variant(f"omp-{n}", argv, {"OMP_NUM_THREADS": n})
-    flags = {
-        "node": {"v8-small": [LOW_MEMORY["node"]], "v8-young": ["--max-semi-space-size=4"]},
-        "bun": {"bun-smol": [LOW_MEMORY["bun"]]},
-        "java": {
-            "serial-gc": ["-XX:+UseSerialGC"],
-            "client": ["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"],
-        },
-    }
-    for name, options in flags.get(kind, {}).items():
-        if name == "v8-small" and any(
-            re.match(r"^--(?:no-?)?optimize-for-size(?:=|$)", arg.replace("_", "-").strip("\"'"))
-            for arg in [*args, *os.environ.get("NODE_OPTIONS", "").split()]
-        ):
-            continue
-        if not any(flag.split("=")[0] == arg.split("=")[0] for flag in options for arg in args):
-            yield Variant(name, [program, *options, *args])
+    if kind in ("java", "node", "bun"):
+        yield from runtime_flags(kind, argv, goal, case_args)
     if kind == "python" and "PYTHONMALLOC" not in os.environ:
         yield Variant("python-malloc", argv, {"PYTHONMALLOC": "malloc"})
     for name in ("arenas", "trim", "combined"):
@@ -145,8 +207,12 @@ def runtime_variants(kind, argv, *, analysis=None):
             yield Variant(name, argv, PROFILES[name])
 
 
-def build_variants(a, argv, kind, work, rejected, analysis, training):
-    variants = list(runtime_variants(kind, argv, analysis=analysis))
+def build_variants(a, argv, kind, work, rejected, analysis, training, case_args=()):
+    variants = list(
+        runtime_variants(
+            kind, argv, analysis=analysis, goal=getattr(a, "goal", "both"), case_args=case_args
+        )
+    )
     program, *args = argv
     if not a.no_source and kind in ("python", *JS_RUNTIMES):
         source_name = "source"
@@ -254,8 +320,9 @@ def write_launcher(path, variant, cwd, output_file=None):
     path.chmod(0o700)
 
 
-def joint_choice(samples, medians, memory):
-    """Both goals must improve on every input, including a majority of paired runs."""
+def joint_choice(samples, medians, memory, goal="both"):
+    policy = GOALS[goal]
+    paired = goal_metrics(goal, memory)
     evidence = {}
     for name in medians[0]:
         if name == "release":
@@ -269,17 +336,16 @@ def joint_choice(samples, medians, memory):
                 continue
             ratio = {k: row[k] / base[k] for k in metrics}
             wins = sum(
-                r["seconds"] < b["seconds"] and r[memory] < b[memory]
-                for b, r in zip(runs["release"], runs[name])
+                all(r[key] < b[key] for key in paired) for b, r in zip(runs["release"], runs[name])
             )
             passed = (
-                ratio["seconds"] <= 0.97
-                and ratio[memory] <= 0.97
-                and ratio["cpu_seconds"] <= 1.0
+                ratio["seconds"] <= policy.time_limit
+                and ratio[memory] <= policy.memory_limit
+                and ratio["cpu_seconds"] <= policy.cpu_limit
                 and wins >= math.ceil(len(runs[name]) * 2 / 3)
             )
             evidence[name].append(dict(passes=passed, ratios=ratio, paired_wins=wins))
-    ranked = shortlist(evidence, memory)
+    ranked = shortlist(evidence, memory, goal)
     return (ranked[0] if ranked else "release"), evidence
 
 
@@ -313,7 +379,7 @@ def verify_run(a, path, args, reference, *, direct=False):
     return result
 
 
-def combinations(variants, pilot, memory):
+def combinations(variants, pilot, memory, goal="both"):
     """Nominate combinations from pilot data. Only fresh measurements can select a winner."""
     base = pilot["release"]
     metrics = ("seconds", memory)
@@ -329,19 +395,25 @@ def combinations(variants, pilot, memory):
     settings = [v for v in variants if v.env and not v.artifact and v.name in pilot]
     if not settings:
         return
-    # Spend some of the memory saved by limiting Go parallelism on less frequent GC.
-    # Require the ordinary GC probe to have passed output checks and honor user limits.
-    if "go-gc-50" in pilot and not {"GOGC", "GOMEMLIMIT", "GOMAXPROCS"} & os.environ.keys():
+    primary = goal_metrics(goal, memory)[0]
+    gc = 50 if goal == "memory" else 150
+    probe = 50 if goal == "both" else gc
+    if f"go-gc-{probe}" in pilot and not {"GOGC", "GOMEMLIMIT", "GOMAXPROCS"} & os.environ.keys():
         eligible = [
-            v for v in settings if v.name.startswith("go-procs-") and ratio(v, memory) <= 0.90
+            v
+            for v in settings
+            if v.name.startswith("go-procs-")
+            and (ratio(v, memory) <= 0.90 if goal == "both" else ratio(v, primary) <= 0.97)
         ]
-        for v in sorted(eligible, key=lambda v: ratio(v, "seconds"))[:2]:
-            yield Variant(v.name + "+go-gc-150", v.argv, {**v.env, "GOGC": 150})
+        for v in sorted(eligible, key=lambda v: ratio(v, primary))[:2]:
+            yield Variant(v.name + f"+go-gc-{gc}", v.argv, {**v.env, "GOGC": gc})
     for code in variants:
         if not code.artifact or code.env or "+" in code.name or code.name not in pilot:
             continue
         # A first run is noisy. Use it to prioritize settings, never to accept a winner.
-        target = "seconds" if ratio(code, memory) <= 0.97 else memory
+        target = primary
+        if goal == "both":
+            target = "seconds" if ratio(code, memory) <= 0.97 else memory
         setting = min(settings, key=lambda v: ratio(v, target))
         if ratio(setting, target) <= 0.97:
             yield Variant(code.name + "+" + setting.name, code.argv, setting.env, code.artifact)
@@ -370,7 +442,14 @@ def search(a, variants, cases, refs, rejected, work, checks, analysis):
     for variant in variants:
         prepare(variant)
     if not a.no_combine:
-        pairs = list(combinations(variants, pilot, "tree_pss_kib" if a.tree_ms else "peak_kib"))
+        pairs = list(
+            combinations(
+                variants,
+                pilot,
+                "tree_pss_kib" if a.tree_ms else "peak_kib",
+                getattr(a, "goal", "both"),
+            )
+        )
         if pairs:
             analysis["combinations"] = {
                 "names": [pair.name for pair in pairs],
@@ -412,7 +491,7 @@ def confirm_choice(a, work, candidate, cases, refs, memory):
                 row = verify_run(a, work / ("run-" + key), args, refs[i])
                 samples[i][key].append(row)
     medians = [medians_of(rows) for rows in samples]
-    winner, evidence = joint_choice(samples, medians, memory)
+    winner, evidence = joint_choice(samples, medians, memory, getattr(a, "goal", "both"))
     return dict(
         runs=a.confirm_runs,
         memory=memory,
@@ -459,6 +538,10 @@ def resolve_command(command):
 
 def command(a):
     argv = resolve_command(a.command)
+    if getattr(a, "goal", None):
+        print(f"Hedef · {GOALS[a.goal].label} ({a.goal})")
+    else:
+        a.goal = "both"
     program = argv[0]
     if a.runs < 3 or a.timeout < 1:
         raise ValueError("En az üç tekrar ve pozitif bir zaman aşımı gerekli")
@@ -538,30 +621,38 @@ def command(a):
     analysis = {}
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         work = Path(temp)
-        variants = build_variants(a, argv, kind, work, rejected, analysis, checks[: len(cases)])
+        case_args = [] if a.probe else [arg for args in cases + extra for arg in args]
+        variants = build_variants(
+            a, argv, kind, work, rejected, analysis, checks[: len(cases)], case_args
+        )
         samples = search(a, variants, cases, refs, rejected, work, checks, analysis)
         medians = [medians_of(rows) for rows in samples]
         memory = "tree_pss_kib" if a.tree_ms else "peak_kib"
-        winner, evidence = joint_choice(samples, medians, memory)
+        winner, evidence = joint_choice(samples, medians, memory, a.goal)
         if any(ref[0] == EMPTY and (len(ref) == 2 or ref[2] == EMPTY) for ref in refs):
             analysis["warning"] = "Çıktı boş. İşlevsel eşdeğerlik doğrulanamadı."
             winner = "release"
         confirmation = None
         if a.confirm_runs and winner != "release":
-            attempts = confirm_ranked(a, work, shortlist(evidence, memory), cases, refs, memory)
+            attempts = confirm_ranked(
+                a, work, shortlist(evidence, memory, a.goal), cases, refs, memory
+            )
             confirmation = attempts[-1]
             winner = confirmation["recommended"]
             if winner == "release":
                 analysis["warning"] = "İkinci ölçümde kazanç doğrulanamadı. Özgün komut korundu."
         sustained_result = None
         if a.sustain_seconds and winner != "release":
-            sustained_result = try_candidates(a, work, shortlist(evidence, memory), sustained)
+            sustained_result = try_candidates(
+                a, work, shortlist(evidence, memory, a.goal), sustained
+            )
             winner = sustained_result[-1]["recommended"]
             if winner == "release":
                 analysis["warning"] = "Sürekli yük doğrulaması geçilmedi. Özgün komut korundu."
         selected = next(v for v in variants if v.name == winner)
         report = dict(
             runtime=kind,
+            goal=a.goal,
             tavu=VERSION,
             measurement="service"
             if a.probe
@@ -623,15 +714,14 @@ def command(a):
             verify_run(a, bundle / "run", args, reference)
         (bundle / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
         write_report(bundle / "report.html", [(program.name, report)])
-        seal(bundle)
+        seal(bundle, a.goal)
         verify_bundle(bundle)
         bundle.rename(target)
     if winner == "release":
-        print(
-            analysis.get(
-                "warning", "Hem süre hem bellek ölçütlerini geçen aday yok. Özgün komut korundu."
-            )
-        )
+        message = "Hem süre hem bellek ölçütlerini geçen aday yok. Özgün komut korundu."
+        if a.goal != "both":
+            message = "Hedefi karşılayan aday yok. Özgün komut korundu."
+        print(analysis.get("warning", message))
     elif winner.partition("+")[0] == "source":
         print(f"Kaynak farkı → {target / 'change.diff'}")
     print(f"{kind} · {winner} → {target / 'run'}")
@@ -647,6 +737,7 @@ def command(a):
 def add_optimize(commands):
     p = commands.add_parser("optimize", help="Komutun hızını ve belleğini birlikte iyileştir")
     p.set_defaults(handler=command, diagnostics=True, arg=[])
+    p.add_argument("--goal", choices=GOALS, help="Seçim hedefi (varsayılan both)")
     p.add_argument("-o", "--out", type=Path, default=Path("tavu-result"))
     p.add_argument("--cases", type=Path, help="Komuta eklenecek JSON argüman dizileri")
     p.add_argument(
