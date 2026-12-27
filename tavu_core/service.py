@@ -43,6 +43,12 @@ def tail(stream):
     return stream.read().decode("utf-8", errors="replace").strip()
 
 
+def sample_deadline(previous, interval, finished):
+    """Keep a fixed cadence unless one sample itself overruns the interval."""
+    scheduled = previous + interval
+    return scheduled if scheduled > finished else finished + interval
+
+
 def measure_service(a, command, case, *, timed=False):
     with (
         tempfile.TemporaryDirectory() as state,
@@ -64,7 +70,8 @@ def measure_service(a, command, case, *, timed=False):
         peak = 0
         try:
             wake = time.monotonic() + a.warmup_ms / 1000
-            next_sample = 0
+            sample_interval = a.tree_ms / 1000
+            next_sample = time.monotonic()
             while True:
                 now = time.monotonic()
                 if server.poll() is not None:
@@ -74,7 +81,9 @@ def measure_service(a, command, case, *, timed=False):
                 if now >= next_sample:
                     pss, _ = tree_snapshot(server.pid)
                     peak = max(peak, pss)
-                    next_sample = time.monotonic() + a.tree_ms / 1000
+                    next_sample = sample_deadline(
+                        next_sample, sample_interval, time.monotonic()
+                    )
                 if client is None and now >= wake:
                     start = time.monotonic()
                     client = subprocess.Popen(

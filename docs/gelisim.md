@@ -142,6 +142,12 @@ Yeni raporlar `latency_pairs` politikasını ve her yüzdelik için eşleşme sa
 
 [Ürün API’sinin mevcut beş tekrarlı kaydında](../benchmarks/products-selection.json) Bun adayının orta yük p95 değeri yalnız 2/5 eşleşmede iyileşti; medyan da arttığı için özgün komutu koruyan eski karar değişmedi. Düşük ve yüksek yüklerde p95 eşleşmeleri sırasıyla 4/5 ve 5/5, p99 eşleşmeleri 3/5, 4/5 ve 5/5 oldu. Bu yeniden değerlendirme yeni bir hız veya bellek kazancı iddiası değildir.
 
+## 2.0.0-dev.17 · PSS örnekleme aralığını sabitleme
+
+Sunucu PSS örneklemesi bir sonraki zamanı artık önceki planlanan zamandan ilerletir. Önceki hesap, `/proc` üzerinden süreç ağacını okuma süresini her aralığa ekliyordu; örneğin istenen 25 ms aralık, okuma maliyeti kadar sistematik olarak uzuyordu. Okuma aralıktan kısa sürerse yeni hesap bu maliyeti kadansa eklemez. Okuma aralığı aşarsa arka arkaya örneklerle sunucuyu zorlamamak için bitişten sonra tam bir aralık bekler.
+
+Saf zamanlama kontrolü, 25 ms aralık ve 6 ms okuma için sonraki hedefi 10,025 saniyede tuttu; 30 ms süren taşmada hedefi 10,055 saniyeye aldı. Sürekli yük, PSS tepe seçimi ve seçim eşikleri değişmedi. Bu değişiklik bir hız veya bellek kazancı iddiası değil, örnekleme sıklığının doğruluğuna yöneliktir.
+
 ## Açık çalışmalar
 
 1. Ürün API’sinde düşük yükteki bellek maliyetini azaltan adayları üç yük düzeyinde doğrula.

@@ -7,11 +7,16 @@ import unittest
 from pathlib import Path
 
 from tavu_core.measure import measure
+from tavu_core.service import sample_deadline
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class ProcessTests(unittest.TestCase):
+    def test_service_sampling_cadence_excludes_read_cost(self):
+        self.assertAlmostEqual(sample_deadline(10, 0.025, 10.006), 10.025)
+        self.assertAlmostEqual(sample_deadline(10, 0.025, 10.030), 10.055)
+
     def test_tree_proportional(self):
         # The same 32 MiB should be counted once after fork. A second private
         # allocation in the child should add 32 MiB to the peak tree PSS.
