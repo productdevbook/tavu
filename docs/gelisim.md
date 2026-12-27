@@ -148,9 +148,13 @@ Sunucu PSS örneklemesi bir sonraki zamanı artık önceki planlanan zamandan il
 
 Saf zamanlama kontrolü, 25 ms aralık ve 6 ms okuma için sonraki hedefi 10,025 saniyede tuttu; 30 ms süren taşmada hedefi 10,055 saniyeye aldı. Sürekli yük, PSS tepe seçimi ve seçim eşikleri değişmedi. Bu değişiklik bir hız veya bellek kazancı iddiası değil, örnekleme sıklığının doğruluğuna yöneliktir.
 
+## 2.0.0-dev.18 · İkinci ölçümde sıradaki adayı deneme
+
+`--confirm-limit` ile ilk seçimi geçen adaylar [ayrı ayrı doğrulanabilir](dogrulama.md). Varsayılan sınır bir adaydır. [Beş saatlik API deneyinin](uzun-deney.md) ham verileri arşivlendi. `soak-report` toplam doğru yanıtları ve karşılaştırmaya giren yanıtları ayrı gösterir.
+
 ## Açık çalışmalar
 
 1. Ürün API’sinde düşük yükteki bellek maliyetini azaltan adayları üç yük düzeyinde doğrula.
-2. Uzun süreli yük değişimlerine ve bellek büyümesine ilişkin kanıtları gerçek deney tamamlandığında değerlendir. Tekrarlanabilir yeni sürümlerde paket ve regresyon kontrollerini çalıştır.
+2. Tek bir sunucu sürecinde uzun süreli bellek değişimini yük aralarındaki boş dönemlerle ölç.
 3. Node.js ve Bun dışındaki çalışma ortamlarında ölçümlü adaylar geliştir.
 

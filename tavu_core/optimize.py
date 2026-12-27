@@ -399,6 +399,16 @@ def confirm_choice(a, work, candidate, cases, refs, memory):
     )
 
 
+def confirm_ranked(a, work, ranked, cases, refs, memory):
+    attempts = []
+    for candidate in ranked[: a.confirm_limit or 1]:
+        result = confirm_choice(a, work, candidate, cases, refs, memory)
+        attempts.append(result)
+        if result["recommended"] != "release":
+            break
+    return attempts
+
+
 def resolve_command(command):
     argv = command[1:] if command[:1] == ["--"] else command
     if not argv:
@@ -454,6 +464,8 @@ def command(a):
         load_cases(argparse.Namespace(cases=a.sustain_cases, arg=[])) if a.sustain_cases else [[]]
     )
     kind = runtime(program)
+    if a.confirm_limit is not None and (a.confirm_runs is None or a.confirm_limit < 1):
+        raise ValueError("--confirm-limit için --confirm-runs ve pozitif aday sınırı gerekli")
     if a.confirm_runs is not None and (a.confirm_runs < 3 or a.probe or kind == "chromium"):
         raise ValueError("--confirm-runs normal komutlar için en az üç tekrar gerektirir")
     if a.output_file is not None:
@@ -512,7 +524,8 @@ def command(a):
             winner = "release"
         confirmation = None
         if a.confirm_runs and winner != "release":
-            confirmation = confirm_choice(a, work, winner, cases, refs, memory)
+            attempts = confirm_ranked(a, work, shortlist(evidence, memory), cases, refs, memory)
+            confirmation = attempts[-1]
             winner = confirmation["recommended"]
             if winner == "release":
                 analysis["warning"] = "İkinci ölçümde kazanç doğrulanamadı. Özgün komut korundu."
@@ -547,6 +560,9 @@ def command(a):
         )
         if confirmation:
             report["confirmation"] = confirmation
+            report["confirm_policy"] = dict(
+                limit=a.confirm_limit or 1, runs=a.confirm_runs, prior=attempts[:-1]
+            )
         if sustained_result:
             report["sustained"] = sustained_result[-1]
             report["sustain_policy"] = dict(
@@ -613,6 +629,9 @@ def add_optimize(commands):
         "--verify-cases", type=Path, help="Yalnız doğruluk kontrolü için farklı JSON girdileri"
     )
     p.add_argument("--runs", type=int, default=7)
+    p.add_argument(
+        "--confirm-limit", type=int, help="İkinci ölçümde en fazla kaç aday denensin (varsayılan 1)"
+    )
     p.add_argument("--confirm-runs", type=int, help="İlk seçimi özgün komutla tekrar karşılaştır")
     p.add_argument("--timeout", type=int, default=120)
     p.add_argument("--tree-ms", type=int)

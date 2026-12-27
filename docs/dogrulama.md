@@ -6,6 +6,12 @@
 
 Her girdide süre ve tepe bellek medyanları en az %3 düşmeli, CPU süresi artmamalıdır. Eşleştirilen koşuların en az üçte ikisinde hem süre hem bellek düşmelidir. İlk seçimde kazanan yoksa ek işlem yapılmaz. İkinci aşamada performans koşulları sağlanmazsa özgün komut korunur. İkinci aşamada çıktı değişirse işlem hata verir ve paket yayımlanmaz. `tavu verify` iki aşamanın medyanlarını, karşılaştırmalarını ve kararlarını ham ölçümlerden denetler.
 
+## Sıradaki adayı sınama
+
+`--confirm-runs 5 --confirm-limit 2` ile ilk aşamada tüm koşulları geçen en iyi iki aday sırayla sınanabilir. Varsayılan sınır birdir. İlk aday performans koşullarını geçemezse ikinci aday, özgün sürümle birlikte yeni ölçümlere alınır. Bir aday doğrulandığında arama durur. Çıktı değişirse işlem hata verir. JSON ve HTML raporları denemelerin tamamını içerir. `verify` aday sırasını, sınırı, koşu sayısını, durma kararını ve ham verileri denetler.
+
+[Bun ile yeniden ölçümde](../benchmarks/aggregate-bun-recheck.json) yalnızca `source+bun-smol` ilk aşamayı geçti. İkinci ölçümde 250.000 kayıtta 5/5, 850.000 kayıtta 4/5 eşleşmede süre ve PSS birlikte düştü. Büyük girdide süre 219,4 ms’den 160,2 ms’ye, tepe PSS 43,0 MiB’den 32,7 MiB’ye indi. [Önceki deneyde](json-kopya.md) küçük girdide 3/5 eşleşme sağlanmış ve özgün komut korunmuştu. Bu fark koşular arasındaki değişkenliği gösterir. Yeni aday sınırı bu örnekte ikinci bir adayın denenmesine yol açmadı.
+
 ## Dizi kopyalayan JavaScript örneği
 
 [Örnek işlev](../example/rows.cjs) her eklemede bütün diziyi yeniden kopyalıyor. Tavu bu kalıbı tanıyınca yerel diziye `push` ile ekliyor. [Node.js](../benchmarks/confirm-node.json) için `MALLOC_ARENA_MAX=2`, [Bun](../benchmarks/confirm-bun.json) için `--smol` ile birlikte bu kaynak değişikliği seçildi. Kazanç bu özel döngü ve seçilen ayarların toplamına aittir. Ayarların katkısı bu deneyle ayrı ayrı belirlenemez.

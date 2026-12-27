@@ -19,7 +19,11 @@ async function harness(t, amount) {
     storage: {
       onChanged: {addListener: listener => { changed = listener }},
       local: {get: async () => ({...state})},
-      session: {get: async () => ({...cache}), set: async fields => Object.assign(cache, fields)}
+      session: {
+        get: async () => ({...cache}),
+        set: async fields => Object.assign(cache, fields),
+        remove: async key => { delete cache[key] }
+      }
     },
     alarms: {get: async () => null, create: async () => {}, onAlarm: {addListener: listener => { alarm = listener }}},
     runtime: {onStartup: ignore, onInstalled: ignore},
@@ -142,7 +146,8 @@ test("a permission revocation during final tab lookup cancels discard", async t 
 })
 
 test("permission cleanup does not write back a superseded site list", async t => {
-  const {state, changed, revoked} = await harness(t, 7)
+  const {state, changed, revoked, cache} = await harness(t, 7)
+  cache.scanCursor = {id: 5, lastAccessed: 5}
   state.sites = [site, "https://other.example.test"]
   const written = []
   chrome.storage.local.set = async value => written.push(value)
@@ -154,4 +159,5 @@ test("permission cleanup does not write back a superseded site list", async t =>
   }
   await revoked()
   assert.deepEqual(written, [])
+  assert.deepEqual(cache, {})
 })

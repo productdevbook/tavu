@@ -358,22 +358,23 @@ def show_performance(report):
     if warning:
         text += f'<p class="neg">{escape(warning)}</p>'
     if "confirmation" in report:
-        confirm = report["confirmation"]
-        text += f"<h3>İkinci ölçüm · {int(confirm['runs'])} tekrar</h3>"
-        for i, rows in enumerate(confirm["medians"]):
-            text += table(
-                [f"Girdi {i + 1}", "Süre (ms)", "CPU (ms)", unit],
-                [
+        attempts = [*report.get("confirm_policy", {}).get("prior", []), report["confirmation"]]
+        for position, confirm in enumerate(attempts, 1):
+            text += f"<h3>İkinci ölçüm · {position}/{len(attempts)} · {int(confirm['runs'])} tekrar</h3>"
+            for i, rows in enumerate(confirm["medians"]):
+                text += table(
+                    [f"Girdi {i + 1}", "Süre (ms)", "CPU (ms)", unit],
                     [
-                        name(k),
-                        number(v["seconds"] * 1000),
-                        number(v["cpu_seconds"] * 1000),
-                        number(v[memory] / 1024),
-                    ]
-                    for k, v in rows.items()
-                ],
-            )
-            text += decision(confirm, i, memory)
+                        [
+                            name(k),
+                            number(v["seconds"] * 1000),
+                            number(v["cpu_seconds"] * 1000),
+                            number(v[memory] / 1024),
+                        ]
+                        for k, v in rows.items()
+                    ],
+                )
+                text += decision(confirm, i, memory)
         text += "<h3>İlk seçim</h3>"
     if "sustained" in report:
         for attempt in report.get("sustain_policy", {}).get("prior", []):

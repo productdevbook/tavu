@@ -28,6 +28,9 @@ def lines(block):
 class SoakTests(unittest.TestCase):
     def test_partial_not_compared(self):
         result = summarize(lines(0) + lines(1)[:-1])
+        self.assertEqual(result["complete_blocks"], 1)
+        self.assertEqual(result["total_ok"], 300 * (2 * len(VARIANTS) - 1))
+        self.assertEqual(result["compared_ok"], 300 * len(VARIANTS))
         self.assertEqual(len(result["rows"]), len(VARIANTS))
         self.assertEqual(result["incomplete"], [dict(block=1, missing=[VARIANTS[-1]])])
         self.assertEqual(result["rows"][0]["rps"], 10)

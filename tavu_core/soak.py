@@ -116,7 +116,14 @@ def summarize(log):
                     end_pss_trend_mib_per_hour=trend_per_hour(trials, "end_pss_kib"),
                 )
             )
-    return dict(blocks=len(blocks), incomplete=incomplete, rows=rows)
+    return dict(
+        blocks=len(blocks),
+        complete_blocks=len(blocks) - len(incomplete),
+        total_ok=sum(t["ok"] for group in blocks.values() for t in group.values()),
+        compared_ok=sum(row["ok"] for row in rows),
+        incomplete=incomplete,
+        rows=rows,
+    )
 
 
 def command(a):
@@ -125,6 +132,10 @@ def command(a):
     if a.json:
         print(json.dumps(data, indent=2))
         return
+    print(
+        f"Tam blok {data['complete_blocks']}/{data['blocks']} · "
+        f"Doğru yanıt {data['total_ok']} · Karşılaştırılan {data['compared_ok']}"
+    )
     for part in data["incomplete"]:
         print(
             f"Eksik blok {part['block']} · {len(part['missing'])} koşu eksik, blok değerlendirme dışında"

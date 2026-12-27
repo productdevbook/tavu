@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from tavu_core.measure import medians_of
-from tavu_core.optimize import Variant, combinations, confirm_choice, joint_choice
+from tavu_core.optimize import Variant, combinations, confirm_choice, confirm_ranked, joint_choice
 from tavu_core.report import decision, show_performance
 from tavu_core.verify import validate_report
 
@@ -83,6 +83,72 @@ class ConfirmationTests(unittest.TestCase):
         rows["other"] = rows.pop("candidate")
         with self.assertRaises(ValueError):
             validate_report(report)
+
+    def ranked_report(self):
+        report = self.report(sample(11, 70))
+        row = report["samples"][0]
+        row["next"] = [sample(7, 80)] * 3
+        report["medians"] = [medians_of(row)]
+        _, report["comparison"] = joint_choice(report["samples"], report["medians"], "peak_kib")
+        opts = SimpleNamespace(confirm_runs=3, confirm_limit=2)
+
+        def run(opts, path, args, reference):
+            return {
+                "run-release": sample(10, 100),
+                "run-candidate": sample(11, 70),
+                "run-next": sample(7, 80),
+            }[path.name]
+
+        with patch("tavu_core.optimize.verify_run", side_effect=run):
+            prior, final = confirm_ranked(
+                opts, Path("."), ["candidate", "next"], [[]], [None], "peak_kib"
+            )
+        report.update(
+            confirmation=final,
+            confirm_policy=dict(prior=[prior], limit=2, runs=3),
+            recommended="next",
+        )
+        return report
+
+    def test_second_candidate_is_measured_independently(self):
+        report = self.ranked_report()
+        self.assertEqual(validate_report(report), "next")
+        self.assertIn("İkinci ölçüm · 2/2", show_performance(report))
+        report["confirmation"] = report["confirm_policy"]["prior"].pop()
+        report["recommended"] = "release"
+        with self.assertRaises(ValueError):
+            validate_report(report)
+        report["confirm_policy"]["limit"] = 1
+        self.assertEqual(validate_report(report), "release")
+
+    def test_reject_reordered_or_missing_attempts(self):
+        report = self.ranked_report()
+        policy = report["confirm_policy"]
+        policy["prior"][0], report["confirmation"] = report["confirmation"], policy["prior"][0]
+        with self.assertRaises(ValueError):
+            validate_report(report)
+        for key, value in [("limit", True), ("limit", 1), ("prior", []), ("runs", 7)]:
+            report = self.ranked_report()
+            report["confirm_policy"][key] = value
+            with self.assertRaises(ValueError):
+                validate_report(report)
+        del report["confirmation"]
+        with self.assertRaises(ValueError):
+            validate_report(report)
+
+    def test_stop_at_first_pass_and_abort_on_output_mismatch(self):
+        opts = SimpleNamespace(confirm_limit=2)
+        with patch(
+            "tavu_core.optimize.confirm_choice", return_value={"recommended": "first"}
+        ) as check:
+            confirm_ranked(opts, Path("."), ["first", "second"], [], [], "peak_kib")
+            self.assertEqual(check.call_count, 1)
+        with patch(
+            "tavu_core.optimize.confirm_choice", side_effect=ValueError("mismatch")
+        ) as check:
+            with self.assertRaises(ValueError):
+                confirm_ranked(opts, Path("."), ["first", "second"], [], [], "peak_kib")
+            self.assertEqual(check.call_count, 1)
 
     def test_go_pair_needs_headroom_on_every_case(self):
         variants = [Variant(f"go-procs-{n}", ["program"], {"GOMAXPROCS": n}) for n in [1, 2, 4]]

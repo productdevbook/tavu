@@ -27,9 +27,11 @@ Yeni `copy-sum` kuralı, bir döngüde her adımda kopyalanan ve ardından yaln�
 
 `./tavu compact ./program -o ./program-small` uygun Linux ELF dosyasından sembolleri ve hata ayıklama verilerini ayıklar. Özgün dosyayı korur. [Node.js, Bun, Chrome ve Go sonuçları](docs/compact.md) disk boyutunu ve çalışırken kullanılan belleği ayrı değerlendirir.
 
+[Beş saatlik API deneyi](docs/uzun-deney.md) Node.js ve Bun sunucularını 30, 90 ve 180 saniyelik yüklerde karşılaştırır.
+
 ## Seçimi yeni ölçümlerle doğrulama
 
-`--confirm-runs 5` ile Tavu ilk aşamada seçtiği adayı özgün komutla beş kez daha karşılaştırır. Yeni ölçümler süre, CPU ve bellek koşullarını geçmezse özgün komut korunur. [İkinci ölçüm ve örnek sonuçlar](docs/dogrulama.md).
+`--confirm-runs 5` ile Tavu ilk aşamada seçtiği adayı özgün komutla beş kez daha karşılaştırır. İlk adayın kazancı doğrulanmazsa `--confirm-limit 2` ile ilk aşamayı geçen sıradaki aday da denenebilir. [İkinci ölçüm ve örnek sonuçlar](docs/dogrulama.md).
 
 ## Kodu nereden okumalı?
 

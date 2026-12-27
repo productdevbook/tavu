@@ -78,19 +78,41 @@ def validate_report(report):
                 raise ValueError("Girdi sayısı tutarsız")
             if any(a == b == EMPTY for a, b in zip(outputs, files)):
                 pick = "release"
+    if "confirm_policy" in report and "confirmation" not in report:
+        raise ValueError("İkinci ölçüm eksik")
     if "confirmation" in report:
-        confirm = report["confirmation"]
+        from .sustain import shortlist
+
+        final = report["confirmation"]
+        policy = report.get("confirm_policy", dict(limit=1, runs=final["runs"], prior=[]))
+        ranked = shortlist(report["comparison"], memory)
         if (
             pick == "release"
+            or not ranked
+            or ranked[0] != pick
             or report["workload"] not in ("command", "file")
-            or confirm["memory"] != memory
-            or len(confirm["samples"]) != len(samples)
-            or set(confirm["samples"][0]) != {"release", pick}
+            or type(policy["limit"]) is not int
+            or policy["limit"] < 1
+            or type(policy["runs"]) is not int
+            or not isinstance(policy["prior"], list)
         ):
-            raise ValueError("İkinci ölçüm ilk seçimle uyuşmuyor")
-        pick = validate_samples(confirm)
-        if confirm["recommended"] != pick:
-            raise ValueError("İkinci ölçümün kararı tutarsız")
+            raise ValueError("İkinci ölçüm ayarları geçersiz")
+        attempts = [*policy["prior"], final]
+        limit = min(policy["limit"], len(ranked))
+        if len(attempts) > limit:
+            raise ValueError("İkinci ölçüm aday sınırı aşıldı")
+        for i, confirm in enumerate(attempts):
+            if (
+                confirm["memory"] != memory
+                or len(confirm["samples"]) != len(samples)
+                or confirm["runs"] != policy["runs"]
+                or set(confirm["samples"][0]) != {"release", ranked[i]}
+            ):
+                raise ValueError("İkinci ölçüm ilk seçimle uyuşmuyor")
+            pick = validate_samples(confirm)
+            stop = pick != "release" or i + 1 == limit
+            if confirm["recommended"] != pick or stop != (i + 1 == len(attempts)):
+                raise ValueError("İkinci ölçümün kararı veya deneme sırası tutarsız")
     if "sustain_policy" in report and "sustained" not in report:
         raise ValueError("Sürekli yük sonucu eksik")
     if "sustained" in report:
