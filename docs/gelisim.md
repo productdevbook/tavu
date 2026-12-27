@@ -112,6 +112,10 @@ TAVU=./tavu TAVU_SUSTAIN_SECONDS=5 TAVU_SUSTAIN_LATENCY=1 scripts/tune_api.sh "$
 
 `compact` dağıtım kopyasının ELF başlıklarını ve segmentlerini denetler. [Karşılaştırmada](compact.md) Node.js dosyası %14,325 küçüldü. Performans seçim koşulları değişmedi.
 
+## 2.0.0-dev.11 · Go programlarında RAM ve CPU ölçümü
+
+ELF bölüm adlarından Go çalışma ortamı tanınır. `GOMAXPROCS` ve `GOGC` adayları otomatik karşılaştırılır. [Go araçlarıyla yapılan deneyler](go.md) metin çıktısı ve nesne dosyası üreten iki farklı programı kapsar.
+
 ## Açık çalışmalar
 
 1. Gerçekçi yükte yavaş yanıtları karşılaştırırken bellek kazancının gecikme bedelini incele.

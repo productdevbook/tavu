@@ -88,6 +88,7 @@ Aşağıdaki her satır bağımsız bir örnek. `--` sonrasına normalde kulland
 |---|---|
 | Bağımsız JS ve Python betiği | Sözdizimi ağacında tekrarlı dizi veya liste kopyalama ve geçici diziden toplam alma. Uygun örneklerde aynı dilde ayrı bir kopya üretir. |
 | Node.js, Bun, Python, Java | V8 seçenekleri, Bun düşük bellek modu, Python bellek ayırıcısı ve JVM derleme veya çöp toplama seçenekleri. |
+| [Go ile derlenmiş Linux programı](docs/go.md) | Go bölümleri saptandığında paralellik ve çöp toplama ayarlarını ölçer. Uygulama kaynak kodu gerekmez. |
 | Derlenmiş Linux ELF | glibc ayarları, OpenMP bağımlılığı veya OMP_NUM_THREADS işareti varsa daha küçük iş parçacığı grupları, LLVM BOLT varsa makine kodunun yeniden düzenlenmesi. |
 | Chrome veya Chromium | Argümansız tarayıcı komutunda geçici profillerle yerel sekme testi ve iki farklı oluşturucu süreç hedefi. |
 | Diğer komutlar | Standart akışları karşılaştırılabilen ön plan görevlerinde glibc ayarlarını ölçebilir. Her program bu ayarları kullanmaz. |

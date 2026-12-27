@@ -46,6 +46,7 @@ NAMES = {
     "release": "Özgün",
     "source": "Kaynak kopyası",
     "bun-smol": "Bun düşük bellek modu",
+    "go-gc-50": "Go · GOGC=50",
     "arenas": "Bellek havuzları",
     "trim": "Belleği iade et",
     "combined": "Birleşik ayarlar",
@@ -66,6 +67,8 @@ MEMORY = {"tree_pss_kib": "Tepe PSS", "peak_kib": "Tepe RSS", "anon_rss_kib": "A
 def name(key):
     if "+" in key:
         return " + ".join(name(part) for part in key.split("+"))
+    if key.startswith("go-procs-") and key[9:].isdigit():
+        return f"Go · GOMAXPROCS={int(key[9:])}"
     if key.startswith("omp-") and key[4:].isdigit():
         return f"OpenMP · {int(key[4:])} iş parçacığı"
     return escape(NAMES.get(key, key))

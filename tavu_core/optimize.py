@@ -19,7 +19,7 @@ from pathlib import Path
 from . import VERSION
 from .backend import core_path
 from .bolt import bolt_path, make_candidate, train_profile
-from .elf import check_explicit_symbols, prepare_input, safe_mode
+from .elf import check_explicit_symbols, prepare_input, safe_mode, sections_of
 from .measure import medians_of, run_sample
 from .memory import PROFILES
 from .report import write_report
@@ -87,10 +87,38 @@ def openmp_limits(program):
     return sorted(n for n in limits if 0 < n < cpus)
 
 
-def runtime_variants(kind, argv):
+def go_sections(program):
+    """Recognize Go runtime metadata without invoking the target or Go tooling."""
+    try:
+        sections = sections_of(Path(program))
+    except ERRORS:
+        return set()
+    if ".go.buildinfo" in sections and {".gopclntab", ".data.rel.ro.gopclntab"} & sections:
+        return sections
+    return set()
+
+
+def go_variants(argv):
+    if "GOMAXPROCS" not in os.environ:
+        cpus = len(os.sched_getaffinity(0))
+        for n in (1, 2, 4):
+            if n < cpus:
+                yield Variant(f"go-procs-{n}", argv, {"GOMAXPROCS": n})
+    if not {"GOGC", "GOMEMLIMIT"} & os.environ.keys():
+        yield Variant("go-gc-50", argv, {"GOGC": 50})
+
+
+def runtime_variants(kind, argv, *, analysis=None):
     yield Variant("release", argv)
     program, *args = argv
     if kind == "elf":
+        sections = go_sections(program)
+        if sections:
+            if analysis is not None:
+                analysis["go"] = {"dynamic": ".dynamic" in sections}
+            yield from go_variants(argv)
+            if ".dynamic" not in sections:
+                return
         for n in openmp_limits(program):
             yield Variant(f"omp-{n}", argv, {"OMP_NUM_THREADS": n})
     flags = {
@@ -112,7 +140,7 @@ def runtime_variants(kind, argv):
 
 
 def build_variants(a, argv, kind, work, rejected, analysis, training):
-    variants = list(runtime_variants(kind, argv))
+    variants = list(runtime_variants(kind, argv, analysis=analysis))
     program, *args = argv
     if not a.no_source and kind in ("python", *JS_RUNTIMES):
         try:
