@@ -53,14 +53,21 @@ def safe_mode(binary):
         raise ValueError("Dosya yetenekleri olan programlar desteklenmiyor")
 
 
-def section_info(binary):
-    sections = subprocess.check_output(
-        ["readelf", "-SW", binary],
+def _readelf(binary, flags):
+    return subprocess.check_output(
+        ["readelf", flags, binary],
         stderr=subprocess.PIPE,
         env={**os.environ, "LC_ALL": "C"},
         text=True,
         errors="replace",
     )
+
+
+def section_info(binary):
+    return _parse_sections(_readelf(binary, "-SW"))
+
+
+def _parse_sections(sections):
     names = set(re.findall(r"^\s*\[\s*\d+\]\s+(\.\S+)", sections, re.MULTILINE))
     # readelf -SW columns after the type are address, file offset and size (hex).
     sizes = re.findall(
@@ -69,6 +76,18 @@ def section_info(binary):
         re.MULTILINE,
     )
     return names, int(sizes[0], 16) if len(sizes) == 1 else None
+
+
+def elf_metadata(binary):
+    """Read section headers and notes together without mixing their fields."""
+    output = _readelf(binary, "-SWn")
+    table, marker, notes = output.partition("\nKey to Flags:")
+    if not marker:
+        # Other readelf implementations may use a different section footer.
+        table = _readelf(binary, "-SW")
+        notes = _readelf(binary, "-n")
+    names, text_bytes = _parse_sections(table)
+    return names, text_bytes, _parse_build_id(notes), table
 
 
 def sections_of(binary):
@@ -84,13 +103,17 @@ def elf_sections(binary, *, allow_recovery=False):
     arch = architecture(binary)
     safe_mode(binary)
     names = sections_of(binary)
+    _check_sections(arch, names, allow_recovery)
+    return names
+
+
+def _check_sections(arch, names, allow_recovery):
     if ".note.bolt_info" in names:
         raise ValueError("Dosya daha önce BOLT ile işlenmiş")
     if ".text" not in names:
         raise ValueError("Çalıştırılabilir .text bölümü bulunamadı")
     if not allow_recovery:
         require_relocations(arch, names)
-    return names
 
 
 def require_native(binary):
@@ -103,22 +126,20 @@ def require_native(binary):
 
 
 def build_id(path):
-    notes = subprocess.check_output(
-        ["readelf", "-n", path],
-        stderr=subprocess.PIPE,
-        env={**os.environ, "LC_ALL": "C"},
-        text=True,
-        errors="replace",
-    )
+    return _parse_build_id(_readelf(path, "-n"))
+
+
+def _parse_build_id(notes):
     match = re.search(r"Build ID: ([0-9a-f]{8,})", notes)
     return match[1] if match else None
 
 
 def debug_link(original):
     """Read the bounded GNU debuglink record from a little-endian ELF section."""
-    table = subprocess.check_output(
-        ["readelf", "-SW", original], env=dict(os.environ, LC_ALL="C"), text=True, errors="replace"
-    )
+    return _parse_debug_link(original, _readelf(original, "-SW"))
+
+
+def _parse_debug_link(original, table):
     match = re.search(
         r"^\s*\[\s*\d+\]\s+\.gnu_debuglink\s+PROGBITS\s+[0-9a-fA-F]+\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)\s",
         table,
@@ -254,14 +275,14 @@ def inspect_command(a):
         print(json.dumps(portable, indent=2, ensure_ascii=False))
         return
     arch = architecture(path)
-    names = sections_of(path)
-    identity = build_id(path)
-    link = debug_link(path) if ".gnu_debuglink" in names else None
+    names, _, identity, table = elf_metadata(path)
+    link = _parse_debug_link(path, table) if ".gnu_debuglink" in names else None
     debug = matching_debug(path, identity, link) if ".symtab" not in names else None
     debug_relocations = bool(debug and ".rela.text" in sections_of(debug))
     blocked = None
     try:
-        elf_sections(path, allow_recovery=debug_relocations)
+        safe_mode(path)
+        _check_sections(arch, names, allow_recovery=debug_relocations)
         if ".symtab" not in names and ".gnu_debuglink" in names and link is None:
             raise ValueError("Geçersiz .gnu_debuglink bölümü")
         if debug and not unstrip_tool():
