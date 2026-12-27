@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {originOf, patternFor, candidate, select, inspectWindow, inspectionBudget, storedOrigins} from "../tabs/policy.mjs"
+import {originOf, patternFor, candidate, select, inspectWindow, inspectionBudget, readOnlyDocument, storedOrigins} from "../tabs/policy.mjs"
 
 const site = "https://example.test"
 const enabled = new Set([site])
@@ -112,3 +112,29 @@ test("selection parses a visible URL once and skips inaccessible or private tabs
   assert.equal(reads, 100)
   assert.equal(ordered.length, 94)
 })
+
+test("read-only inspection protects custom ARIA input widgets", () => {
+  const previousLocation = globalThis.location
+  const previousDocument = globalThis.document
+  globalThis.location = {origin: site}
+  const page = {
+    visibilityState: "hidden", readyState: "complete", designMode: "off",
+    pictureInPictureElement: null, fullscreenElement: null,
+    querySelector: () => null
+  }
+  try {
+    globalThis.document = page
+    assert.equal(readOnlyDocument(site), true)
+    assert.equal(readOnlyDocument("https://other.example"), false)
+    for (const role of ["textbox", "combobox", "spinbutton", "slider"]) {
+      page.querySelector = selector => selector.includes("role~=" + role) ? {} : null
+      assert.equal(readOnlyDocument(site), false, role)
+    }
+  } finally {
+    if (previousLocation === undefined) delete globalThis.location
+    else globalThis.location = previousLocation
+    if (previousDocument === undefined) delete globalThis.document
+    else globalThis.document = previousDocument
+  }
+})
+

@@ -72,6 +72,9 @@ export function readOnlyDocument(expectedOrigin) {
   return document.visibilityState === "hidden" && document.readyState === "complete" &&
     document.designMode !== "on" && !document.pictureInPictureElement &&
     !document.fullscreenElement && !document.querySelector(
-      "form,input,textarea,select,[contenteditable],iframe,frame,video,audio,canvas,embed,object")
+      "form,input,textarea,select,[contenteditable]," +
+      "[role~=textbox i],[role~=combobox i],[role~=spinbutton i],[role~=slider i]," +
+      "iframe,frame,video,audio,canvas,embed,object")
 }
+
 
