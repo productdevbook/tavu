@@ -1,0 +1,80 @@
+{
+  "arch": "x86_64",
+  "files": [
+    "python3",
+    "as",
+    "ld",
+    "bash",
+    "objdump",
+    "gcc"
+  ],
+  "inputs": [
+    {
+      "name": "python3.12",
+      "sha256": "665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a",
+      "scanner": "native",
+      "text_bytes": 3007630
+    },
+    {
+      "name": "x86_64-linux-gnu-as",
+      "sha256": "63b1b31a8ea86adbbbe209d1de827379be1b2706f32b4b0c23b738b4a531f983",
+      "scanner": "native",
+      "text_bytes": 358972
+    },
+    {
+      "name": "x86_64-linux-gnu-ld.bfd",
+      "sha256": "41e1b3cc98a1248d89ed85d25eb2b89cc198e6b84827d4ca0d11c08c57a90426",
+      "scanner": "native",
+      "text_bytes": 278766
+    },
+    {
+      "name": "bash",
+      "sha256": "bc5945feb8bd26203ebfafea5ce1878bb2e32cb8fb50ab7ae395cfb1e1aaaef1",
+      "scanner": "native",
+      "text_bytes": 968381
+    },
+    {
+      "name": "x86_64-linux-gnu-objdump",
+      "sha256": "667a7e87b556cd4e1cff3a1cc96f5ded6c5ca83206bbf6c96132d5d49bf48223",
+      "scanner": "native",
+      "text_bytes": 231773
+    },
+    {
+      "name": "x86_64-linux-gnu-gcc-13",
+      "sha256": "d32b775cee11c3940d0ae8ca0cac87a0ff7d0506792b036100172134e8c0337c",
+      "scanner": "native",
+      "text_bytes": 400818
+    }
+  ],
+  "median_ms": {
+    "1": 684.862,
+    "2": 452.102,
+    "4": 483.195
+  },
+  "samples_ms": {
+    "1": [
+      684.907,
+      684.672,
+      686.838,
+      683.238,
+      699.396,
+      684.818
+    ],
+    "2": [
+      453.832,
+      450.372,
+      448.955,
+      446.772,
+      454.193,
+      456.642
+    ],
+    "4": [
+      480.281,
+      486.109,
+      476.049,
+      471.089,
+      487.336,
+      501.683
+    ]
+  }
+}

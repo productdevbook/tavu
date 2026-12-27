@@ -1,4 +1,4 @@
-"""Static performance review, streamed one text section at a time."""
+"""Static performance review, streamed one text section per worker."""
 
 import hashlib
 import json
@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 from collections import Counter, deque
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from .backend import core_path
@@ -166,7 +167,7 @@ def native_report(path):
     )
 
 
-def analyze_one(name, previous=None):
+def _identify(name):
     path = Path(name)
     if not path.is_file():
         resolved = shutil.which(name)
@@ -179,9 +180,17 @@ def analyze_one(name, previous=None):
         stream.seek(0)
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     result = dict(name=path.name, bytes=path.stat().st_size, sha256=digest)
+    return path, magic, result
+
+
+def analyze_one(name, previous=None):
+    path, magic, result = _identify(name)
+    return _inspect(path, magic, result, (previous or {}).get(result["sha256"]))
+
+
+def _inspect(path, magic, result, cached):
     if magic == b"\x7fELF":
-        if previous and digest in previous:
-            cached = previous[digest]
+        if cached is not None:
             if isinstance(cached.get("static_counts"), dict) and cached.get("arch") == architecture(
                 path
             ):
@@ -213,6 +222,61 @@ def analyze_one(name, previous=None):
     return result
 
 
+ANALYSIS_ERRORS = (OSError, ValueError, SyntaxError, subprocess.SubprocessError)
+
+
+def _ordered_reports(files, previous, jobs):
+    """Bound outstanding work and publish ELF cache entries in input order."""
+    if jobs == 1 or len(files) == 1:
+        for name in files:
+            try:
+                result = analyze_one(name, previous)
+            except ANALYSIS_ERRORS as error:
+                yield name, error
+            else:
+                if result["format"] == "ELF":
+                    previous[result["sha256"]] = result
+                yield name, result
+        return
+
+    pending = deque()
+    active = set()
+
+    def finish():
+        name, digest, future = pending.popleft()
+        active.discard(digest)
+        try:
+            result = future.result()
+        except ANALYSIS_ERRORS as error:
+            return name, error
+        if result["format"] == "ELF":
+            previous[result["sha256"]] = result
+        return name, result
+
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        for name in files:
+            try:
+                path, magic, result = _identify(name)
+            except ANALYSIS_ERRORS as error:
+                future = Future()
+                future.set_exception(error)
+                digest = None
+            else:
+                digest = result["sha256"] if magic == b"\x7fELF" else None
+                # Wait for the first copy to populate the cache. Retry after a failure.
+                while digest in active:
+                    yield finish()
+                if digest is not None:
+                    active.add(digest)
+                future = pool.submit(_inspect, path, magic, result, previous.get(digest))
+            pending.append((name, digest, future))
+            # Keep one extra batch ready when a slow first file delays ordered output.
+            if len(pending) >= 2 * jobs:
+                yield finish()
+        while pending:
+            yield finish()
+
+
 def analyze_command(a):
     if a.report and (a.report.exists() or a.report.is_symlink()):
         raise ValueError("Rapor dosyası zaten var")
@@ -233,35 +297,31 @@ def analyze_command(a):
                 and entry["static_counts"].get("instructions", 0) > 0
             ):
                 previous[entry["sha256"]] = entry
-    for name in a.files:
-        try:
-            result = analyze_one(name, previous)
-            reports.append(result)
-            if result["format"] == "ELF":
-                previous[result["sha256"]] = result
-                counts = result["static_counts"]
-                if result.get("reused"):
-                    print("Önceki ölçüm · ", end="")
+    for name, result in _ordered_reports(a.files, previous, a.jobs):
+        if isinstance(result, Exception):
+            failed.append(dict(name=name, error=str(result)))
+            print(f"{name} · hata — {result}", flush=True)
+            continue
+        reports.append(result)
+        if result["format"] == "ELF":
+            counts = result["static_counts"]
+            if result.get("reused"):
+                print("Önceki ölçüm · ", end="")
+            print(
+                f"{name} · {result['arch']} · {counts['instructions']:,} komut · "
+                f"{counts.get('calls', 0):,} çağrı noktası · "
+                f"{counts.get('jump_to_next', 0):,} sonraki komuta atlama",
+                flush=True,
+            )
+        elif result.get("scanner") == "headers":
+            for image in result["images"]:
                 print(
-                    f"{name} · {result['arch']} · {counts['instructions']:,} komut · "
-                    f"{counts.get('calls', 0):,} çağrı noktası · "
-                    f"{counts.get('jump_to_next', 0):,} sonraki komuta atlama",
+                    f"{name} · {result['format']} · {image['arch']} · "
+                    f"{image['code_section_bytes']:,} bayt kod bölümü",
                     flush=True,
                 )
-            elif result.get("scanner") == "headers":
-                for image in result["images"]:
-                    print(
-                        f"{name} · {result['format']} · {image['arch']} · "
-                        f"{image['code_section_bytes']:,} bayt kod bölümü",
-                        flush=True,
-                    )
-            else:
-                print(
-                    f"{name} · {result['format']} · {result['source'].get('lines', [])}", flush=True
-                )
-        except (OSError, ValueError, SyntaxError, subprocess.SubprocessError) as error:
-            failed.append(dict(name=name, error=str(error)))
-            print(f"{name} · hata — {error}", flush=True)
+        else:
+            print(f"{name} · {result['format']} · {result['source'].get('lines', [])}", flush=True)
     total = sum(r["format"] == "ELF" for r in reports)
     groups = Counter(
         group for r in reports for group in r.get("short_backward_edges_with_calls", {})
@@ -290,4 +350,12 @@ def add_analyze(commands):
     p.add_argument("files", nargs="+")
     p.add_argument("--report", type=Path)
     p.add_argument("--reuse", type=Path, help="İçeriği aynı ELF dosyaları için eski raporu kullan")
+    p.add_argument(
+        "--jobs",
+        type=int,
+        choices=range(1, 33),
+        metavar="N",
+        default=1,
+        help="Eşzamanlı dosya sayısı (1–32, varsayılan 1)",
+    )
     p.set_defaults(handler=analyze_command)
