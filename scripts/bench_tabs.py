@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two fresh Chromium profiles using local pages and a private DevTools pipe."""
+"""Compare fresh Chromium profiles using local pages and a private DevTools pipe."""
 
 import argparse
 import contextlib
@@ -58,6 +58,8 @@ def validate_alarms(alarms, mode, require):
     if not isinstance(alarms, list) or (mode == "baseline" and alarms):
         raise ValueError(f"Unexpected alarm data for {mode}")
     fields = {"attempts", "inspected", "discarded"}
+    if mode == "scan":
+        fields.add("would_discard")
     for record in alarms:
         if (
             not isinstance(record, dict)
@@ -67,16 +69,25 @@ def validate_alarms(alarms, mode, require):
             or record["discarded"] > 4
         ):
             raise ValueError(f"Invalid alarm counts for {mode}")
-    if require and mode == "tavu" and not any(r["inspected"] for r in alarms):
+        if mode == "scan" and (
+            record["discarded"] or not 0 <= record["would_discard"] <= min(4, record["inspected"])
+        ):
+            raise ValueError("Invalid scan control")
+    if require and mode in ("tavu", "scan") and not any(r["inspected"] for r in alarms):
         raise ValueError("No successful inspection recorded. Use more tabs or a longer stage.")
 
 
-def instrument_worker(source):
+def instrument_worker(source, scan_only=False):
     """Count actual inspection calls in the disposable worker, never in the release."""
+    # Keep the four-page budget without discarding in the control profile.
+    simulated = ", would_discard:0" if scan_only else ""
+    discard = "if ((await chrome.tabs.discard(tab.id))?.discarded) removed++"
     edits = [
         (
             "busy = true\n",
-            "busy = true;\n  const counts = {attempts:0, inspected:0, discarded:0};\n",
+            "busy = true;\n  const counts = {attempts:0, inspected:0, discarded:0"
+            + simulated
+            + "};\n",
         ),
         (
             "const results = await chrome.scripting.executeScript(",
@@ -86,7 +97,12 @@ def instrument_worker(source):
             "if (results.length !== 1",
             "if (results.length === 1 && typeof results[0].result === 'boolean') counts.inspected++;\n        if (results.length !== 1",
         ),
-        ("removed++", "{ removed++; counts.discarded++; }"),
+        (
+            discard,
+            "removed++; counts.would_discard++"
+            if scan_only
+            else discard.replace("removed++", "{ removed++; counts.discarded++; }"),
+        ),
         (
             "busy = false\n  }",
             "busy = false\n    void chrome.runtime.sendMessage({alarmCounts:counts}).catch(()=>{})\n  }",
@@ -96,20 +112,24 @@ def instrument_worker(source):
         if source.count(before) != 1:
             raise ValueError(f"Unexpected test worker structure near {before!r}")
         source = source.replace(before, after)
+    if scan_only and "chrome.tabs.discard" in source:
+        raise ValueError("Unexpected discard in scan control")
     return source
 
 
 class Browser(Chromium):
-    def __init__(self, path, root, origin, enabled, process_per_site=False):
+    def __init__(self, path, root, origin, mode, process_per_site=False):
+        if mode not in ("baseline", "scan", "tavu"):
+            raise ValueError("Invalid benchmark profile")
         self.initial_renderers = None
         self.buffer = b""
         self.seq = 0
         self.origin = origin
-        self.mode = "tavu" if enabled else "baseline"
+        self.mode = mode
         extension = root / "extension"
         shutil.copytree(ROOT / "tabs", extension)
         worker_path = extension / "worker.js"
-        worker_path.write_text(instrument_worker(worker_path.read_text()))
+        worker_path.write_text(instrument_worker(worker_path.read_text(), mode == "scan"))
         manifest = json.loads((extension / "manifest.json").read_text())
         # Only the test copy has a pre-granted loopback host and a controller.
         manifest["host_permissions"] = ["http://127.0.0.1/*"]
@@ -158,7 +178,7 @@ class Browser(Chromium):
                       globalThis.alarms.push(message.alarmCounts);
                 });
             })()""")
-            config = {"sites": [origin] if enabled else [], "keep": 6, "minutes": 1}
+            config = {"sites": [origin] if mode != "baseline" else [], "keep": 6, "minutes": 1}
             self.js(f"chrome.storage.local.set({json.dumps(config)})")
         except Exception:
             self.close()
@@ -321,10 +341,13 @@ def trial(args, number, origin, output):
     with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
         browsers = []
         tavu_first = (args.first == "tavu") != bool(number % 2)
-        for enabled in (tavu_first, not tavu_first):
-            profile = Path(tmp) / str(enabled)
+        modes = ["tavu", "baseline"]
+        if args.scan_control:
+            modes.insert(1, "scan")
+        for mode in modes if tavu_first else reversed(modes):
+            profile = Path(tmp) / mode
             profile.mkdir()
-            browser = Browser(args.chrome, profile, origin, enabled, args.process_per_site)
+            browser = Browser(args.chrome, profile, origin, mode, args.process_per_site)
             stack.callback(browser.close)
             browsers.append(browser)
         print(f"Trial {number + 1}, {browsers[0].version}", flush=True)
@@ -348,6 +371,8 @@ def trial(args, number, origin, output):
                 for browser in browsers:
                     sample = browser.snapshot()
                     row[browser.mode] = sample
+                    if browser.mode != "tavu" and sample["discarded"]:
+                        raise ValueError("Unexpected discarded control tab")
                     if not sample["protected"] or sample["tabs"] != (stage + 1) * args.batch:
                         raise ValueError(f"Tab visibility or form protection failed: {row}")
                 print(json.dumps(row), file=output, flush=True)
@@ -359,7 +384,7 @@ def trial(args, number, origin, output):
                         "discarded",
                         row["tavu"]["discarded"],
                         "anon MiB",
-                        *(round(row[m]["anon_rss_kib"] / 1024) for m in ("baseline", "tavu")),
+                        *(round(row[m]["anon_rss_kib"] / 1024) for m in reversed(modes)),
                         flush=True,
                     )
         alarms = {browser.mode: browser.alarm_counts() for browser in browsers}
@@ -404,7 +429,12 @@ def main():
     parser.add_argument(
         "--process-per-site",
         action="store_true",
-        help="Request one shared renderer for the local test site in both profiles",
+        help="Request one shared renderer for the local test site in all profiles",
+    )
+    parser.add_argument(
+        "--scan-control",
+        action="store_true",
+        help="Add an active profile that inspects pages but skips discard",
     )
     parser.add_argument("--trials", type=int, default=2)
     parser.add_argument(

@@ -124,6 +124,30 @@ Aşağıdaki değerler 80. ve 135. saniyelerdeki örneklerdir.
 
 Site başına süreç seçeneği daha ilk boşaltmadan önce iki profilde de bellek kullanımını düşürdü. Bu farkı Tavu’ya bağlayamayız. Süreç paylaşımını artırmak, boşaltma sonrasında gözlenen küçük farkı açıklamaya yetmedi. Hangi bellek alanlarının tutulduğu ve daha uzun beklemede serbest bırakılıp bırakılmadığı bilinmiyor. Tek siteli bu yükten farklı siteler için sonuç çıkarılamaz.
 
+## Boşaltma olmadan çalışan denetim profili
+
+Önceki deneylerin kontrol profilinde de aynı uzantı ve test denetleyicisi yüklüydü. Boş site listesi alarmı kapatıyordu. `--scan-control` üçüncü bir geçici profil ekler. Bu profil gerçek izin ve sayfa kontrollerini yapar. Son boşaltma çağrısının yerine `would_discard` sayacını artırır ve aynı dört aday sınırını uygular. Bu sayaç tarayıcının boşaltmayı kabul edeceğini garanti etmez. Her iki kontrol profilinde de boşaltılmış sekme bulunursa test başarısız olur.
+
+[Üç profilin ham verileri](../benchmarks/chrome-v2/scan-control.jsonl) Chrome for Testing 156.0.8078.4 ile kaydedildi. Dört mantıksal işlemciyi paylaşan üç profilde de aynı 24 yerel sekme ve 12 form vardı.
+
+```bash
+taskset -c 4,5,10,11 python3 scripts/bench_tabs.py --chrome "$CHROME_FOR_TESTING" \
+  --out /tmp/scan-control.jsonl --batch 24 --trials 1 --stages 1 --seconds 135 \
+  --interval 5 --protected-percent 50 --first tavu --require-inspection --require-discard --scan-control
+```
+
+Her bellek sütunu, belirtilen zaman aralığındaki üç RssAnon toplamının ortancasıdır.
+
+| Profil | 65–75 sn (MiB) | 125–135 sn (MiB) | Denetim | Boşaltma | Dönüş (ms) |
+|---|---:|---:|---:|---:|---:|
+| Site listesi boş | 1192,2 | 1170,1 | 0 | 0 | 271,1 |
+| Yalnız denetim | 1189,8 | 1182,9 | 16 | 0 | 362,4 |
+| Denetim ve boşaltma | 1189,7 | 1176,3 | 16 | 8 | 3305,7 |
+
+İki etkin profil de 16 sayfayı denetledi. Yalnız denetim profili sekiz olası boşaltma kaydetti. Tavu sekiz sekmeyi gerçekten boşalttı. Üç profilde de 12 formun değerleri korundu. Son zaman aralığında Tavu yalnız denetimden 6,6 MiB daha az, boş site listesinden 6,2 MiB daha fazla anonim bellek kullandı. Taranan sayfalarda çalıştırılan kodun ve arka plan işçisinin maliyetleri bu ölçümde birlikte görülür.
+
+Üç profilde de uzantı yüklü olduğundan kurulumun tek başına bellek maliyeti ölçülmedi. Boşaltma sonrası aynı adayların sonraki alarmlarda tekrar seçileceği garanti edilemez. Sistem yükü yüksekti ve sekmeye dönüş her profilde bir kez, sırayla ölçüldü. Tavu’daki 3,3 saniyelik dönüşü ve bellek farklarını başka iş yüklerine genellemek için yeterli tekrar yok.
+
 ## Sonraki çalışma
 
 Üç aşamalı 12, 24 ve 36 sekme testini, tarayıcı başlatma sırası dönüşümlü olacak şekilde tekrarla. 0.1.0 ve 0.2.0 karşılaştırmasında korumalı sayfaların oranını değiştirerek alarm başına denetim sayısı, işlemci zamanı, bellekte kalan sayfa sayısı ve sekmeye dönüş gecikmesini birlikte ölç. Özel kullanıcı profillerini bu deneye dahil etme.

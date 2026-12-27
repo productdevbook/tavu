@@ -13,8 +13,8 @@ from scripts import bench_tabs
 class NoDiscardBrowser:
     version = "Chrome fixture"
 
-    def __init__(self, _chrome, _profile, _origin, enabled, _process_per_site):
-        self.mode = "tavu" if enabled else "baseline"
+    def __init__(self, _chrome, _profile, _origin, mode, _process_per_site):
+        self.mode = mode
 
     def add(self, _first, _amount, _percent):
         pass
@@ -65,6 +65,7 @@ class ChromeTabTests(unittest.TestCase):
             protected_percent=None,
             require_inspection=False,
             process_per_site=False,
+            scan_control=False,
         )
 
     @patch.object(bench_tabs, "Browser", NoDiscardBrowser)
@@ -232,6 +233,77 @@ class ChromeTabTests(unittest.TestCase):
                 bench_tabs.validate_alarms(alarms, "tavu", True)
         with self.assertRaises(ValueError):
             bench_tabs.validate_alarms([valid], "baseline", False)
+
+    @patch.object(bench_tabs, "Browser", ActivationBrowser)
+    @patch.object(bench_tabs.time, "sleep")
+    def test_scan_profile_uses_same_activation_and_rejects_discarded_controls(self, _sleep):
+        self.args.scan_control = True
+        out = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()):
+            bench_tabs.trial(self.args, 0, "http://127.0.0.1", out)
+        sample, *checks = map(json.loads, out.getvalue().splitlines())
+        self.assertEqual([x["check"] for x in checks], ["baseline", "scan", "tavu"])
+        self.assertEqual(sample["scan"]["discarded"], 0)
+        self.assertIsNone(checks[1]["reloaded"])
+        with (
+            contextlib.redirect_stdout(io.StringIO()),
+            patch.object(ActivationBrowser, "snapshot", return_value={"discarded": 1}),
+            self.assertRaisesRegex(ValueError, "discarded control"),
+        ):
+            bench_tabs.trial(self.args, 0, "http://127.0.0.1", io.StringIO())
+
+    def test_scan_budget_and_counts(self):
+        valid = dict(attempts=8, inspected=8, discarded=0, would_discard=4)
+        bench_tabs.validate_alarms([valid], "scan", True)
+        for alarms in [
+            [],
+            [dict(valid, discarded=1)],
+            [dict(valid, would_discard=5)],
+            [dict(valid, inspected=3)],
+            [dict(valid, would_discard=True)],
+        ]:
+            with self.subTest(alarms=alarms), self.assertRaises(ValueError):
+                bench_tabs.validate_alarms(alarms, "scan", True)
+        with self.assertRaises(ValueError):
+            bench_tabs.validate_alarms([valid], "tavu", True)
+
+    @unittest.skipUnless(shutil.which("node"), "JavaScript runtime required")
+    def test_simulation_visits_four_eligible_pages_without_discard(self):
+        folder = bench_tabs.ROOT / "tabs"
+        worker = bench_tabs.instrument_worker((folder / "worker.js").read_text(), scan_only=True)
+        self.assertNotIn("chrome.tabs.discard", worker)
+        js = (
+            """
+        const ignore={addListener(){}}
+        const origin="http://127.0.0.1:8000";
+        const tabs=Array.from({length:24},(_,id)=>({
+            id,url:origin+"/page",lastAccessed:id,status:"complete", autoDiscardable:true
+        }))
+        globalThis.chrome={
+          storage:{
+            onChanged:ignore,
+            local:{get:async()=>({sites:[origin]})},
+            session:{get:async()=>({}),set:async()=>{}}
+          },
+          alarms:{onAlarm:ignore},
+          runtime:{
+            onInstalled:ignore,onStartup:ignore,
+            sendMessage:async msg=>console.log(JSON.stringify(msg.alarmCounts))
+          },
+          permissions:{onRemoved:ignore,contains:async()=>true},
+          tabs:{query:async()=>tabs, get:async id=>tabs[id]},
+          scripting:{executeScript:async ({target})=>[{result:target.tabId%2===1}]}
+        }
+        """
+            + worker
+            + "\nawait trim()"
+        )
+        counts = json.loads(
+            subprocess.check_output(
+                ["node", "--input-type=module", "-e", js], cwd=folder, timeout=10
+            )
+        )
+        self.assertEqual(counts, dict(attempts=8, inspected=8, discarded=0, would_discard=4))
 
     def test_worker_mismatch_fails_loudly(self):
         with self.assertRaisesRegex(ValueError, "Unexpected test worker"):
