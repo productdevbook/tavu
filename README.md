@@ -21,6 +21,8 @@ Yeni `copy-sum` kuralı, bir döngüde her adımda kopyalanan ve ardından yaln�
 
 [Sabit ürün tablosu deneyi](docs/products.md) Node.js ve Bun için üç yük düzeyinde istek sayısını, RAM tüketimini ve p99 gecikmesini karşılaştırır. Tavu ölçümlerde yeterli kazanç sağlayamayan dönüşümü uygulamaz.
 
+[Toplu veri deneyinde](docs/json-kopya.md) Tavu, yerel kayıt dizilerinin JSON üzerinden kopyalandığı durumları saptar. Veri türleri uygunsa diziyi yeniden kullanır. Diğer durumlarda özgün JSON işlemini çalıştırır.
+
 ## Derlenmiş programın boyutunu küçültme
 
 `./tavu compact ./program -o ./program-small` uygun Linux ELF dosyasından sembolleri ve hata ayıklama verilerini ayıklar. Özgün dosyayı korur. [Node.js, Bun, Chrome ve Go sonuçları](docs/compact.md) disk boyutunu ve çalışırken kullanılan belleği ayrı değerlendirir.

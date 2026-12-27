@@ -235,6 +235,81 @@ function staticJson() {
   if (match) return [match,{start:stmt.end,end:stmt.end,replacement:";\nconst "+cache+" = new Map();"}]
 }
 
+// The array and each record are freshly allocated and have no other observers.
+// Keep the original operation for values JSON might normalize or omit.
+function ownedJson() {
+  if (!code.includes("stringify") || !code.includes("parse") || !code.includes("push")) return
+  const refs = new Map()
+  const local = "__tavuRecord"
+  let unsafe = false
+  visit(ast, n => {
+    if (n.type === "WithStatement") unsafe = true
+    if (n.type !== "Identifier") return
+    if ([local, "prototype", "__proto__", "toJSON", "globalThis", "global"].includes(n.name))
+      unsafe = true
+    if (!refs.has(n.name)) refs.set(n.name, new Set())
+    refs.get(n.name).add(n.start)
+  })
+  if (unsafe) return
+  function method(n, obj, key) {
+    return n?.type === "CallExpression" && !n.optional && n.arguments.length === 1 &&
+      n.callee.type === "MemberExpression" && !n.callee.optional && !n.callee.computed &&
+      n.callee.object.type === "Identifier" && n.callee.object.name === obj &&
+      n.callee.property.name === key
+  }
+  function declaration(n) {
+    if (n.type === "VariableDeclaration" && n.kind === "const" && n.declarations.length === 1 &&
+        n.declarations[0].id.type === "Identifier") return n.declarations[0]
+  }
+  let edit
+  visit(ast, block => {
+    if (edit || !["Program","BlockStatement"].includes(block.type)) return
+    for (let i=0; i+2<block.body.length; i++) {
+      const init = declaration(block.body[i])
+      const loop = block.body[i+1]
+      const clone = declaration(block.body[i+2])?.init
+      if (init?.init?.type !== "ArrayExpression" || init.init.elements.length ||
+          !["ForStatement","ForOfStatement"].includes(loop.type) || loop.await ||
+          !method(clone, "JSON", "parse") || !method(clone.arguments[0], "JSON", "stringify")) continue
+      const array = init.id.name
+      const input = clone.arguments[0].arguments[0]
+      const body = loop.body.type === "BlockStatement" ? loop.body.body : [loop.body]
+      const last = body.at(-1)
+      const push = last?.expression
+      if (input.type !== "Identifier" || input.name !== array || refs.get(array).size !== 3 ||
+          last?.type !== "ExpressionStatement" || !method(push,array,"push")) continue
+      const row = push.arguments[0]
+      if (row.type !== "ObjectExpression" || !row.properties.length || row.properties.length > 12 ||
+          !row.properties.every(p=>p.type === "Property" && p.kind === "init" && !p.computed &&
+              !p.method && p.key.type === "Identifier")) continue
+      const keys = new Set(row.properties.map(p=>p.key.name))
+      if (keys.size !== row.properties.length) continue
+      // Only accept direct uses of the standard JSON methods, never a local binding.
+      const methods = new Set()
+      visit(ast, n => {
+        if (n.type === "CallExpression" && n.callee.type === "MemberExpression" &&
+            n.callee.object.name === "JSON" && !n.callee.computed &&
+            ["parse","stringify"].includes(n.callee.property.name))
+          methods.add(n.callee.object.start)
+      })
+      if (methods.size !== refs.get("JSON").size) continue
+      const checks = [...keys].map(key => {
+        const x = local + "." + key
+        // Strict bounds exclude infinities and NaN. Only positive zero round-trips.
+        return '(' + x + ' === null || typeof ' + x + ' === "string" || typeof ' + x +
+          ' === "boolean" || (typeof ' + x + ' === "number" && ' + x + ' > -1/0 && ' +
+          x + ' < 1/0 && (' + x + ' !== 0 || 1/' + x + ' > 0)))'
+      })
+      const original = code.slice(clone.start,clone.end)
+      const replacement = '(' + array + '.every(' + local + ' => ' + checks.join(" && ") +
+        ') ? ' + array + ' : ' + original + ')'
+      edit = {start:clone.start,end:clone.end,replacement,line:clone.loc.start.line,rule:"owned-json"}
+      return
+    }
+  })
+  if (edit) return [edit]
+}
+
 const edits = []
 let skip = false
 visit(ast, node => {
@@ -251,7 +326,7 @@ visit(ast, node => {
       && !node.source.value.startsWith("node:")) skip = true
 })
 if (skip) edits.length = 0
-else if (!edits.length) edits.push(...(staticJson() ?? []))
+else if (!edits.length) edits.push(...(staticJson() ?? ownedJson() ?? []))
 // Never combine overlapping replacements.
 if (edits.some((a,i)=>edits.some((b,j)=>i!==j && a.start<b.end && b.start<a.end))) edits.length = 0
 let text = code

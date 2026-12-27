@@ -130,6 +130,10 @@ Tek dönüş deyimindeki `sum([ifade for i in range(...)])` kalıbı, tek bir fi
 
 `compact` bölüm tablosu başta bulunan belirli Go ELF dosyalarını da işler. [Go araç zinciri deneyinde](compact.md) on aracın toplam boyutu %6,96 azaldı ve iki temiz derlemede aynı çalıştırılabilir dosya üretildi.
 
+## 2.0.0-dev.15 · JavaScript kayıt dizilerinde JSON kopyasını kaldırma
+
+`owned-json` kuralı, başka yerde kullanılmayan yeni bir dizideki alanların değerlerini kontrol eder. [İki aşamalı deneyde](json-kopya.md) Node.js kaynak adayı iki girdide de seçimi geçti. Bun için küçük girdide yeterli sayıda eşleşme sağlanamadı.
+
 ## Açık çalışmalar
 
 1. Gerçekçi yükte yavaş yanıtları karşılaştırırken bellek kazancının gecikme bedelini incele.
