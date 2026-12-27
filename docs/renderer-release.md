@@ -1,6 +1,6 @@
 # How much memory did Chromium release?
 
-We compiled Chromium 159.0.8154.113 for Apple Silicon with the [tab budget patch](chromium-patch.md). This build passed a two-tab smoke test. Both experiments below used headless Chromium and disposable profiles on one Mac. Each column averages two trials. Treat the results as exploratory.
+We compiled Chromium 159.0.8154.113 for Apple Silicon with the initial tab budget patch from commit `fe15865`. This build passed a two-tab smoke test. Both experiments below used headless Chromium and disposable profiles on one Mac. Each column averages two trials. Treat the results as exploratory.
 
 ## Automatic discards with twelve background tabs
 
@@ -15,7 +15,7 @@ In the [original experiment](../benchmarks/macos/tab-budget), we compared the sa
 | Pages reporting a discard on return | 0 | 12 |
 | Pages with a new document title on return | 0 | 12 |
 
-The memory difference was 0.05%. CPU time increased in one pair and fell in the other. The original measurements did not identify why processes stayed alive or when each document reloaded. The reported count of twelve discards also warrants investigation because the selector aims to leave six eligible background tabs loaded.
+The memory difference was 0.05%. CPU time increased in one pair and fell in the other. The original measurements did not identify why processes stayed alive or when each document reloaded. All twelve pages reported a discard although the budget aims to leave six pages loaded. The revised [selector](chromium-patch.md) checks Chromium’s discarded state when counting idle tabs. These measurements predate that change.
 
 ## Explicit discards with four background tabs
 

@@ -11,6 +11,7 @@ struct PageNode {
   int last_change_time;
   bool visible = false, protected_tab = false, loaded = true;
   bool tab = true, has_frame = true;
+  bool already_discarded = false, has_state = true;
   mutable bool checked = false;
   PageType GetType() const { return tab ? PageType::kTab : PageType::kOther; }
   bool IsVisible() const { return visible; }
@@ -23,6 +24,16 @@ struct PageNode {
 #else
   const PageNode& GetVisibilityState() const { return *this; }
 #endif
+};
+struct PageLiveStateDecorator {
+  struct Data {
+    bool discarded;
+    static const Data* FromPageNode(const PageNode* page) {
+      static constexpr Data states[] = {{false}, {true}};
+      return page->has_state ? &states[page->already_discarded] : nullptr;
+    }
+    bool IsDiscarded() const { return discarded; }
+  };
 };
 using Pages = std::vector<const PageNode*>;
 struct Graph {
@@ -38,7 +49,7 @@ struct DiscardEligibilityPolicy {
   }
   size_t checks = 0;
   CanDiscardResult CanDiscard(const PageNode* page, DiscardReason) {
-    assert(!page->checked);
+    assert(!page->checked && !page->already_discarded);
     page->checked = true;
     ++checks;
     return page->protected_tab ? CanDiscardResult::kProtected :
@@ -69,7 +80,8 @@ Pages Reference(const Pages& pages) {
   Pages eligible;
   size_t idle = 0;
   for (const auto* page : pages) {
-    if (!page->tab || page->visible || !page->loaded || !page->has_frame)
+    if (!page->tab || page->visible || !page->loaded || !page->has_frame ||
+        page->already_discarded)
       continue;
     ++idle;
     if (!page->protected_tab)
@@ -110,6 +122,20 @@ int main() {
       assert(discarded[j] == &storage[3 + j]);
   }
 
+  // A discarded tab can retain its main frame and loaded state. Repeated
+  // scans must stop at six remaining tabs, even if renderers stay alive.
+  policy.graph.pages.clear();
+  for (int i = 0; i < 12; ++i) {
+    storage[i] = PageNode{i};
+    policy.graph.pages.push_back(&storage[i]);
+  }
+  for (size_t expected : {4u, 2u, 0u, 0u}) {
+    Verify(policy);
+    assert(discarded.size() == expected);
+    for (const auto* page : discarded)
+      storage[page->last_change_time].already_discarded = true;
+  }
+
   std::mt19937 rand(2026);
   for (int iteration = 0; iteration < 1000; ++iteration) {
     policy.graph.pages.clear();
@@ -122,6 +148,8 @@ int main() {
       page.protected_tab = rand() % 4 == 0;
       page.tab = rand() % 7 != 0;
       page.has_frame = rand() % 9 != 0;
+      page.has_state = rand() % 5 != 0;
+      page.already_discarded = page.has_state && rand() % 4 == 0;
       policy.graph.pages.push_back(&page);
     }
     Verify(policy);

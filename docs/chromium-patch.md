@@ -1,6 +1,6 @@
 # Chromium Memory Saver selector
 
-The [patch](../chromium.patch) checks hidden, loaded, idle tabs with a primary main frame every 30 seconds while desktop Memory Saver is enabled. Every such tab counts toward the six-tab budget, including protected tabs. The selector requests at most four discards and never more than the excess above six.
+The [patch](../chromium.patch) checks hidden, loaded, idle tabs with a primary main frame every 30 seconds while desktop Memory Saver is enabled. The selector excludes pages already marked discarded by Chromium, even when their main frame and loaded state remain present. Protected tabs still count toward the six-tab budget. The selector requests at most four discards and never more than the excess above six.
 
 The selector ranks the four oldest tabs by the time their visibility last changed. It calls Chromium’s proactive eligibility policy in that order. If protected tabs leave gaps, a second graph pass finds the oldest eligible replacements. Equal timestamps preserve graph traversal order. The selector checks each page at most once per scan and passes the selected pages to Chromium with recent visibility protection enabled.
 
@@ -18,7 +18,7 @@ Run the [C++ test](../tests/selector.cpp) from the repository root with Python a
 python3 -m unittest discover -s tests -p test_tavu.py -k chromium_selector
 ```
 
-The test extracts the patched method, runs it against mock graph objects and compares the exact ordered output with an independent stable sort. Cases include 1,000 randomized graphs, tied timestamps, hidden and visible pages, missing main frames, loading pages, non-tab pages and protected tabs. See the [build instructions](build.md#chromium) for applying and reversing the patch in a Chromium checkout.
+The test extracts the patched method, runs it against mock graph objects and compares the exact ordered output with an independent stable sort. Cases include 1,000 randomized graphs, tied timestamps, hidden and visible pages, missing main frames, loading pages, non-tab pages and protected tabs. A repeated-scan test keeps the main frame and loaded state on twelve initially idle pages. Marking each selected page discarded must produce batches of four, two, zero and zero. See the [build instructions](build.md#chromium) for applying and reversing the patch in a Chromium checkout.
 
 ## Compare the same build with and without the tab budget
 
