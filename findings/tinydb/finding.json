@@ -1,0 +1,285 @@
+{
+  "project": "msiemens/tinydb",
+  "commit": "10644a0e07ad180c5b756aba272ee6b0dbd12df8",
+  "file": "tinydb/queries.py",
+  "function": "<lambda>",
+  "cause": "Query._generate_test wraps runner in a lambda that only forwards its argument. Pass runner directly.",
+  "status": "confirmed",
+  "evidence": {
+    "hotspots": [
+      {
+        "file": "tinydb/queries.py",
+        "line": 239,
+        "function": "<lambda>",
+        "calls": 600000,
+        "self_ms": 72.668
+      },
+      {
+        "file": "tinydb/queries.py",
+        "line": 224,
+        "function": "runner",
+        "calls": 600000,
+        "self_ms": 125.57
+      },
+      {
+        "file": "tinydb/table.py",
+        "line": 239,
+        "function": "search",
+        "calls": 25,
+        "self_ms": 79.522
+      }
+    ],
+    "scale": [
+      {
+        "seconds": 0.059913475,
+        "cpu_seconds": 0.059758,
+        "peak_kib": 14444,
+        "stdout": "ad84513b4861030d4bdfdbd7f475f216c9b27fd7efddeee9bb41d0e705e54e91",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.07420979,
+        "cpu_seconds": 0.074062,
+        "peak_kib": 17636,
+        "stdout": "5861273429ac0a84b2278fbb6eacfb13fe009f47ceed7f090ee20a23b46c43e8",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.139470676,
+        "cpu_seconds": 0.139259,
+        "peak_kib": 23508,
+        "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.253943876,
+        "cpu_seconds": 0.253666,
+        "peak_kib": 35756,
+        "stdout": "8ab517d7b52101a8e3280018e4c050bd46870593098c83a4ffc5c216d445da91",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "repetition": "600,000 wrapper calls and 600,000 corresponding runner calls. Each document is tested against 25 distinct predicates.",
+    "upstream": "Closed #595 proposed orjson for storage. No matching runner proposal found.",
+    "checks": [
+      "1bf4bc22d6b46abe002a76cb38446401708487ac649867654b7929c65882a1a2",
+      "bd31916b2641b8c1b5e1d4dd1e250ac70711b96bd314c75d31dfb199ab535f2c"
+    ],
+    "replay": {
+      "before": [
+        {
+          "seconds": 0.128714584,
+          "cpu_seconds": 0.128543,
+          "peak_kib": 23504,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.126727601,
+          "cpu_seconds": 0.126593,
+          "peak_kib": 23416,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.126572588,
+          "cpu_seconds": 0.126464,
+          "peak_kib": 23292,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.13019403,
+          "cpu_seconds": 0.130082,
+          "peak_kib": 23516,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.128911905,
+          "cpu_seconds": 0.128803,
+          "peak_kib": 23592,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.126194345,
+          "cpu_seconds": 0.126088,
+          "peak_kib": 23456,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.125790513,
+          "cpu_seconds": 0.125667,
+          "peak_kib": 23516,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "after": [
+        {
+          "seconds": 0.115747108,
+          "cpu_seconds": 0.11552,
+          "peak_kib": 23640,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.117464682,
+          "cpu_seconds": 0.117367,
+          "peak_kib": 23312,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.122930437,
+          "cpu_seconds": 0.122831,
+          "peak_kib": 23624,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.117316362,
+          "cpu_seconds": 0.117193,
+          "peak_kib": 23576,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.116824646,
+          "cpu_seconds": 0.116563,
+          "peak_kib": 23436,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.116286964,
+          "cpu_seconds": 0.116182,
+          "peak_kib": 23516,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.122379929,
+          "cpu_seconds": 0.122188,
+          "peak_kib": 23632,
+          "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "checks": [
+        "1bf4bc22d6b46abe002a76cb38446401708487ac649867654b7929c65882a1a2",
+        "bd31916b2641b8c1b5e1d4dd1e250ac70711b96bd314c75d31dfb199ab535f2c"
+      ]
+    }
+  },
+  "before": [
+    {
+      "seconds": 0.127936893,
+      "cpu_seconds": 0.127739,
+      "peak_kib": 23632,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.129237543,
+      "cpu_seconds": 0.129104,
+      "peak_kib": 23664,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.130020798,
+      "cpu_seconds": 0.12994,
+      "peak_kib": 23516,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.13146091,
+      "cpu_seconds": 0.131352,
+      "peak_kib": 23584,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.1335867,
+      "cpu_seconds": 0.133453,
+      "peak_kib": 23664,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.132676989,
+      "cpu_seconds": 0.132523,
+      "peak_kib": 23520,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.130528874,
+      "cpu_seconds": 0.130395,
+      "peak_kib": 23600,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "after": [
+    {
+      "seconds": 0.128665921,
+      "cpu_seconds": 0.128494,
+      "peak_kib": 23524,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.118752728,
+      "cpu_seconds": 0.118591,
+      "peak_kib": 23404,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.120020881,
+      "cpu_seconds": 0.119911,
+      "peak_kib": 23488,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.121140318,
+      "cpu_seconds": 0.121022,
+      "peak_kib": 23724,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.130350983,
+      "cpu_seconds": 0.130168,
+      "peak_kib": 23624,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.122181866,
+      "cpu_seconds": 0.122012,
+      "peak_kib": 23472,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.121164599,
+      "cpu_seconds": 0.121064,
+      "peak_kib": 23624,
+      "stdout": "d0bb52e1bb71f6b59a85934553292431835784dd6eb0e03d26c47436cbff186f",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "tests": {
+    "before": "203 passed, 1 skipped",
+    "after": "203 passed, 1 skipped"
+  },
+  "reproduce": "bash scripts/ecosystem/reproduce.sh tinydb",
+  "limits": "MemoryStorage excludes disk latency. No repeated query cache hits."
+}

@@ -1,0 +1,9 @@
+--- a/tinydb/queries.py
++++ b/tinydb/queries.py
+@@ -237,5 +237,5 @@
+
+         return QueryInstance(
+-            lambda value: runner(value),
++            runner,
+             (hashval if self.is_cacheable() else None)
+         )

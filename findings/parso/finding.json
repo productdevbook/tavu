@@ -1,0 +1,193 @@
+{
+  "project": "davidhalter/parso",
+  "commit": "744f2ac39e56ee5b20e5a8da100c483409e49342",
+  "file": "parso/parser.py",
+  "function": "_add_token",
+  "cause": "_add_token catches KeyError on ordinary transition misses. Use dict.get and keep the final-state and recovery branches.",
+  "status": "confirmed",
+  "evidence": {
+    "hotspots": [
+      {
+        "file": "parso/parser.py",
+        "line": 167,
+        "function": "_add_token",
+        "calls": 54001,
+        "self_ms": 298.682
+      },
+      {
+        "file": "parso/parser.py",
+        "line": 199,
+        "function": "_pop",
+        "calls": 348000,
+        "self_ms": 135.771
+      },
+      {
+        "file": "parso/python/tokenize.py",
+        "line": 363,
+        "function": "tokenize_lines",
+        "calls": 55464,
+        "self_ms": 84.345
+      }
+    ],
+    "scale": [
+      {
+        "seconds": 0.132699758,
+        "cpu_seconds": 0.132499,
+        "peak_kib": 23356,
+        "stdout": "1b79848e7196b2b484c1301cdcc17504d3a99709ba632e988718952eb81bce60",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.207151321,
+        "cpu_seconds": 0.206938,
+        "peak_kib": 26576,
+        "stdout": "8f1c78171ec63d77e19f7e7c4991c540cd1ab6ff3166a08683744d9e843dd567",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.409336813,
+        "cpu_seconds": 0.40901,
+        "peak_kib": 32204,
+        "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.726191803,
+        "cpu_seconds": 0.725631,
+        "peak_kib": 43600,
+        "stdout": "50c2062b780de86ab7d1cd101beac3bcfa1594d188e7216c34b2159f19d4e7eb",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "repetition": "54,001 token additions and 348,000 stack pops. Positions vary, so tokens are not identical calls.",
+    "upstream": "Closed #73 discusses Cython, not transition lookup.",
+    "checks": [
+      "9bdef11ec34fa188247adb3e6a416c9ccec6c7e301c7684e94b575240d504577",
+      "f653229365b3f0160b8f0aaf7e2b3af97fd0de5fbab5134bdc22f925084fcc30"
+    ],
+    "failures": [
+      "test/test_python_errors.py::test_python_exception_matches[def f(x=3, y): pass]",
+      "test/test_python_errors.py::test_python_exception_matches[lambda x=3, y: x]",
+      "test/test_python_errors.py::test_python_exception_matches[yield from []]",
+      "test/test_python_errors.py::test_python_exception_matches[f\"{*x}\"]",
+      "test/test_python_errors.py::test_python_exception_matches[f\"{}\"]",
+      "test/test_python_errors.py::test_python_exception_matches[f\"{#}\"]",
+      "test/test_python_errors.py::test_python_exception_matches[f'{1!b}']",
+      "test/test_python_errors.py::test_python_exception_matches[f'{1:{5:{3}}}']",
+      "test/test_python_errors.py::test_python_exception_matches[f'{continue}']",
+      "test/test_python_errors.py::test_python_exception_matches[f'{1;1}']",
+      "test/test_python_errors.py::test_python_exception_matches[f'{a;}']",
+      "test/test_python_errors.py::test_python_exception_matches[f'{b\"\" \"\"}']",
+      "test/test_python_errors.py::test_python_exception_matches[f\"{'\\\\n'}\"]",
+      "test/test_python_errors.py::test_python_exception_matches[f'{1=!b}']"
+    ]
+  },
+  "before": [
+    {
+      "seconds": 0.375732478,
+      "cpu_seconds": 0.375249,
+      "peak_kib": 32276,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.333219517,
+      "cpu_seconds": 0.333002,
+      "peak_kib": 31812,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.343575477,
+      "cpu_seconds": 0.343223,
+      "peak_kib": 32168,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.337750702,
+      "cpu_seconds": 0.337449,
+      "peak_kib": 32580,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.33578464,
+      "cpu_seconds": 0.335542,
+      "peak_kib": 32016,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.33399236,
+      "cpu_seconds": 0.333656,
+      "peak_kib": 32408,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.342024526,
+      "cpu_seconds": 0.34173,
+      "peak_kib": 32076,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "after": [
+    {
+      "seconds": 0.307675505,
+      "cpu_seconds": 0.307485,
+      "peak_kib": 32168,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.301241078,
+      "cpu_seconds": 0.301078,
+      "peak_kib": 31800,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.305098772,
+      "cpu_seconds": 0.304933,
+      "peak_kib": 31764,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.309410645,
+      "cpu_seconds": 0.309009,
+      "peak_kib": 32040,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.298432756,
+      "cpu_seconds": 0.29826,
+      "peak_kib": 32020,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.299277647,
+      "cpu_seconds": 0.299091,
+      "peak_kib": 32128,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.299304998,
+      "cpu_seconds": 0.299129,
+      "peak_kib": 31916,
+      "stdout": "68abb4c59dd17704a8b421ae864a45a623ad48d028c55dc38dcfc29c2772e2b8",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "tests": {
+    "before": "1337 passed, 14 failed (same test IDs)",
+    "after": "1337 passed, 14 failed (same test IDs)"
+  },
+  "reproduce": "bash scripts/ecosystem/reproduce.sh parso",
+  "limits": "All baseline failures were in test_python_exception_matches. Round-trip source equality alone cannot establish tree equality."
+}

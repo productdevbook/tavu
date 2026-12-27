@@ -1,0 +1,286 @@
+{
+  "project": "python-hyper/h11",
+  "commit": "1c5b07581f058886c8bdd87adababd7d959dc7ca",
+  "file": "h11/_connection.py",
+  "function": "_process_event",
+  "cause": "_process_event repeatedly reads type(event). Reused it for membership and dispatch while preserving direct Request checks for narrowing.",
+  "status": "rejected",
+  "evidence": {
+    "hotspots": [
+      {
+        "file": "h11/_connection.py",
+        "line": 272,
+        "function": "_process_event",
+        "calls": 24000,
+        "self_ms": 45.517
+      },
+      {
+        "file": "h11/_events.py",
+        "line": 82,
+        "function": "__init__",
+        "calls": 12000,
+        "self_ms": 25.406
+      },
+      {
+        "file": "h11/_connection.py",
+        "line": 320,
+        "function": "_get_io_object",
+        "calls": 60000,
+        "self_ms": 22.716
+      }
+    ],
+    "scale": [
+      {
+        "seconds": 0.073720144,
+        "cpu_seconds": 0.073571,
+        "peak_kib": 12888,
+        "stdout": "e4def230ea7bc0c52e93d22c103e04bc79befd2aec32b634373bf1a04e8eb0e6",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.120740494,
+        "cpu_seconds": 0.120597,
+        "peak_kib": 12744,
+        "stdout": "348b40ebd2e9d9084e1b28ddcae102f9b3a5706ceae118f3d7ed6daae40a0a97",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.209480374,
+        "cpu_seconds": 0.209194,
+        "peak_kib": 12928,
+        "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.410852441,
+        "cpu_seconds": 0.410553,
+        "peak_kib": 12844,
+        "stdout": "c32293ea451d7d7e0c95ba5318e3cdf7f866486c3618d07b88ed7285283a0cbe",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "repetition": "24,000 events with eight type(event) evaluations per event in this client-to-server path, 168,000 repeated evaluations.",
+    "upstream": "No matching proposal found for _process_event performance.",
+    "checks": [
+      "91ea66b18c8444991393ab5f8a83d826eab42398443fb6c471c242a76da4774f",
+      "90e2895cbf36db0a54a903e5e76f46f125b30ef37ae30462dcd686b6cbc4ee6e"
+    ],
+    "discarded": {
+      "reason": "Four new mypy errors after replacing all type checks.",
+      "before": [
+        {
+          "seconds": 0.214854368,
+          "cpu_seconds": 0.213658,
+          "peak_kib": 12752,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.200454991,
+          "cpu_seconds": 0.200193,
+          "peak_kib": 12932,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.233246677,
+          "cpu_seconds": 0.232655,
+          "peak_kib": 12888,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.21536278,
+          "cpu_seconds": 0.215024,
+          "peak_kib": 12804,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.216464755,
+          "cpu_seconds": 0.216224,
+          "peak_kib": 12844,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.212140875,
+          "cpu_seconds": 0.211817,
+          "peak_kib": 12932,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.197179828,
+          "cpu_seconds": 0.196849,
+          "peak_kib": 12752,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "after": [
+        {
+          "seconds": 0.208368131,
+          "cpu_seconds": 0.208024,
+          "peak_kib": 12756,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.200609404,
+          "cpu_seconds": 0.200226,
+          "peak_kib": 12908,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.22514309,
+          "cpu_seconds": 0.223995,
+          "peak_kib": 12972,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.213738025,
+          "cpu_seconds": 0.213395,
+          "peak_kib": 12972,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.210682265,
+          "cpu_seconds": 0.21041,
+          "peak_kib": 12844,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.202444442,
+          "cpu_seconds": 0.202186,
+          "peak_kib": 12932,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.206036845,
+          "cpu_seconds": 0.205817,
+          "peak_kib": 12968,
+          "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "checks": [
+        "91ea66b18c8444991393ab5f8a83d826eab42398443fb6c471c242a76da4774f",
+        "90e2895cbf36db0a54a903e5e76f46f125b30ef37ae30462dcd686b6cbc4ee6e"
+      ]
+    }
+  },
+  "before": [
+    {
+      "seconds": 0.191077671,
+      "cpu_seconds": 0.190954,
+      "peak_kib": 12804,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.19307801,
+      "cpu_seconds": 0.192935,
+      "peak_kib": 12932,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.200601758,
+      "cpu_seconds": 0.200426,
+      "peak_kib": 12840,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.194505628,
+      "cpu_seconds": 0.194123,
+      "peak_kib": 12644,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.191660442,
+      "cpu_seconds": 0.191516,
+      "peak_kib": 12920,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.192714879,
+      "cpu_seconds": 0.192551,
+      "peak_kib": 12944,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.197928449,
+      "cpu_seconds": 0.197658,
+      "peak_kib": 12924,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "after": [
+    {
+      "seconds": 0.193716214,
+      "cpu_seconds": 0.193555,
+      "peak_kib": 13004,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.191553624,
+      "cpu_seconds": 0.191162,
+      "peak_kib": 12952,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.199766552,
+      "cpu_seconds": 0.1996,
+      "peak_kib": 12888,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.195435071,
+      "cpu_seconds": 0.195157,
+      "peak_kib": 12932,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.202669112,
+      "cpu_seconds": 0.202491,
+      "peak_kib": 12780,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.193475185,
+      "cpu_seconds": 0.193325,
+      "peak_kib": 12792,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.194377583,
+      "cpu_seconds": 0.194221,
+      "peak_kib": 12916,
+      "stdout": "b9059c98ea433f808a8b2beff998d3ce08e8b88209cd7604172c75e79fa2b706",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "tests": {
+    "before": "78 passed, mypy passed on _connection.py",
+    "after": "78 passed, mypy passed on _connection.py"
+  },
+  "reproduce": "bash scripts/ecosystem/reproduce.sh h11",
+  "limits": "Fresh connections only. The type-safe revision missed both thresholds."
+}

@@ -1,0 +1,163 @@
+{
+  "project": "fastify/fast-json-stringify",
+  "commit": "5889e630be5db30942f87a6211953644273f78a4",
+  "file": "lib/serializer.js",
+  "function": "asString",
+  "cause": "asString scans short strings and slices around quotes. Tried delegating primitive strings shorter than 42 units to JSON.stringify.",
+  "status": "rejected",
+  "evidence": {
+    "hotspots": [
+      {
+        "file": "lib/serializer.js",
+        "function": "asString",
+        "line": 93,
+        "samples": 91,
+        "sample_percent": 2.45
+      }
+    ],
+    "scale": [
+      {
+        "seconds": 0.090844761,
+        "cpu_seconds": 0.105677,
+        "peak_kib": 59472,
+        "stdout": "99b7df627e666260b528642afb225ee483bee57bab47fe1d3973f0c9caea34e6",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.135842864,
+        "cpu_seconds": 0.169582,
+        "peak_kib": 63864,
+        "stdout": "0da377ba884db0c38e1d3fa6832cb3fc1375fd89a82c4a1ae939b7add95af39a",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.222131526,
+        "cpu_seconds": 0.258797,
+        "peak_kib": 64536,
+        "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.368311108,
+        "cpu_seconds": 0.410314,
+        "peak_kib": 71652,
+        "stdout": "441af86e793d48ef18b979275c85db886a6e0fe79a97dc5817110c7669dfeb5f",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "repetition": "1,200,000 encodes over 100 rows, each repeated 12,000 times. A diagnostic V8 run without TurboFan inlining at 100 us attributed 91 samples (2.45%) to asString and 387 (10.43%) to generated anonymous0.",
+    "upstream": "Merged #592 and #946 address string serialization.",
+    "checks": [
+      "2f0dc79fe496a35d0913e06f0f5503fffd5bfbdc120e8cf4cc876a5e60368c59",
+      "8a7f506a4ae9a3c21d341f15824c82347f22606bedb979afdb228fc5891b085c"
+    ]
+  },
+  "before": [
+    {
+      "seconds": 0.2296761,
+      "cpu_seconds": 0.268785,
+      "peak_kib": 64700,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.277459305,
+      "cpu_seconds": 0.337212,
+      "peak_kib": 64908,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.278310595,
+      "cpu_seconds": 0.339731,
+      "peak_kib": 65092,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.404107257,
+      "cpu_seconds": 0.466932,
+      "peak_kib": 64652,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.33532432,
+      "cpu_seconds": 0.399116,
+      "peak_kib": 64376,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.30423272,
+      "cpu_seconds": 0.358697,
+      "peak_kib": 64580,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.342205303,
+      "cpu_seconds": 0.402657,
+      "peak_kib": 64992,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "after": [
+    {
+      "seconds": 0.217902988,
+      "cpu_seconds": 0.254638,
+      "peak_kib": 64368,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.289911856,
+      "cpu_seconds": 0.335953,
+      "peak_kib": 64436,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.336077122,
+      "cpu_seconds": 0.388519,
+      "peak_kib": 64300,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.297279912,
+      "cpu_seconds": 0.366149,
+      "peak_kib": 65004,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.286132818,
+      "cpu_seconds": 0.333977,
+      "peak_kib": 64624,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.273273076,
+      "cpu_seconds": 0.319605,
+      "peak_kib": 64432,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.418122885,
+      "cpu_seconds": 0.494706,
+      "peak_kib": 64648,
+      "stdout": "28225828d833887d08179add62160899b65f15e39e2ddc4c506f6311e2bfb2d6",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "tests": {
+    "before": "447 passed, tsd passed",
+    "after": "447 passed, tsd passed"
+  },
+  "reproduce": "bash scripts/ecosystem/reproduce.sh fast-json-stringify",
+  "limits": "Only four time wins. The default profile largely attributes inlined work to the driver. Output writing is part of the load."
+}

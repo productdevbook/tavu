@@ -1,0 +1,26 @@
+--- a/parso/parser.py
++++ b/parso/parser.py
+@@ -178,14 +178,15 @@
+         while True:
+             try:
+-                plan = stack[-1].dfa.transitions[transition]
+-                break
+-            except KeyError:
+-                if stack[-1].dfa.is_final:
+-                    self._pop()
+-                else:
+-                    self.error_recovery(token)
+-                    return
++                dfa = stack[-1].dfa
+             except IndexError:
+                 raise InternalParseError("too much input", type_, value, start_pos)
++            plan = dfa.transitions.get(transition)
++            if plan is not None:
++                break
++            if dfa.is_final:
++                self._pop()
++            else:
++                self.error_recovery(token)
++                return
+
+         stack[-1].dfa = plan.next_dfa

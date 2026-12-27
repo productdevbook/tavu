@@ -198,6 +198,8 @@ Ubuntu'da ihtiyaca göre `bolt-18 elfutils`, `binaryen wabt`, `cmake g++ make`, 
 
 ## Geliştirme ve ölçümler
 
+[On açık kaynak projesinde profil ile hızlandırma](docs/ekosistem.md) doğrulanan ve elenen değişiklikleri ham ölçümlerle birlikte sunar.
+
 ```bash
 python3 scripts/native.py
 python3 -m unittest discover -s tests -v

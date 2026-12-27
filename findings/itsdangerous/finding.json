@@ -1,0 +1,177 @@
+{
+  "project": "pallets/itsdangerous",
+  "commit": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
+  "file": "src/itsdangerous/encoding.py",
+  "function": "want_bytes",
+  "cause": "want_bytes checks whether already encoded inputs are strings. Tried returning exact bytes immediately.",
+  "status": "rejected",
+  "evidence": {
+    "hotspots": [
+      {
+        "file": "src/itsdangerous/encoding.py",
+        "line": 11,
+        "function": "want_bytes",
+        "calls": 144002,
+        "self_ms": 19.36
+      },
+      {
+        "file": "src/itsdangerous/signer.py",
+        "line": 129,
+        "function": "__init__",
+        "calls": 16000,
+        "self_ms": 17.208
+      },
+      {
+        "file": "src/itsdangerous/url_safe.py",
+        "line": 55,
+        "function": "dump_payload",
+        "calls": 16000,
+        "self_ms": 14.436
+      }
+    ],
+    "scale": [
+      {
+        "seconds": 0.127266706,
+        "cpu_seconds": 0.126828,
+        "peak_kib": 15832,
+        "stdout": "67212f0670ff63b11414f61c0a592143d890d322eee96540705b982433a049a9",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.238647825,
+        "cpu_seconds": 0.235012,
+        "peak_kib": 15668,
+        "stdout": "606a2b28103e7a06ba6dfe6d57a45007a3206573012e5819941f302cc703faf0",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.476501288,
+        "cpu_seconds": 0.475895,
+        "peak_kib": 15852,
+        "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.863435319,
+        "cpu_seconds": 0.861569,
+        "peak_kib": 15908,
+        "stdout": "ebcb075cbc2d7b3bacff854e0191b51c1ae29623391bd31c3acd1222ce339dfe",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "repetition": "144,002 calls with 64,004 distinct typed argument tuples, hence 79,998 repeats.",
+    "upstream": "Search for want_bytes found API discussions such as #110, no matching speed change.",
+    "checks": [
+      "a40b6f24a60e91bf8c26aacc79062905d7d861bccd247f83fe6cf60f3705f500",
+      "3163531f1b4280389f605f49417e3b195fc2177889430fb730b3ee167c999713"
+    ]
+  },
+  "before": [
+    {
+      "seconds": 0.438486351,
+      "cpu_seconds": 0.436601,
+      "peak_kib": 15732,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.419512693,
+      "cpu_seconds": 0.417079,
+      "peak_kib": 15772,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.466751753,
+      "cpu_seconds": 0.465417,
+      "peak_kib": 16020,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.596832556,
+      "cpu_seconds": 0.590914,
+      "peak_kib": 15848,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.578178015,
+      "cpu_seconds": 0.575526,
+      "peak_kib": 15836,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.456758078,
+      "cpu_seconds": 0.454879,
+      "peak_kib": 15624,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.484035654,
+      "cpu_seconds": 0.482643,
+      "peak_kib": 16032,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "after": [
+    {
+      "seconds": 0.423427406,
+      "cpu_seconds": 0.420107,
+      "peak_kib": 15668,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.448127076,
+      "cpu_seconds": 0.446613,
+      "peak_kib": 15856,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.497485242,
+      "cpu_seconds": 0.494206,
+      "peak_kib": 15920,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.547520395,
+      "cpu_seconds": 0.544997,
+      "peak_kib": 15936,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.566198774,
+      "cpu_seconds": 0.562621,
+      "peak_kib": 15808,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.523304349,
+      "cpu_seconds": 0.520712,
+      "peak_kib": 15788,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.537393035,
+      "cpu_seconds": 0.535441,
+      "peak_kib": 16172,
+      "stdout": "12928cf5bb9ca9d8780dc2c098265c7209d2be348065dab3b5ca42a87292ef59",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "tests": {
+    "before": "297 passed",
+    "after": "297 passed"
+  },
+  "reproduce": "bash scripts/ecosystem/reproduce.sh itsdangerous",
+  "limits": "Serialization and compression are included. The extra branch coincided with a time regression."
+}

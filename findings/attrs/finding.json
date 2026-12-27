@@ -1,0 +1,177 @@
+{
+  "project": "python-attrs/attrs",
+  "commit": "3dca08ce5bbe673d7df25f44f3dda92505d1043d",
+  "file": "src/attr/_funcs.py",
+  "function": "asdict",
+  "cause": "asdict checks for attrs metadata even on exact str and int values. Assign those scalars directly after applying any serializer.",
+  "status": "confirmed",
+  "evidence": {
+    "hotspots": [
+      {
+        "file": "src/attr/_funcs.py",
+        "line": 11,
+        "function": "asdict",
+        "calls": 80000,
+        "self_ms": 167.657
+      },
+      {
+        "file": "src/attr/_funcs.py",
+        "line": 134,
+        "function": "_asdict_anything",
+        "calls": 160000,
+        "self_ms": 51.104
+      },
+      {
+        "file": "src/attr/_funcs.py",
+        "line": 326,
+        "function": "has",
+        "calls": 240000,
+        "self_ms": 49.621
+      }
+    ],
+    "scale": [
+      {
+        "seconds": 0.084923898,
+        "cpu_seconds": 0.084745,
+        "peak_kib": 13548,
+        "stdout": "32a9149acf63f20406a1b5424e78dd0c8aa534d42f113ebc1043208669c7706a",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.140043349,
+        "cpu_seconds": 0.138811,
+        "peak_kib": 13516,
+        "stdout": "725875391e6c95ca1e23a2d7674420e2dc6c1781cffb1465bea72655704773bc",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.247208216,
+        "cpu_seconds": 0.245731,
+        "peak_kib": 13524,
+        "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.466452357,
+        "cpu_seconds": 0.465969,
+        "peak_kib": 13520,
+        "stdout": "8acee11f3f09953ec3e6d08633f64feb3db1f54a471c3cb6efe4982b6d7f5225",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "repetition": "240,000 has calls, only three arguments (str, int, list), 80,000 each.",
+    "upstream": "Upstream merged a broader atomic path in #1463. #1667 also covers fields and was closed without merging.",
+    "checks": [
+      "9934bb1ad327f191a638fe1310030c7f2e3f693d44218b8080826a7677c6116b",
+      "ca787c51d688862da91be75a73a4141db013d8e6cbe1fdbb106ef7edb10c65e0"
+    ]
+  },
+  "before": [
+    {
+      "seconds": 0.231063072,
+      "cpu_seconds": 0.230842,
+      "peak_kib": 13336,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.216817008,
+      "cpu_seconds": 0.216729,
+      "peak_kib": 13616,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.262051934,
+      "cpu_seconds": 0.261746,
+      "peak_kib": 13528,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.253096154,
+      "cpu_seconds": 0.252136,
+      "peak_kib": 13528,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.253892719,
+      "cpu_seconds": 0.253573,
+      "peak_kib": 13524,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.269542827,
+      "cpu_seconds": 0.269285,
+      "peak_kib": 13644,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.258645911,
+      "cpu_seconds": 0.258485,
+      "peak_kib": 13604,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "after": [
+    {
+      "seconds": 0.201996287,
+      "cpu_seconds": 0.20185,
+      "peak_kib": 13336,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.217545033,
+      "cpu_seconds": 0.217305,
+      "peak_kib": 13460,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.217954497,
+      "cpu_seconds": 0.21771,
+      "peak_kib": 13408,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.212002678,
+      "cpu_seconds": 0.211779,
+      "peak_kib": 13540,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.196011454,
+      "cpu_seconds": 0.19581,
+      "peak_kib": 13436,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.22071227,
+      "cpu_seconds": 0.22052,
+      "peak_kib": 13640,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.201784807,
+      "cpu_seconds": 0.201633,
+      "peak_kib": 13432,
+      "stdout": "7df51700e1439fa987416574d86e510846edd4a6cf296e4b0af95ddcef4641d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "tests": {
+    "before": "1338 passed, 8 skipped, 1 xfailed",
+    "after": "1338 passed, 8 skipped, 1 xfailed"
+  },
+  "reproduce": "bash scripts/ecosystem/reproduce.sh attrs",
+  "limits": "Check for #1463 before applying. This workload has no custom filter or serializer."
+}
