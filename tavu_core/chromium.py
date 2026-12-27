@@ -7,6 +7,7 @@ import os
 import select
 import shlex
 import signal
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -151,7 +152,7 @@ for (let j = 0; j < 300; j++) {
   root.appendChild(item);
 }
 const sum = data[4096] + root.childElementCount;
-document.title = 'ready-' + sum;
+document.title = 'ready-' + sum + '/' + performance.timeOrigin + '/' + Math.random();
 </script>"""
 
 
@@ -167,10 +168,56 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
 
-def ready(browser, targets):
+def page_titles(browser, targets):
     info = browser.call("Target.getTargets")["targetInfos"]
-    titles = {t["targetId"]: t.get("title") for t in info}
-    return all(titles.get(target) == expected for target, expected in targets.items())
+    titles = {t["targetId"]: t.get("title", "") for t in info}
+    if all(
+        titles.get(target, "").startswith(expected + "/") for target, expected in targets.items()
+    ):
+        return {target: titles[target] for target in targets}
+    return None
+
+
+def switch_pages(browser, titles, urls):
+    # Measure activation through the second animation frame, excluding attachment.
+    ids = list(titles)
+    delays = []
+    for index in dict.fromkeys((0, len(ids) // 2, len(ids) - 1)):
+        target = ids[index]
+        session = browser.call("Target.attachToTarget", {"targetId": target, "flatten": True})[
+            "sessionId"
+        ]
+        try:
+            start = time.monotonic()
+            browser.call("Target.activateTarget", {"targetId": target})
+            result = browser.call(
+                "Runtime.evaluate",
+                {
+                    "expression": """new Promise(resolve => requestAnimationFrame(() =>
+                    requestAnimationFrame(() => resolve([
+                        document.title, document.visibilityState,
+                        document.readyState, location.href, document.querySelector("main")?.childElementCount,
+                        window.data?.[4096], window.data?.length
+                    ]))))""",
+                    "returnByValue": True,
+                    "awaitPromise": True,
+                },
+                session,
+            )
+            delays.append(time.monotonic() - start)
+            if result.get("result", {}).get("value") != [
+                titles[target],
+                "visible",
+                "complete",
+                urls[target],
+                300,
+                index + 1,
+                8 * 1024 * 1024,
+            ]:
+                raise ValueError("Sekmeye dönüşte sayfa durumu değişti")
+        finally:
+            browser.call("Target.detachFromTarget", {"sessionId": session})
+    return statistics.median(delays)
 
 
 def peak_resources(samples):
@@ -188,13 +235,16 @@ def measure_pages(program, flags, port, count, sites, wait, timeout):
         start = time.monotonic()
         browser = Chromium(program, Path(profile), flags)
         try:
+            startup = time.monotonic() - start
             targets = {}
+            urls = {}
             for i in range(count):
                 host = "127.0.0.1" if sites == 1 else f"site{i % sites}.test"
                 url = f"http://{host}:{port}/?{i}"
                 target = browser.call("Target.createTarget", {"url": url, "background": True})
+                urls[target["targetId"]] = url
                 targets[target["targetId"]] = f"ready-{301 + i}"
-            while not ready(browser, targets):
+            while not (titles := page_titles(browser, targets)):
                 if time.monotonic() - start > timeout:
                     raise TimeoutError("Yerel test sayfaları yüklenemedi")
                 time.sleep(0.025)
@@ -207,12 +257,58 @@ def measure_pages(program, flags, port, count, sites, wait, timeout):
                     break
                 time.sleep(min(0.25, remaining))
                 snapshots.append(browser.resources())
-            if not ready(browser, targets):
+            switch = switch_pages(browser, titles, urls)
+            if page_titles(browser, targets) != titles:
                 raise ValueError("Test sekmelerinden biri kapandı veya yeniden yüklendi")
             metrics = peak_resources(snapshots)
-            return dict(seconds=elapsed, **metrics), browser.version
+            return dict(
+                seconds=elapsed, startup_seconds=startup, switch_seconds=switch, **metrics
+            ), browser.version
         finally:
             browser.close()
+
+
+def browser_options(tabs, sites):
+    options = {
+        "release": [],
+        "workers6": ["--renderer-process-limit=6"],
+        "workers10": ["--renderer-process-limit=10"],
+    }
+    if tabs > sites:
+        options["per-site"] = ["--process-per-site"]
+    return options
+
+
+def validate_browser(report):
+    tabs, sites = report["tabs"], report["sites"]
+    if type(tabs) is not int or type(sites) is not int or not 1 <= sites <= tabs <= 100:
+        raise ValueError("Geçersiz tarayıcı yükü")
+    options = browser_options(tabs, sites)
+    if report["recommended"] not in options or report["flags"] != options[report["recommended"]]:
+        raise ValueError("Tarayıcı ayarları seçimle uyuşmuyor")
+    samples = report["samples"]
+    if (
+        len(samples) != 1
+        or not set(samples[0]).issubset(options)
+        or report["memory"] != "anon_rss_kib"
+    ):
+        raise ValueError("Geçersiz tarayıcı adayları")
+    mode = report.get("switch_check")
+    if mode not in (None, "two-frames") or ("per-site" in samples[0] and not mode):
+        raise ValueError("Sekmeye dönüş denetimi eksik")
+    for rows in samples[0].values():
+        for row in rows:
+            if not mode and not {"startup_seconds", "switch_seconds"}.intersection(row):
+                continue
+            if (
+                not mode
+                or any(
+                    type(row.get(k)) not in (int, float) or not 0 < row[k] < float("inf")
+                    for k in ("startup_seconds", "switch_seconds")
+                )
+                or row["startup_seconds"] > row["seconds"]
+            ):
+                raise ValueError("Geçersiz tarayıcı açılış veya sekmeye dönüş süresi")
 
 
 def browser_search(a, program, target):
@@ -220,11 +316,7 @@ def browser_search(a, program, target):
 
     if not (1 <= a.sites <= a.tabs <= 100) or not (0 <= a.settle <= 300):
         raise ValueError("1 ≤ site sayısı ≤ sekme sayısı ≤ 100 ve 0 ≤ bekleme ≤ 300 gerekli")
-    options = {
-        "release": [],
-        "workers6": ["--renderer-process-limit=6"],
-        "workers10": ["--renderer-process-limit=10"],
-    }
+    options = browser_options(a.tabs, a.sites)
     if a.cases or a.verify_cases or a.stdin or a.tree_ms:
         raise ValueError("Tarayıcı testi yerel sayfalarla çalışır. --tabs ve --sites kullanın.")
     rows = {k: [] for k in options}
@@ -273,6 +365,7 @@ def browser_search(a, program, target):
         sites=a.sites,
         settle_seconds=a.settle,
         memory_sampling_ms=250,
+        switch_check="two-frames" if "switch_seconds" in medians["release"] else None,
         recommended=selected,
         flags=options[selected],
         rejected=rejected,
@@ -300,4 +393,3 @@ def browser_search(a, program, target):
         bundle.rename(target)
     print(f"Chromium · {selected} → {target / 'run'}")
     print("Yeni profil kullanılacak. Bellek ölçüsü süreçlerin tepe RssAnon toplamıdır.")
-

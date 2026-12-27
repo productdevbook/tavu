@@ -67,6 +67,10 @@ def validate_samples(report):
 def validate_report(report):
     from .optimize import EMPTY
 
+    if report["runtime"] == "chromium" and "tabs" in report:
+        from .chromium import validate_browser
+
+        validate_browser(report)
     pick = validate_samples(report)
     samples, count, memory = report["samples"], report["runs"], report["memory"]
     if report["runtime"] != "chromium" or "tabs" not in report:

@@ -265,6 +265,8 @@ def joint_choice(samples, medians, memory):
         for runs, stats in zip(samples, medians):
             base, row = stats["release"], stats[name]
             metrics = ("seconds", memory, "cpu_seconds")
+            if "switch_seconds" in base:
+                metrics += ("switch_seconds",)
             if any(base[k] <= 0 for k in metrics):
                 evidence[name].append({"passes": False, "reason": "zero-baseline"})
                 continue
@@ -277,6 +279,7 @@ def joint_choice(samples, medians, memory):
                 ratio["seconds"] <= 0.97
                 and ratio[memory] <= 0.97
                 and ratio["cpu_seconds"] <= 1.0
+                and ratio.get("switch_seconds", 1) <= 1.0
                 and wins >= math.ceil(len(runs[name]) * 2 / 3)
             )
             evidence[name].append(dict(passes=passed, ratios=ratio, paired_wins=wins))

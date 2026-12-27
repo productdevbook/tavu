@@ -1,0 +1,359 @@
+{
+  "runtime": "chromium",
+  "tavu": "2.0.0-dev.24",
+  "version": "Chrome/156.0.8078.4",
+  "tabs": 24,
+  "sites": 3,
+  "settle_seconds": 2,
+  "memory_sampling_ms": 250,
+  "switch_check": "two-frames",
+  "recommended": "workers6",
+  "flags": [
+    "--renderer-process-limit=6"
+  ],
+  "rejected": {},
+  "memory": "anon_rss_kib",
+  "medians": [
+    {
+      "release": {
+        "seconds": 2.3073316835798323,
+        "startup_seconds": 0.784424067940563,
+        "switch_seconds": 0.1345964903011918,
+        "anon_rss_kib": 1168002.0,
+        "processes": 37.0,
+        "cpu_seconds": 4.335
+      },
+      "workers6": {
+        "seconds": 1.871919946745038,
+        "startup_seconds": 0.8585817543789744,
+        "switch_seconds": 0.11782020097598433,
+        "anon_rss_kib": 657970.0,
+        "processes": 16.0,
+        "cpu_seconds": 3.075
+      },
+      "workers10": {
+        "seconds": 1.8754576994106174,
+        "startup_seconds": 0.7925424929708242,
+        "switch_seconds": 0.12938325526192784,
+        "anon_rss_kib": 757154.0,
+        "processes": 20.0,
+        "cpu_seconds": 3.3449999999999998
+      },
+      "per-site": {
+        "seconds": 1.8161283829249442,
+        "startup_seconds": 0.7941413414664567,
+        "switch_seconds": 0.14208208210766315,
+        "anon_rss_kib": 654310.0,
+        "processes": 16.0,
+        "cpu_seconds": 3.1500000000000004
+      }
+    }
+  ],
+  "samples": [
+    {
+      "release": [
+        {
+          "seconds": 2.3035309463739395,
+          "startup_seconds": 0.8132771858945489,
+          "switch_seconds": 0.12156784441322088,
+          "anon_rss_kib": 1167960,
+          "processes": 37,
+          "cpu_seconds": 4.27
+        },
+        {
+          "seconds": 1.9975828798487782,
+          "startup_seconds": 0.6051687197759748,
+          "switch_seconds": 0.11913787666708231,
+          "anon_rss_kib": 1168044,
+          "processes": 37,
+          "cpu_seconds": 4.31
+        },
+        {
+          "seconds": 2.1991973044350743,
+          "startup_seconds": 0.755570949986577,
+          "switch_seconds": 0.15933338832110167,
+          "anon_rss_kib": 1167724,
+          "processes": 37,
+          "cpu_seconds": 4.3
+        },
+        {
+          "seconds": 2.3777249678969383,
+          "startup_seconds": 0.6870817076414824,
+          "switch_seconds": 0.16787327080965042,
+          "anon_rss_kib": 1168200,
+          "processes": 37,
+          "cpu_seconds": 4.26
+        },
+        {
+          "seconds": 2.0677356515079737,
+          "startup_seconds": 0.5974793992936611,
+          "switch_seconds": 0.11837910395115614,
+          "anon_rss_kib": 1169448,
+          "processes": 37,
+          "cpu_seconds": 4.38
+        },
+        {
+          "seconds": 2.311132420785725,
+          "startup_seconds": 0.8318917294964194,
+          "switch_seconds": 0.1414168206974864,
+          "anon_rss_kib": 1167948,
+          "processes": 37,
+          "cpu_seconds": 4.38
+        },
+        {
+          "seconds": 2.7879366064444184,
+          "startup_seconds": 0.8308485839515924,
+          "switch_seconds": 0.1277761599048972,
+          "anon_rss_kib": 1167588,
+          "processes": 37,
+          "cpu_seconds": 4.36
+        },
+        {
+          "seconds": 2.6630428601056337,
+          "startup_seconds": 0.9172353409230709,
+          "switch_seconds": 0.1430052164942026,
+          "anon_rss_kib": 1168388,
+          "processes": 37,
+          "cpu_seconds": 4.39
+        }
+      ],
+      "workers6": [
+        {
+          "seconds": 2.887223633006215,
+          "startup_seconds": 1.1846064226701856,
+          "switch_seconds": 0.11763106286525726,
+          "anon_rss_kib": 655804,
+          "processes": 16,
+          "cpu_seconds": 3.18
+        },
+        {
+          "seconds": 2.1511174803599715,
+          "startup_seconds": 0.9959276458248496,
+          "switch_seconds": 0.10725604183971882,
+          "anon_rss_kib": 658288,
+          "processes": 16,
+          "cpu_seconds": 3.13
+        },
+        {
+          "seconds": 1.6919438606128097,
+          "startup_seconds": 0.7985495943576097,
+          "switch_seconds": 0.11037608981132507,
+          "anon_rss_kib": 657652,
+          "processes": 16,
+          "cpu_seconds": 3.07
+        },
+        {
+          "seconds": 1.8168512657284737,
+          "startup_seconds": 0.8025598470121622,
+          "switch_seconds": 0.13579727336764336,
+          "anon_rss_kib": 659408,
+          "processes": 16,
+          "cpu_seconds": 3.08
+        },
+        {
+          "seconds": 1.9813687838613987,
+          "startup_seconds": 0.9316378561779857,
+          "switch_seconds": 0.12062775902450085,
+          "anon_rss_kib": 656836,
+          "processes": 16,
+          "cpu_seconds": 3.05
+        },
+        {
+          "seconds": 1.8160784905776381,
+          "startup_seconds": 0.7416193820536137,
+          "switch_seconds": 0.10229011531919241,
+          "anon_rss_kib": 662700,
+          "processes": 16,
+          "cpu_seconds": 3.07
+        },
+        {
+          "seconds": 1.9269886277616024,
+          "startup_seconds": 0.9146036617457867,
+          "switch_seconds": 0.1180093390867114,
+          "anon_rss_kib": 659340,
+          "processes": 16,
+          "cpu_seconds": 3.19
+        },
+        {
+          "seconds": 1.6092490535229445,
+          "startup_seconds": 0.6758899316191673,
+          "switch_seconds": 0.14976423047482967,
+          "anon_rss_kib": 657584,
+          "processes": 16,
+          "cpu_seconds": 2.97
+        }
+      ],
+      "workers10": [
+        {
+          "seconds": 1.7537931855767965,
+          "startup_seconds": 0.7278142124414444,
+          "switch_seconds": 0.12561929691582918,
+          "anon_rss_kib": 757228,
+          "processes": 20,
+          "cpu_seconds": 3.39
+        },
+        {
+          "seconds": 1.8763389019295573,
+          "startup_seconds": 0.7860835641622543,
+          "switch_seconds": 0.13283811789005995,
+          "anon_rss_kib": 755652,
+          "processes": 20,
+          "cpu_seconds": 3.33
+        },
+        {
+          "seconds": 2.538756536319852,
+          "startup_seconds": 0.7823628149926662,
+          "switch_seconds": 0.15637358278036118,
+          "anon_rss_kib": 757080,
+          "processes": 20,
+          "cpu_seconds": 3.86
+        },
+        {
+          "seconds": 1.644288880750537,
+          "startup_seconds": 0.7990014217793941,
+          "switch_seconds": 0.11107058078050613,
+          "anon_rss_kib": 760240,
+          "processes": 20,
+          "cpu_seconds": 3.2
+        },
+        {
+          "seconds": 1.914972054772079,
+          "startup_seconds": 0.829347051680088,
+          "switch_seconds": 0.129113401286304,
+          "anon_rss_kib": 758628,
+          "processes": 20,
+          "cpu_seconds": 3.22
+        },
+        {
+          "seconds": 1.8745764968916774,
+          "startup_seconds": 0.8267275411635637,
+          "switch_seconds": 0.1270869094878435,
+          "anon_rss_kib": 758792,
+          "processes": 20,
+          "cpu_seconds": 3.36
+        },
+        {
+          "seconds": 1.9073048736900091,
+          "startup_seconds": 0.9076654342934489,
+          "switch_seconds": 0.1296531092375517,
+          "anon_rss_kib": 754884,
+          "processes": 20,
+          "cpu_seconds": 3.36
+        },
+        {
+          "seconds": 1.7447889326140285,
+          "startup_seconds": 0.7522798758000135,
+          "switch_seconds": 0.15311967208981514,
+          "anon_rss_kib": 704392,
+          "processes": 18,
+          "cpu_seconds": 3.28
+        }
+      ],
+      "per-site": [
+        {
+          "seconds": 2.0207536006346345,
+          "startup_seconds": 0.8180991699919105,
+          "switch_seconds": 0.1639190511777997,
+          "anon_rss_kib": 656904,
+          "processes": 16,
+          "cpu_seconds": 3.2
+        },
+        {
+          "seconds": 1.6586169973015785,
+          "startup_seconds": 0.676025677472353,
+          "switch_seconds": 0.11490810103714466,
+          "anon_rss_kib": 648636,
+          "processes": 16,
+          "cpu_seconds": 3.12
+        },
+        {
+          "seconds": 1.8245589062571526,
+          "startup_seconds": 0.7990962639451027,
+          "switch_seconds": 0.14377981796860695,
+          "anon_rss_kib": 654364,
+          "processes": 16,
+          "cpu_seconds": 3.16
+        },
+        {
+          "seconds": 1.5558440424501896,
+          "startup_seconds": 0.6621800623834133,
+          "switch_seconds": 0.11855129711329937,
+          "anon_rss_kib": 656412,
+          "processes": 16,
+          "cpu_seconds": 3.04
+        },
+        {
+          "seconds": 1.8621369460597634,
+          "startup_seconds": 0.7891864189878106,
+          "switch_seconds": 0.14038434624671936,
+          "anon_rss_kib": 654256,
+          "processes": 16,
+          "cpu_seconds": 3.18
+        },
+        {
+          "seconds": 1.6466005137190223,
+          "startup_seconds": 0.7538970410823822,
+          "switch_seconds": 0.11174758058041334,
+          "anon_rss_kib": 650060,
+          "processes": 16,
+          "cpu_seconds": 3.07
+        },
+        {
+          "seconds": 1.8076978595927358,
+          "startup_seconds": 0.8966297032311559,
+          "switch_seconds": 0.1518718134611845,
+          "anon_rss_kib": 651764,
+          "processes": 16,
+          "cpu_seconds": 3.14
+        },
+        {
+          "seconds": 1.9823059532791376,
+          "startup_seconds": 0.9005214720964432,
+          "switch_seconds": 0.14483599457889795,
+          "anon_rss_kib": 655928,
+          "processes": 16,
+          "cpu_seconds": 3.23
+        }
+      ]
+    }
+  ],
+  "comparison": {
+    "workers6": [
+      {
+        "passes": true,
+        "ratios": {
+          "seconds": 0.8112920912353392,
+          "anon_rss_kib": 0.5633295148467211,
+          "cpu_seconds": 0.7093425605536333,
+          "switch_seconds": 0.875358642059191
+        },
+        "paired_wins": 6
+      }
+    ],
+    "workers10": [
+      {
+        "passes": true,
+        "ratios": {
+          "seconds": 0.8128253569945517,
+          "anon_rss_kib": 0.6482471776589424,
+          "cpu_seconds": 0.7716262975778546,
+          "switch_seconds": 0.9612676747543855
+        },
+        "paired_wins": 7
+      }
+    ],
+    "per-site": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 0.7871119682746328,
+          "anon_rss_kib": 0.5601959585685641,
+          "cpu_seconds": 0.7266435986159171,
+          "switch_seconds": 1.0556150594248077
+        },
+        "paired_wins": 8
+      }
+    ]
+  },
+  "runs": 8
+}
