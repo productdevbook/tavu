@@ -126,7 +126,7 @@ Bu özellik LLVM BOLT, işlev sembolleri ve `.rela.text` gerektirir. Sunucu dene
 
 ### Hazır Linux programları
 
-`./tavu inspect ./program` komutu hedefi çalıştırmadan ELF bilgilerini gösterir. Tavu 0.6, sembolleri silinmiş programların `.gnu_debuglink` kaydını okuyabilir. Ayrı dosya başka bir klasördeyse `./tavu optimize --symbols ./arsiv/program.sym -o sonuc -- ./program veri.txt` kullanın. Sembol dosyası olmadan BOLT tarafından değiştirilebilen işlev sayıları da raporlanır. [Ayrıntılı kullanım](docs/derleme.md).
+`./tavu inspect ./program` komutu hedefi çalıştırmadan ELF bilgilerini gösterir. [Kaynak sürümündeki inceleme komutu](docs/derleme.md#macos-ve-windows-programlarını-inceleme) macOS Mach-O ve Windows PE32+ dosyalarının mimarisini de okuyabilir. Tavu 0.6, sembolleri silinmiş programların `.gnu_debuglink` kaydını okuyabilir. Ayrı dosya başka bir klasördeyse `./tavu optimize --symbols ./arsiv/program.sym -o sonuc -- ./program veri.txt` kullanın. Sembol dosyası olmadan BOLT tarafından değiştirilebilen işlev sayıları da raporlanır. [Ayrıntılı kullanım](docs/derleme.md).
 
 ## Karar nasıl verilir?
 

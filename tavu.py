@@ -272,7 +272,7 @@ def main():
     add_profile(commands)
     add_wasm(commands)
     add_compare(commands)
-    inspect = commands.add_parser("inspect", help="ELF özelliklerini çalıştırmadan göster")
+    inspect = commands.add_parser("inspect", help="ELF, PE32+ ve Mach-O başlıklarını çalıştırmadan incele")
     inspect.set_defaults(handler=inspect_command)
     inspect.add_argument("source", type=Path)
     for name, handler in (

@@ -13,6 +13,24 @@ sudo apt install python3 bolt-18 binutils time elfutils
 
 Varsayılan işlem hedef programı çalıştırmaz. BOLT makine kodunu inceler, gereksiz dallanmalar ve atlamalar gibi yerel optimizasyonları uygular. Dosya boyutu artabilir. Mevcut çıktı dosyasının üzerine yazılmaz.
 
+### macOS ve Windows programlarını inceleme
+
+Kaynak dizinindeki `tavu.py inspect` komutu x86-64 ve ARM64 programların başlıklarını hedefi çalıştırmadan okur. macOS için 64 bit Mach-O ve evrensel Mach-O, Windows için PE32+ desteklenir. Bu inceleme için Python 3.11+ yeterlidir.
+
+macOS örneği
+
+```bash
+python3 tavu.py inspect /bin/ls
+```
+
+Windows PowerShell örneği
+
+```powershell
+python tavu.py inspect "$env:SystemRoot\System32\cmd.exe"
+```
+
+JSON çıktısında `format` dosya biçimini, `bytes` dosya boyutunu, `architectures` bulunan mimarileri gösterir. Birden çok mimari varsa `arch` değeri `universal` olur. `blocked` alanı bu biçimlerde BOLT dönüşümünün neden kullanılamadığını açıklar. Başlık incelemesi dosyanın çalışabilirliğini doğrulamaz. Linux ELF raporunun alanları değişmez.
+
 ### Sembolleri silinmiş programlar
 
 Tavu, programdaki `.gnu_debuglink` adını ve `program.debug` adını önce programla aynı dizinde ve bu dizinin `.debug/` alt klasöründe arar. Sistem dizini `/usr/lib/debug/.build-id/` de taranır. İnternetten otomatik indirme yapmaz. Eşleşen Build ID gerekir. Bir GNU debuglink kaydı varsa CRC32 de eşleşmelidir. Bunlar dosya eşleştirme kontrolleridir. Yalnızca güvendiğiniz dosyaları ve dizinleri kullanın.

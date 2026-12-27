@@ -12,6 +12,8 @@ import sys
 import zlib
 from pathlib import Path
 
+from .portable import inspect_portable
+
 ROOT = Path(__file__).resolve().parents[1]
 MACHINES = {62: "x86_64", 183: "aarch64"}
 HOST = {"arm64": "aarch64", "amd64": "x86_64"}.get(
@@ -236,6 +238,10 @@ def prepare_input(original, symbols, folder, info=None):
 
 def inspect_command(a):
     path = a.source.resolve()
+    portable = inspect_portable(path)
+    if portable is not None:
+        print(json.dumps(portable, indent=2, ensure_ascii=False))
+        return
     arch = architecture(path)
     names = sections_of(path)
     identity = build_id(path)
