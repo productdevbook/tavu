@@ -90,3 +90,23 @@ class ReportTests(unittest.TestCase):
         self.assertIn("&lt;arm&gt;", html)
         self.assertIn("<td>1 024</td><td>0</td><td>—</td><td>—</td>", html)
         self.assertIn("<td>2 048</td><td>3</td><td>—</td><td>12</td>", html)
+
+    def test_section_sizes_are_escaped_and_sorted_without_changing_input(self):
+        sections = [
+            {"name": "<stub>", "file_bytes": 4},
+            {"name": "__text", "file_bytes": 1200},
+        ]
+        image = {"arch": "aarch64", "code_section_bytes": 1204, "code_sections": sections}
+        data = {
+            "files_with_possible_loop_calls": {},
+            "files": [
+                {"name": "demo", "format": "Mach-O", "images": [image]},
+            ],
+        }
+        html = page([("analysis", data)])
+        self.assertIn("<details><summary>1 204</summary>", html)
+        self.assertNotIn("<stub>", html)
+        self.assertLess(html.index("__text"), html.index("&lt;stub&gt;"))
+        self.assertEqual(sections[0]["name"], "<stub>")
+        image["code_sections"] = []
+        self.assertNotIn("<details>", page([("analysis", data)]))

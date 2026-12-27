@@ -159,7 +159,8 @@ class PortableTests(unittest.TestCase):
         page = html.read_text(encoding="utf-8")
         self.assertIn("PE32+", page)
         self.assertEqual(page.count("<td>universal</td>"), 2)
-        self.assertIn("<td>8</td>", page)
+        self.assertIn("<summary>8</summary>", page)
+        self.assertIn("<td>.text</td><td>8</td>", page)
         self.assertNotIn("Makine komutu", page)
 
     def test_invalid_headers(self):
