@@ -110,3 +110,46 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(sections[0]["name"], "<stub>")
         image["code_sections"] = []
         self.assertNotIn("<details>", page([("analysis", data)]))
+
+    def test_size_comparison(self):
+        def sample(size, arches):
+            return {
+                "files_with_possible_loop_calls": {},
+                "files": [
+                    {
+                        "name": "<demo>",
+                        "format": "Mach-O",
+                        "bytes": size,
+                        "images": [{"arch": arch, "code_section_bytes": n} for arch, n in arches],
+                    }
+                ],
+            }
+
+        old = sample(4000, [("x86_64", 100), ("arm", 500)])
+        new = sample(3000, [("arm", 512), ("other", 0)])
+        inputs = [("<old>", old), ("new", new)]
+        self.assertNotIn("Boyut farkları", page(inputs))
+        html = page(inputs, compare_sizes=True)
+        self.assertIn("&lt;old&gt;", html)
+        self.assertNotIn("<demo>", html)
+        self.assertIn("<td>Dosya</td><td>4 000</td><td>3 000</td><td>-1 000</td>", html)
+        self.assertIn("<td>Kod · arm</td><td>500</td><td>512</td><td>+12</td>", html)
+        self.assertIn("<td>100</td><td>—</td><td>Kaldırıldı</td>", html)
+        self.assertIn("<td>—</td><td>0</td><td>Eklendi</td>", html)
+
+    def test_size_comparison_rejects_partial_or_ambiguous_reports(self):
+        entry = {"name": "demo", "format": "ELF", "bytes": 10}
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work) / "out.html"
+            for bad in [
+                {"files": [entry, entry]},
+                {"files": [entry], "errors": [{}]},
+                {"files": [dict(entry, bytes=-1)]},
+                {"files": []},
+                {},
+            ]:
+                with self.assertRaises(ValueError):
+                    write_report(output, [("a", bad), ("b", bad)], compare_sizes=True)
+                self.assertFalse(output.exists())
+            with self.assertRaisesRegex(ValueError, "size-diff"):
+                write_report(output, [("a", {})], compare_sizes=True)

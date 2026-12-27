@@ -499,7 +499,67 @@ def section_body(report):
     return show_performance(report)
 
 
-def page(reports):
+def _binary_sizes(report):
+    if not isinstance(report.get("files"), list) or report.get("errors"):
+        raise ValueError("Boyut karşılaştırması için hatasız analiz raporları gerekli")
+    sizes = {}
+
+    def add(key, value):
+        if key in sizes:
+            raise ValueError(f"Birden fazla eşleşme var — {key[0]} ({key[1]})")
+        if type(value) is not int or value < 0:
+            raise ValueError("Bayt sayısı negatif olmayan bir tam sayı olmalı")
+        sizes[key] = value
+
+    for entry in report["files"]:
+        kind = entry["format"]
+        if kind not in ("ELF", "Mach-O", "PE32+"):
+            continue
+        name = entry["name"]
+        add((name, kind, None), entry["bytes"])
+        if kind != "ELF":
+            for image in entry["images"]:
+                add((name, kind, image["arch"]), image["code_section_bytes"])
+    if not sizes:
+        raise ValueError("Analiz raporunda derlenmiş program bulunamadı")
+    return sizes
+
+
+def size_diff(reports):
+    if len(reports) != 2:
+        raise ValueError("--size-diff için sırasıyla eski ve yeni iki analiz raporu gerekli")
+    before, after = (_binary_sizes(data) for _, data in reports)
+    rows = []
+    for key in dict.fromkeys([*before, *after]):
+        name, kind, arch = key
+        old, new = before.get(key), after.get(key)
+        if old is None:
+            delta = "Eklendi"
+        elif new is None:
+            delta = "Kaldırıldı"
+        else:
+            delta = f"{new - old:+,}".replace(",", " ") if new != old else "0"
+        rows.append(
+            [
+                escape(name),
+                kind,
+                "Dosya" if arch is None else "Kod · " + escape(arch),
+                "—" if old is None else f"{old:,}".replace(",", " "),
+                "—" if new is None else f"{new:,}".replace(",", " "),
+                delta,
+            ]
+        )
+    return (
+        "<section><h2>Boyut farkları (bayt)</h2>"
+        f"<p>Eski rapor: {escape(reports[0][0])} · Yeni rapor: {escape(reports[1][0])}</p>"
+        "<p>Kod bölümleri dosya boyutuna dahildir. Boyut farkı çalışma hızını göstermez.</p>"
+        + table(["Program", "Biçim", "Kapsam", "Eski", "Yeni", "Fark"], rows)
+        + "</section>"
+    )
+
+
+def page(reports, *, compare_sizes=False):
+    diff = size_diff(reports) if compare_sizes else ""
     sections = []
     links = []
     back = '<a class="back" href="#top">↑ Başa dön</a>' if len(reports) > 3 else ""
@@ -524,12 +584,12 @@ def page(reports):
 <body><main id="top"><header><div class="brand">Tavu</div><h1>Performans ölçümleri</h1>
 <p>Sürüm karşılaştırmaları medyan değerleri gösterir. Eksi değerler özgün sürüme göre azalmayı belirtir.
 Sonuçlar kullanılan makineye ve test girdilerine bağlıdır.</p></header>
-{menu}{"".join(sections)}</main></body></html>"""
+{diff}{menu}{"".join(sections)}</main></body></html>"""
 
 
-def write_report(destination, reports):
+def write_report(destination, reports, *, compare_sizes=False):
     try:
-        text = page(reports)
+        text = page(reports, compare_sizes=compare_sizes)
     except (AttributeError, IndexError, KeyError, TypeError, ArithmeticError) as error:
         raise ValueError("Karşılaştırma, profil veya analiz raporu bekleniyor") from error
     with destination.open("x", encoding="utf-8") as file:
@@ -538,7 +598,7 @@ def write_report(destination, reports):
 
 def report_command(a):
     rows = [(path.stem, json.loads(path.read_text(encoding="utf-8"))) for path in a.inputs]
-    write_report(a.output, rows)
+    write_report(a.output, rows, compare_sizes=a.size_diff)
     print(a.output.absolute())
 
 
@@ -548,4 +608,9 @@ def add_report(commands):
     )
     p.add_argument("inputs", nargs="+", type=Path)
     p.add_argument("-o", "--output", required=True, type=Path)
+    p.add_argument(
+        "--size-diff",
+        action="store_true",
+        help="İki analizdeki dosya ve kod boyutlarını karşılaştır",
+    )
     p.set_defaults(handler=report_command)
