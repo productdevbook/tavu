@@ -188,7 +188,7 @@ Sunucu ön planda kalmalı. Her iki süreç `TAVU_RUN_DIR`, istemci ayrıca `TAV
 
 `profile` desteklenen Node.js, Bun ve Python betiklerinde işlev maliyetlerini ayrı koşuda toplar. `analyze` kısa geri dallanmalarda kopyalama, bellek ayırma ve benzeri çağrı bölgelerini sayar. Statik tarama bir çağrının çalıştığını veya hatalı olduğunu göstermez. `--reuse` için kendi güvenilir tarama raporunuzu kullanın.
 
-`analyze --jobs N` aynı anda en fazla N dosya inceler (1–32, varsayılan 1). Raporlar girdi sırasını korur. Aynı içeriğe sahip ELF dosyaları ilk başarılı taramayı paylaşır. Her ek iş CPU ve bellek kullanımını artırabilir. Tek dosyada çalışma şekli değişmez.
+`analyze --jobs N` aynı anda en fazla N dosya inceler (1–32, varsayılan 1). Raporlar girdi sırasını korur. Aynı içeriğe sahip ELF dosyaları ilk başarılı taramayı paylaşır. Her ek iş CPU ve bellek kullanımını artırabilir. Tek büyük x86-64 ELF için `--jobs 2` uygun bir işlev sınırı bulursa çözümlemeyi ikiye böler. Bu seçenek geçici disk alanı kullanır. [Koşullar ve ölçümler](docs/derleme.md#tek-elf-dosyasını-iki-işle-çözümleme).
 
 Doğrudan ELF dönüşümü varsayılan olarak hedefi çalıştırmaz. WebAssembly için çalıştırıcı verilmezse yapısal testten geçen en küçük modül seçilir. Boyut, hız ve RAM farklı hedeflerdir. `binary --auto`, `memory` ve `tune` tek hedefli seçim kullanır. Ayrıntılar [ELF, CMake ve Chromium kılavuzunda](docs/derleme.md).
 

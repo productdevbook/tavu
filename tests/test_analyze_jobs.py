@@ -52,7 +52,8 @@ class AnalyzeJobsTests(unittest.TestCase):
             serial = self.run_batch(1, files, True)
         barrier = threading.Barrier(2, timeout=5)
 
-        def scan(path):
+        def scan(path, *, parallel):
+            self.assertFalse(parallel)
             barrier.wait()
             return info
 

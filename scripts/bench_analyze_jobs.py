@@ -14,13 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     files = sys.argv[1:] or ["python3", "as", "ld", "bash", "objdump", "gcc"]
-    samples = {1: [], 2: [], 4: []}
+    samples = {1: [], 2: []} if len(files) == 1 else {1: [], 2: [], 4: []}
     expected = None
     with tempfile.TemporaryDirectory() as work:
         report = Path(work) / "report.json"
         for i in range(-1, 6):
             order = list(samples)
-            for jobs in order[i % 3 :] + order[: i % 3]:
+            start_index = i % len(order)
+            for jobs in order[start_index:] + order[:start_index]:
                 cmd = [
                     sys.executable,
                     ROOT / "tavu.py",
