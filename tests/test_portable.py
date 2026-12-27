@@ -131,6 +131,29 @@ class PortableTests(unittest.TestCase):
             with self.subTest(pos=pos), self.assertRaises(ValueError):
                 inspect_portable(self.path)
 
+    def test_analyze_mixed_headers(self):
+        image = bytearray(pe(0x8664))
+        struct.pack_into("<8s8xII12xI", image, 328, b".text", 8, len(image), 0x60000020)
+        self.path.write_bytes(image + bytes(8))
+        universal = self.path.with_name("universal")
+        universal.write_bytes(fat())
+        report = self.path.with_name("report.json")
+        stdout = subprocess.check_output(
+            [sys.executable, CLI, "analyze", self.path, universal, "--report", report]
+        )
+        self.assertIn(b"8 bayt", stdout)
+        self.assertIn(b"aarch64", stdout)
+        summary = json.loads(report.read_text(encoding="utf-8"))
+        self.assertEqual(summary["elf_count"], 0)
+        self.assertEqual(summary["errors"], [])
+        windows, mac = summary["files"]
+        self.assertEqual(windows["images"][0]["code_section_bytes"], 8)
+        self.assertEqual([item["arch"] for item in mac["images"]], ["x86_64", "aarch64"])
+        for entry in summary["files"]:
+            self.assertEqual(entry["scanner"], "headers")
+            self.assertNotIn("static_counts", entry)
+            self.assertNotIn("path", entry)
+
     def test_invalid_headers(self):
         for data in [
             b"MZ",

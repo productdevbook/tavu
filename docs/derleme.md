@@ -47,6 +47,16 @@ JSON çıktısında `format` dosya biçimini, `bytes` dosya boyutunu, `architect
 
 Tablo yoksa veya boyutu sıfırsa ilgili sayı sıfırdır. Bu değerlerden işlev sayısı veya çalışma süresi çıkarılamaz. Örneğin COFF sembolleri silinmiş bir programda kayıt sayısı sıfır olsa da kod bölümleri görülebilir. İnceleme her Mach-O diliminde en fazla 4096 yükleme komutu, 4 MiB komut verisi ve 4096 kod bölümü okur.
 
+### Toplu inceleme
+
+```bash
+python3 tavu.py analyze ./program.exe ./mac-program --report tarama.json
+```
+
+`analyze` aynı raporda PE32+ ve Mach-O programlarını listeleyebilir. Her mimarinin kod bölümlerinin dosyadaki boyutları toplanır ve `images[].code_section_bytes` alanına yazılır. Evrensel bir programın dilimleri ayrı gösterilir. Boyutlara dolgu baytları da girebilir.
+
+Bu dosyalarda `scanner` değeri `headers` olur. Komutlar çözümlenmediği için `static_counts` üretilmez. ELF çağrı istatistikleri ve `--reuse` yalnızca ELF girdilerini kapsar.
+
 ### Sembolleri silinmiş programlar
 
 Tavu, programdaki `.gnu_debuglink` adını ve `program.debug` adını önce programla aynı dizinde ve bu dizinin `.debug/` alt klasöründe arar. Sistem dizini `/usr/lib/debug/.build-id/` de taranır. İnternetten otomatik indirme yapmaz. Eşleşen Build ID gerekir. Bir GNU debuglink kaydı varsa CRC32 de eşleşmelidir. Bunlar dosya eşleştirme kontrolleridir. Yalnızca güvendiğiniz dosyaları ve dizinleri kullanın.
