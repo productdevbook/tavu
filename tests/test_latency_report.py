@@ -28,6 +28,23 @@ class LatencyReportTests(unittest.TestCase):
             self.assertEqual(report["analysis"]["source"]["strategy"], "stride")
             self.assertIn("source+full-table", report["comparison"])
 
+    def test_matrix_archives(self):
+        for runtime in ("node", "bun"):
+            data = json.loads((REPORTS / f"products-matrix-{runtime}.json").read_text())
+            result = verify(data)
+            self.assertEqual(result["baseline"], "factorial")
+            self.assertEqual(len(result["comparisons"]), 15)
+            self.assertEqual({row["runtime"] for row in result["comparisons"]}, {runtime})
+            self.assertEqual(
+                result["ok"],
+                sum(
+                    trial["ok"]
+                    for group in data["trials"].values()
+                    for rows in group.values()
+                    for trial in rows
+                ),
+            )
+
     def test_selection(self):
         data = json.loads((REPORTS / "products-selection.json").read_text())
         for runtime in ("node", "bun"):
@@ -70,7 +87,7 @@ class LatencyMeasurementTests(unittest.TestCase):
         def measure(command, route, args):
             self.assertEqual(route, "products")
             self.assertTrue(args.latency)
-            return dict(
+            row = dict(
                 seconds=5,
                 ok=200,
                 errors=0,
@@ -79,6 +96,14 @@ class LatencyMeasurementTests(unittest.TestCase):
                 cpu_seconds=1 if len(command) == 3 else 2,
                 latency_us=dict(p50=1, p95=2, p99=3, max=4),
             )
+
+            if args.factorial:
+                saved = 100 if len(command) == 3 else 0
+                row.update(
+                    pss_peak_kib=1024 - saved,
+                    pss_breakdown_kib={"Pss_Anon": 900 - saved, "Pss_File": 123, "Pss_Shmem": 0},
+                )
+            return row
 
         with (
             tempfile.TemporaryDirectory() as work,
@@ -118,6 +143,42 @@ class LatencyMeasurementTests(unittest.TestCase):
             lambda d: d["trials"]["16"]["node"][0].pop("cpu_seconds"),
             lambda d: d["trials"]["1"]["bun"][0].update(cpu_seconds=float("inf")),
             lambda d: d["summary"]["64"]["node"].update(cpu_us_per_request=5),
+        ]:
+            bad = deepcopy(data)
+            change(bad)
+            with self.assertRaises(ValueError):
+                verify(bad)
+
+    def test_matrix_has_five_comparisons_per_load(self):
+        for runtime, flag in [("node", "--optimize-for-size"), ("bun", "--smol")]:
+            data = self.generate(["--source", "copy.cjs", "--factorial", runtime])
+            result = verify(data)
+            self.assertEqual(result["baseline"], "factorial")
+            self.assertEqual(result["ok"], 9600)
+            self.assertEqual(len(result["comparisons"]), 15)
+            for row in result["comparisons"]:
+                self.assertEqual(row["runtime"], runtime)
+                adds_flag = flag in row["variant"] and flag not in row["reference"]
+                self.assertEqual(row["cpu_change_pct"], -50 if adds_flag else 0)
+                self.assertEqual(row["lower_pss_trials"], 4 if adds_flag else 0)
+                self.assertEqual(
+                    row["median_paired_delta_kib"]["Pss_Anon"], -100 if adds_flag else 0
+                )
+                self.assertEqual(row["median_paired_delta_kib"]["Pss_File"], 0)
+
+    def test_matrix_rejects_mismatched_labels_or_memory(self):
+        from copy import deepcopy
+
+        data = self.generate(["--source", "copy.cjs", "--factorial", "bun"])
+        for change in [
+            lambda d: d.update(factorial="node"),
+            lambda d: d["commands"]["bun --smol"].pop(1),
+            lambda d: d["commands"]["bun+source --smol"].__setitem__(-1, "other.cjs"),
+            lambda d: d["commands"].update(extra=["bun"]),
+            lambda d: d["trials"]["64"]["bun"][0].pop("pss_breakdown_kib"),
+            lambda d: d["trials"]["1"]["bun"][1]["pss_breakdown_kib"].update(Pss_File=120),
+            lambda d: d["trials"]["16"]["bun"][2]["pss_breakdown_kib"].update(Pss_Shmem=-1),
+            lambda d: d["trials"]["16"]["bun"][3]["pss_breakdown_kib"].update(Pss_Shmem=False),
         ]:
             bad = deepcopy(data)
             change(bad)

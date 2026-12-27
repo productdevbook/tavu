@@ -66,3 +66,15 @@ class ApiBenchmarkTests(unittest.TestCase):
         row = dict(seconds=5, errors=0, pss_peak_kib=200, rss_peak_kib=400)
         rows = [dict(row, ok=10, cpu_seconds=1), dict(row, ok=90, cpu_seconds=2)]
         self.assertEqual(bench_api.summarize(rows)["cpu_us_per_request"], 30000)
+
+    def test_pss_components_from_same_snapshot(self):
+        with tempfile.TemporaryDirectory() as folder:
+            proc = Path(folder)
+            (proc / "smaps_rollup").write_text(
+                "0123-4567 ---p [rollup]\nRss: 234 kB\nPss: 200 kB\nPss_Dirty: 3 kB\n"
+                "Pss_Anon: 128 kB\nPss_File: 70 kB\nPss_Shmem: 1 kB\n"
+            )
+            self.assertEqual(
+                bench_api.memory_sample(proc),
+                {"Pss": 200, "Pss_Anon": 128, "Pss_File": 70, "Pss_Shmem": 1},
+            )

@@ -145,7 +145,7 @@ class NodeMemoryTests(unittest.TestCase):
         rejected = {}
         with patch(
             "tavu_core.optimize.source_copy",
-            side_effect=[(Path("optimized.cjs"), info), OSError("no control")],
+            return_value=(Path("optimized.cjs"), dict(info, control_error="no control")),
         ):
             variants = build_variants(
                 args, ["node", "products.cjs"], "node", Path("."), rejected, {}, []

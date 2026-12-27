@@ -4,6 +4,11 @@ set -euo pipefail
 umask 077
 out=${1:?Provide a new output directory}
 mode=${2:-gate}
+matrix=
+if [[ $mode == matrix-node || $mode == matrix-bun ]]; then
+  matrix=${mode#matrix-}
+  mode=source
+fi
 mkdir "$out"
 out=$(realpath "$out")
 tmp=$(mktemp -d)
@@ -18,6 +23,7 @@ mkdir -p "$tmp"/{bin,dist,example,out,scripts}
 cp -L "$(command -v node)" "$(command -v bun)" "$tmp/bin/"
 if [[ $mode == latency || $mode == source || $mode == low || $mode == stride ]]; then
   if [[ $mode == low || $mode == stride ]]; then touch "$tmp/example/low-memory"; fi
+  if [[ -n $matrix ]]; then printf '%s\n' "$matrix" > "$tmp/example/matrix"; fi
   cp scripts/bench_{latency,api}.py "$tmp/scripts/"
   cp example/products.cjs "$tmp/example/"
   if [[ $mode == source || $mode == low || $mode == stride ]]; then
@@ -47,7 +53,7 @@ elif [[ $mode == gate || $mode == products ]]; then
     cp example/server.cjs "$tmp/example/"
   fi
 else
-  echo 'Expected gate, products, latency, source, low or stride' >&2
+  echo 'Expected gate, products, latency, source, low, stride, matrix-node or matrix-bun' >&2
   exit 1
 fi
 go build -trimpath -o "$tmp/out/load" scripts/api_load.go
@@ -61,6 +67,7 @@ opts=()
 if [[ -f example/optimized.cjs ]]; then opts=(--source example/optimized.cjs); fi
 if [[ -f example/low-memory ]]; then opts+=(--low-memory); fi
 if [[ -f example/full.cjs ]]; then opts+=(--stride); fi
+if [[ -f example/matrix ]]; then opts+=(--factorial "$(cat example/matrix)"); fi
 python3 scripts/bench_latency.py out "${opts[@]}"
 tar -czf /tmp/reports.tgz out/latency.json
 LATENCY

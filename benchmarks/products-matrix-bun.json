@@ -1,0 +1,1149 @@
+{
+  "versions": {
+    "node": "v24.22.1",
+    "bun": "1.5.0"
+  },
+  "commands": {
+    "bun": [
+      "bun",
+      "example/products.cjs"
+    ],
+    "bun --smol": [
+      "bun",
+      "--smol",
+      "example/products.cjs"
+    ],
+    "bun+source": [
+      "bun",
+      "example/optimized.cjs"
+    ],
+    "bun+source --smol": [
+      "bun",
+      "--smol",
+      "example/optimized.cjs"
+    ]
+  },
+  "server": "0-3",
+  "client": "4-7",
+  "trials": {
+    "1": {
+      "bun": [
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 1158,
+            "p50": 98,
+            "p95": 120,
+            "p99": 160
+          },
+          "ok": 50216,
+          "seconds": 5.000011933,
+          "cpu_seconds": 2.22,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 34536,
+            "Pss_File": 28824,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 63360,
+          "rss_peak_kib": 64344
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 1354,
+            "p50": 93,
+            "p95": 113,
+            "p99": 145
+          },
+          "ok": 52865,
+          "seconds": 5.000079052,
+          "cpu_seconds": 2.02,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 33916,
+            "Pss_File": 28806,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 62722,
+          "rss_peak_kib": 64036
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 3178,
+            "p50": 93,
+            "p95": 114,
+            "p99": 151
+          },
+          "ok": 52578,
+          "seconds": 5.000078934,
+          "cpu_seconds": 2.04,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 31752,
+            "Pss_File": 28778,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 60530,
+          "rss_peak_kib": 61784
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 860,
+            "p50": 92,
+            "p95": 113,
+            "p99": 144
+          },
+          "ok": 53336,
+          "seconds": 5.000007693,
+          "cpu_seconds": 2.03,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 32536,
+            "Pss_File": 28890,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 61426,
+          "rss_peak_kib": 62688
+        }
+      ],
+      "bun --smol": [
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 2236,
+            "p50": 96,
+            "p95": 119,
+            "p99": 166
+          },
+          "ok": 50562,
+          "seconds": 5.000039269,
+          "cpu_seconds": 2.19,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 31500,
+            "Pss_File": 29010,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 60510,
+          "rss_peak_kib": 61844
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 1585,
+            "p50": 95,
+            "p95": 115,
+            "p99": 158
+          },
+          "ok": 51529,
+          "seconds": 5.000007734,
+          "cpu_seconds": 2.04,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 31316,
+            "Pss_File": 29021,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 60337,
+          "rss_peak_kib": 61512
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 1111,
+            "p50": 93,
+            "p95": 112,
+            "p99": 149
+          },
+          "ok": 52618,
+          "seconds": 5.000065544,
+          "cpu_seconds": 2.03,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 31300,
+            "Pss_File": 28967,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 60267,
+          "rss_peak_kib": 61368
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 1714,
+            "p50": 93,
+            "p95": 113,
+            "p99": 150
+          },
+          "ok": 52501,
+          "seconds": 5.000054458,
+          "cpu_seconds": 2.05,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 31628,
+            "Pss_File": 28940,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 60568,
+          "rss_peak_kib": 61620
+        }
+      ],
+      "bun+source": [
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 2242,
+            "p50": 92,
+            "p95": 117,
+            "p99": 148
+          },
+          "ok": 52912,
+          "seconds": 5.000105576,
+          "cpu_seconds": 2.05,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 32328,
+            "Pss_File": 29007,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 61335,
+          "rss_peak_kib": 62904
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 1311,
+            "p50": 86,
+            "p95": 106,
+            "p99": 130
+          },
+          "ok": 56717,
+          "seconds": 5.00004289,
+          "cpu_seconds": 1.99,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 32048,
+            "Pss_File": 29090,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 61138,
+          "rss_peak_kib": 62372
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 664,
+            "p50": 88,
+            "p95": 107,
+            "p99": 131
+          },
+          "ok": 55866,
+          "seconds": 5.000051813,
+          "cpu_seconds": 1.93,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 30516,
+            "Pss_File": 28972,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 59488,
+          "rss_peak_kib": 60976
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 3140,
+            "p50": 89,
+            "p95": 109,
+            "p99": 138
+          },
+          "ok": 55217,
+          "seconds": 5.00009121,
+          "cpu_seconds": 1.94,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 29972,
+            "Pss_File": 29067,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 59039,
+          "rss_peak_kib": 60300
+        }
+      ],
+      "bun+source --smol": [
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 1044,
+            "p50": 94,
+            "p95": 116,
+            "p99": 151
+          },
+          "ok": 52127,
+          "seconds": 5.000078966,
+          "cpu_seconds": 1.98,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 34084,
+            "Pss_File": 29212,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 63296,
+          "rss_peak_kib": 64324
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 2173,
+            "p50": 89,
+            "p95": 108,
+            "p99": 139
+          },
+          "ok": 54882,
+          "seconds": 5.000011522,
+          "cpu_seconds": 1.92,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 32804,
+            "Pss_File": 29204,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 62008,
+          "rss_peak_kib": 63288
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 2208,
+            "p50": 90,
+            "p95": 110,
+            "p99": 145
+          },
+          "ok": 54378,
+          "seconds": 5.000004399,
+          "cpu_seconds": 1.88,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 32648,
+            "Pss_File": 29172,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 61820,
+          "rss_peak_kib": 62940
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 3097,
+            "p50": 88,
+            "p95": 108,
+            "p99": 140
+          },
+          "ok": 55479,
+          "seconds": 5.000026729,
+          "cpu_seconds": 1.9,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 31952,
+            "Pss_File": 29161,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 61113,
+          "rss_peak_kib": 62224
+        }
+      ]
+    },
+    "16": {
+      "bun": [
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 4135,
+            "p50": 137,
+            "p95": 528,
+            "p99": 823
+          },
+          "ok": 439311,
+          "seconds": 5.000280693,
+          "cpu_seconds": 4.67,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 38052,
+            "Pss_File": 29061,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 67113,
+          "rss_peak_kib": 68416
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 4424,
+            "p50": 110,
+            "p95": 438,
+            "p99": 704
+          },
+          "ok": 548258,
+          "seconds": 5.000316801,
+          "cpu_seconds": 4.62,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 38308,
+            "Pss_File": 29097,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 67405,
+          "rss_peak_kib": 68904
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 4017,
+            "p50": 105,
+            "p95": 425,
+            "p99": 673
+          },
+          "ok": 562401,
+          "seconds": 5.00021695,
+          "cpu_seconds": 4.59,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 37620,
+            "Pss_File": 29084,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 66704,
+          "rss_peak_kib": 67908
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 4022,
+            "p50": 94,
+            "p95": 425,
+            "p99": 665
+          },
+          "ok": 601818,
+          "seconds": 5.000069378,
+          "cpu_seconds": 4.5,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 38060,
+            "Pss_File": 29032,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 67092,
+          "rss_peak_kib": 68172
+        }
+      ],
+      "bun --smol": [
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 8534,
+            "p50": 132,
+            "p95": 560,
+            "p99": 851
+          },
+          "ok": 428323,
+          "seconds": 5.000402163,
+          "cpu_seconds": 4.88,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 32568,
+            "Pss_File": 29151,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 61719,
+          "rss_peak_kib": 62924
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 4370,
+            "p50": 130,
+            "p95": 590,
+            "p99": 853
+          },
+          "ok": 436518,
+          "seconds": 5.000052674,
+          "cpu_seconds": 4.79,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 33680,
+            "Pss_File": 29177,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 62857,
+          "rss_peak_kib": 63992
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 4134,
+            "p50": 98,
+            "p95": 500,
+            "p99": 764
+          },
+          "ok": 540686,
+          "seconds": 5.000084277,
+          "cpu_seconds": 4.63,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 34688,
+            "Pss_File": 29190,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 63878,
+          "rss_peak_kib": 65164
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 3471,
+            "p50": 96,
+            "p95": 482,
+            "p99": 740
+          },
+          "ok": 553606,
+          "seconds": 5.000248521,
+          "cpu_seconds": 4.59,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 33964,
+            "Pss_File": 29165,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 63129,
+          "rss_peak_kib": 64196
+        }
+      ],
+      "bun+source": [
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 5007,
+            "p50": 105,
+            "p95": 468,
+            "p99": 769
+          },
+          "ok": 536863,
+          "seconds": 5.000244146,
+          "cpu_seconds": 4.46,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 37424,
+            "Pss_File": 29065,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 66489,
+          "rss_peak_kib": 67676
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 4018,
+            "p50": 100,
+            "p95": 473,
+            "p99": 791
+          },
+          "ok": 551195,
+          "seconds": 5.000055369,
+          "cpu_seconds": 4.37,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 38240,
+            "Pss_File": 29016,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 67256,
+          "rss_peak_kib": 68252
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 5588,
+            "p50": 82,
+            "p95": 416,
+            "p99": 699
+          },
+          "ok": 657976,
+          "seconds": 5.000084389,
+          "cpu_seconds": 4.23,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 37884,
+            "Pss_File": 29059,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 66943,
+          "rss_peak_kib": 68264
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 3419,
+            "p50": 91,
+            "p95": 421,
+            "p99": 713
+          },
+          "ok": 613491,
+          "seconds": 5.000151659,
+          "cpu_seconds": 4.36,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 37080,
+            "Pss_File": 29061,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 66141,
+          "rss_peak_kib": 67412
+        }
+      ],
+      "bun+source --smol": [
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 5505,
+            "p50": 114,
+            "p95": 564,
+            "p99": 848
+          },
+          "ok": 484701,
+          "seconds": 5.000163652,
+          "cpu_seconds": 4.63,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 33996,
+            "Pss_File": 29154,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 63150,
+          "rss_peak_kib": 64232
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 3667,
+            "p50": 84,
+            "p95": 469,
+            "p99": 715
+          },
+          "ok": 618278,
+          "seconds": 5.000171485,
+          "cpu_seconds": 4.41,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 34264,
+            "Pss_File": 29190,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 63454,
+          "rss_peak_kib": 64708
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 3411,
+            "p50": 75,
+            "p95": 429,
+            "p99": 688
+          },
+          "ok": 677917,
+          "seconds": 5.000035553,
+          "cpu_seconds": 4.34,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 33144,
+            "Pss_File": 29190,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 62334,
+          "rss_peak_kib": 63416
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 3739,
+            "p50": 78,
+            "p95": 440,
+            "p99": 714
+          },
+          "ok": 652247,
+          "seconds": 5.000056759,
+          "cpu_seconds": 4.36,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 33652,
+            "Pss_File": 29227,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 62879,
+          "rss_peak_kib": 63876
+        }
+      ]
+    },
+    "64": {
+      "bun": [
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 14939,
+            "p50": 558,
+            "p95": 1530,
+            "p99": 2120
+          },
+          "ok": 473532,
+          "seconds": 5.000297976,
+          "cpu_seconds": 5.13,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 48092,
+            "Pss_File": 29147,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 77239,
+          "rss_peak_kib": 78868
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 22005,
+            "p50": 337,
+            "p95": 951,
+            "p99": 1420
+          },
+          "ok": 769958,
+          "seconds": 5.000567119,
+          "cpu_seconds": 5.04,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 53344,
+            "Pss_File": 29161,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 82505,
+          "rss_peak_kib": 84092
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 24977,
+            "p50": 369,
+            "p95": 1020,
+            "p99": 1500
+          },
+          "ok": 709786,
+          "seconds": 5.000349327,
+          "cpu_seconds": 4.99,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 52744,
+            "Pss_File": 29077,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 81821,
+          "rss_peak_kib": 83384
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 28411,
+            "p50": 392,
+            "p95": 1130,
+            "p99": 1650
+          },
+          "ok": 661271,
+          "seconds": 5.001005878,
+          "cpu_seconds": 4.95,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 53436,
+            "Pss_File": 29100,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 82536,
+          "rss_peak_kib": 83944
+        }
+      ],
+      "bun --smol": [
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 47015,
+            "p50": 511,
+            "p95": 1500,
+            "p99": 2160
+          },
+          "ok": 496106,
+          "seconds": 5.000831381,
+          "cpu_seconds": 5.2,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 40292,
+            "Pss_File": 29333,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 69625,
+          "rss_peak_kib": 71152
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 20054,
+            "p50": 433,
+            "p95": 1300,
+            "p99": 1920
+          },
+          "ok": 586308,
+          "seconds": 5.000406343,
+          "cpu_seconds": 5.19,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 40752,
+            "Pss_File": 29285,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 70037,
+          "rss_peak_kib": 71576
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 32362,
+            "p50": 404,
+            "p95": 1220,
+            "p99": 1790
+          },
+          "ok": 627472,
+          "seconds": 5.00080183,
+          "cpu_seconds": 5.03,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 39352,
+            "Pss_File": 29367,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 68719,
+          "rss_peak_kib": 70060
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 32196,
+            "p50": 405,
+            "p95": 1240,
+            "p99": 1950
+          },
+          "ok": 619783,
+          "seconds": 5.000466391,
+          "cpu_seconds": 5.09,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 41024,
+            "Pss_File": 29059,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 70083,
+          "rss_peak_kib": 71528
+        }
+      ],
+      "bun+source": [
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 25343,
+            "p50": 365,
+            "p95": 1170,
+            "p99": 1670
+          },
+          "ok": 664580,
+          "seconds": 5.0004118,
+          "cpu_seconds": 4.96,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 44744,
+            "Pss_File": 29144,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 73888,
+          "rss_peak_kib": 75464
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 21079,
+            "p50": 362,
+            "p95": 1090,
+            "p99": 1650
+          },
+          "ok": 720415,
+          "seconds": 5.000662858,
+          "cpu_seconds": 4.88,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 43656,
+            "Pss_File": 29216,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 72872,
+          "rss_peak_kib": 74552
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 30347,
+            "p50": 321,
+            "p95": 1090,
+            "p99": 1670
+          },
+          "ok": 768374,
+          "seconds": 5.000269421,
+          "cpu_seconds": 4.68,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 45852,
+            "Pss_File": 29132,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 74984,
+          "rss_peak_kib": 76540
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 38870,
+            "p50": 277,
+            "p95": 962,
+            "p99": 1440
+          },
+          "ok": 861304,
+          "seconds": 5.000355423,
+          "cpu_seconds": 4.78,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 49084,
+            "Pss_File": 29257,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 78341,
+          "rss_peak_kib": 79836
+        }
+      ],
+      "bun+source --smol": [
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 29126,
+            "p50": 390,
+            "p95": 1240,
+            "p99": 1840
+          },
+          "ok": 650337,
+          "seconds": 5.001031244,
+          "cpu_seconds": 4.99,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 43056,
+            "Pss_File": 29342,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 72398,
+          "rss_peak_kib": 73904
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 18991,
+            "p50": 233,
+            "p95": 927,
+            "p99": 1430
+          },
+          "ok": 969586,
+          "seconds": 5.000534564,
+          "cpu_seconds": 4.82,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 41688,
+            "Pss_File": 29267,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 70955,
+          "rss_peak_kib": 72068
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 49609,
+            "p50": 328,
+            "p95": 1130,
+            "p99": 1700
+          },
+          "ok": 743369,
+          "seconds": 5.000673344,
+          "cpu_seconds": 4.83,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 41492,
+            "Pss_File": 29372,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 70864,
+          "rss_peak_kib": 72404
+        },
+        {
+          "errors": 0,
+          "latency_us": {
+            "max": 16126,
+            "p50": 299,
+            "p95": 1140,
+            "p99": 1720
+          },
+          "ok": 778607,
+          "seconds": 5.00029756,
+          "cpu_seconds": 4.75,
+          "pss_breakdown_kib": {
+            "Pss_Anon": 39036,
+            "Pss_File": 29188,
+            "Pss_Shmem": 0
+          },
+          "pss_peak_kib": 68224,
+          "rss_peak_kib": 69652
+        }
+      ]
+    }
+  },
+  "factorial": "bun",
+  "summary": {
+    "1": {
+      "bun": {
+        "ok": 208995,
+        "errors": 0,
+        "rps": 10449.7,
+        "median_peak_pss_mib": 60.62,
+        "max_rss_mib": 62.84,
+        "cpu_us_per_request": 39.762,
+        "median_trial_latency_us": {
+          "p50": 93.0,
+          "p95": 113.5,
+          "p99": 148.0
+        },
+        "max_latency_us": 3178
+      },
+      "bun --smol": {
+        "ok": 207210,
+        "errors": 0,
+        "rps": 10360.4,
+        "median_peak_pss_mib": 59.01,
+        "max_rss_mib": 60.39,
+        "cpu_us_per_request": 40.104,
+        "median_trial_latency_us": {
+          "p50": 94.0,
+          "p95": 114.0,
+          "p99": 154.0
+        },
+        "max_latency_us": 2236
+      },
+      "bun+source": {
+        "ok": 220712,
+        "errors": 0,
+        "rps": 11035.4,
+        "median_peak_pss_mib": 58.9,
+        "max_rss_mib": 61.43,
+        "cpu_us_per_request": 35.839,
+        "median_trial_latency_us": {
+          "p50": 88.5,
+          "p95": 108.0,
+          "p99": 134.5
+        },
+        "max_latency_us": 3140
+      },
+      "bun+source --smol": {
+        "ok": 216866,
+        "errors": 0,
+        "rps": 10843.2,
+        "median_peak_pss_mib": 60.46,
+        "max_rss_mib": 62.82,
+        "cpu_us_per_request": 35.414,
+        "median_trial_latency_us": {
+          "p50": 89.5,
+          "p95": 109.0,
+          "p99": 142.5
+        },
+        "max_latency_us": 3097
+      }
+    },
+    "16": {
+      "bun": {
+        "ok": 2151788,
+        "errors": 0,
+        "rps": 107584.6,
+        "median_peak_pss_mib": 65.53,
+        "max_rss_mib": 67.29,
+        "cpu_us_per_request": 8.542,
+        "median_trial_latency_us": {
+          "p50": 107.5,
+          "p95": 431.5,
+          "p99": 688.5
+        },
+        "max_latency_us": 4424
+      },
+      "bun --smol": {
+        "ok": 1959133,
+        "errors": 0,
+        "rps": 97952.8,
+        "median_peak_pss_mib": 61.52,
+        "max_rss_mib": 63.64,
+        "cpu_us_per_request": 9.642,
+        "median_trial_latency_us": {
+          "p50": 114.0,
+          "p95": 530.0,
+          "p99": 807.5
+        },
+        "max_latency_us": 8534
+      },
+      "bun+source": {
+        "ok": 2359525,
+        "errors": 0,
+        "rps": 117973.1,
+        "median_peak_pss_mib": 65.15,
+        "max_rss_mib": 66.66,
+        "cpu_us_per_request": 7.383,
+        "median_trial_latency_us": {
+          "p50": 95.5,
+          "p95": 444.5,
+          "p99": 741.0
+        },
+        "max_latency_us": 5588
+      },
+      "bun+source --smol": {
+        "ok": 2433143,
+        "errors": 0,
+        "rps": 121654.5,
+        "median_peak_pss_mib": 61.54,
+        "max_rss_mib": 63.19,
+        "cpu_us_per_request": 7.291,
+        "median_trial_latency_us": {
+          "p50": 81.0,
+          "p95": 454.5,
+          "p99": 714.5
+        },
+        "max_latency_us": 5505
+      }
+    },
+    "64": {
+      "bun": {
+        "ok": 2614547,
+        "errors": 0,
+        "rps": 130712.8,
+        "median_peak_pss_mib": 80.24,
+        "max_rss_mib": 82.12,
+        "cpu_us_per_request": 7.692,
+        "median_trial_latency_us": {
+          "p50": 380.5,
+          "p95": 1075.0,
+          "p99": 1575.0
+        },
+        "max_latency_us": 28411
+      },
+      "bun --smol": {
+        "ok": 2329669,
+        "errors": 0,
+        "rps": 116468.9,
+        "median_peak_pss_mib": 68.19,
+        "max_rss_mib": 69.9,
+        "cpu_us_per_request": 8.804,
+        "median_trial_latency_us": {
+          "p50": 419.0,
+          "p95": 1270.0,
+          "p99": 1935.0
+        },
+        "max_latency_us": 47015
+      },
+      "bun+source": {
+        "ok": 3014673,
+        "errors": 0,
+        "rps": 150720.8,
+        "median_peak_pss_mib": 72.69,
+        "max_rss_mib": 77.96,
+        "cpu_us_per_request": 6.402,
+        "median_trial_latency_us": {
+          "p50": 341.5,
+          "p95": 1090.0,
+          "p99": 1660.0
+        },
+        "max_latency_us": 38870
+      },
+      "bun+source --smol": {
+        "ok": 3141899,
+        "errors": 0,
+        "rps": 157075.0,
+        "median_peak_pss_mib": 69.25,
+        "max_rss_mib": 72.17,
+        "cpu_us_per_request": 6.171,
+        "median_trial_latency_us": {
+          "p50": 313.5,
+          "p95": 1135.0,
+          "p99": 1710.0
+        },
+        "max_latency_us": 49609
+      }
+    }
+  }
+}

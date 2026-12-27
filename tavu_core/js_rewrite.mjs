@@ -3,7 +3,7 @@
 import {readFileSync, writeFileSync} from "node:fs"
 import {parse} from "./vendor/acorn.mjs"
 
-const [input, output, mode] = process.argv.slice(2)
+const [input, output, mode, controlPath] = process.argv.slice(2)
 const code = readFileSync(input, "utf8")
 const options = {ecmaVersion: "latest", locations: true, allowHashBang: true}
 let ast
@@ -247,22 +247,23 @@ function staticJson() {
       const arg = key.id.name
       const factory = mode === "--keep-table" ? undefined : strideFactory(make, fields, filter.body.left.property.name, size, refs)
       const select = factory ? `const ${rows.id.name} = ${table.id.name}(${arg});` : cut(statements[i])
-      const replacement = `const ${value} = ${cache}.get(${arg}) ?? (() => {
-    ${select}
+      const render = selection => `const ${value} = ${cache}.get(${arg}) ?? (() => {
+    ${selection}
     ${cut(statements[i+1])}
     ${cut(statements[i+2])}
     if (${rows.id.name}.length && ${cache}.size < 64 && ${value}.length <= 32768)
       ${cache}.set(${arg}, ${value})
     return ${value}
   })();`
-      match = {start:statements[i].start,end:statements[i+2].end,replacement,
+      match = {start:statements[i].start,end:statements[i+2].end,replacement:render(select),
+        control:factory && mode === "--with-control" ? render(cut(statements[i])) : undefined,
         line:statements[i].loc.start.line,rule:"static-table-json",factory}
     }
   })
   if (match) {
     const edits = [match,{start:stmt.end,end:stmt.end,replacement:";\nconst "+cache+" = new Map();"}]
     if (match.factory)
-      edits.push({start:table.init.start,end:table.init.end,replacement:match.factory})
+      edits.push({start:table.init.start,end:table.init.end,replacement:match.factory, strideOnly:true})
     return edits
   }
 }
@@ -361,12 +362,28 @@ if (skip) edits.length = 0
 else if (!edits.length) edits.push(...(staticJson() ?? ownedJson() ?? []))
 // Never combine overlapping replacements.
 if (edits.some((a,i)=>edits.some((b,j)=>i!==j && a.start<b.end && b.start<a.end))) edits.length = 0
-let text = code
-for (const e of edits.sort((a,b)=>b.start-a.start))
-  text = text.slice(0,e.start) + e.replacement + text.slice(e.end)
-if (edits.length) {
+edits.sort((a,b)=>b.start-a.start)
+function writeCopy(path, control = false) {
+  let text = code
+  for (const edit of edits) {
+    if (control && edit.strideOnly) continue
+    const replacement = control ? edit.control ?? edit.replacement : edit.replacement
+    text = text.slice(0,edit.start) + replacement + text.slice(edit.end)
+  }
   parse(text, {...options, sourceType:ast.sourceType})
-  writeFileSync(output, text, {flag: "wx"})
+  writeFileSync(path, text, {flag: "wx"})
 }
+
 const changes = edits.filter(e=>e.rule)
-console.log(JSON.stringify({lines:changes.map(e=>e.line), rules:changes.map(e=>e.rule), strategy:changes.some(e=>e.factory) ? "stride" : undefined, skip, type:ast.sourceType}))
+const strategy = changes.some(e=>e.factory) ? "stride" : undefined
+const result = {lines:changes.map(e=>e.line), rules:changes.map(e=>e.rule), strategy, skip, type:ast.sourceType}
+if (edits.length) writeCopy(output)
+if (strategy && mode === "--with-control") {
+  try {
+    writeCopy(controlPath, true)
+    result.control = true
+  } catch (error) {
+    result.control_error = error.code ?? error.message
+  }
+}
+console.log(JSON.stringify(result))

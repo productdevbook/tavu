@@ -19,6 +19,8 @@ Kaynak dönüşümü için `.js`, `.mjs` veya `.cjs` dosyasını doğrudan `node
 
 Yeni `copy-sum` kuralı, bir döngüde her adımda kopyalanan ve ardından yalnızca sayısal toplam almak için kullanılan yerel diziyi kaldırır. [Örnek işlevde](example/copy-sum.cjs) aynı sırada doğrudan toplama yapar. `--no-source` kaynak değişikliklerini kapatır. `--no-combine` birleşik denemeleri kapatır.
 
+[Kaynak dönüşümü ve bellek ayarı](docs/products-matrix.md) deneyinde dört komut aynı makinede karşılaştırılır. `./tavu latency-report benchmarks/products-matrix-bun.json` ile hangi koşulda belleğin azaldığını görebilirsiniz.
+
 [İstenen kategorinin satırlarını üretme](docs/products-stride.md) deneyinde Tavu tüm tabloyu bellekte tutan eski yöntemle yeni yöntemi ayrı ayrı ölçer. İki kopyayı aynı çalıştırıcı ayarlarıyla karşılaştırmak için `./tavu latency-report benchmarks/products-stride-paired.json` kullanın.
 
 [Sabit ürün tablosu deneyi](docs/products.md) Node.js ve Bun için üç yük düzeyinde istek sayısını, RAM tüketimini ve p99 gecikmesini karşılaştırır. Tavu ölçümlerde yeterli kazanç sağlayamayan dönüşümü uygulamaz. [Düşük bellek deneyi](docs/products-low.md) için `./tavu latency-report benchmarks/products-low-namespace.json` komutu istek başına CPU değişimini de gösterir.

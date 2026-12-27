@@ -1,4 +1,4 @@
 """Tavu Linux optimization tools."""
 
-VERSION = "2.0.0-dev.22"
+VERSION = "2.0.0-dev.23"
 

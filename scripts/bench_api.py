@@ -15,6 +15,15 @@ def cpu_ticks(proc):
     return int(fields[11]) + int(fields[12])
 
 
+def memory_sample(proc):
+    fields = {}
+    for line in (proc / "smaps_rollup").read_text().splitlines():
+        key, _, value = line.partition(":")
+        if key in {"Pss", "Pss_Anon", "Pss_File", "Pss_Shmem"}:
+            fields[key] = int(value.split()[0])
+    return fields
+
+
 def measure(command, route, args):
     with tempfile.TemporaryDirectory() as state:
         env = dict(os.environ, TAVU_RUN_DIR=state)
@@ -36,15 +45,15 @@ def measure(command, route, args):
                 if json.loads(warm)["errors"]:
                     raise RuntimeError(warm)
                 proc = Path("/proc") / str(server.pid)
-                peak = 0
+                peak = {}
                 start_cpu = cpu_ticks(proc)
                 with subprocess.Popen(
                     [*client, "-duration", "5s"], env=env, stdout=subprocess.PIPE
                 ) as load:
                     while load.poll() is None:
-                        for line in (proc / "smaps_rollup").read_text().splitlines():
-                            if line.startswith("Pss:"):
-                                peak = max(peak, int(line.split()[1]))
+                        sample = memory_sample(proc)
+                        if sample["Pss"] > peak.get("Pss", 0):
+                            peak = sample
                         time.sleep(0.04)
                     if load.returncode or not peak:
                         raise RuntimeError("Incomplete load or missing memory measurement")
@@ -55,7 +64,11 @@ def measure(command, route, args):
                     for line in (proc / "status").read_text().splitlines()
                     if line.startswith("VmHWM:")
                 )
-                return dict(**result, pss_peak_kib=peak, rss_peak_kib=int(hwm.split()[1]))
+                if getattr(args, "factorial", None):
+                    result["pss_breakdown_kib"] = {
+                        k: peak[k] for k in ("Pss_Anon", "Pss_File", "Pss_Shmem")
+                    }
+                return dict(**result, pss_peak_kib=peak["Pss"], rss_peak_kib=int(hwm.split()[1]))
             finally:
                 server.terminate()
                 try:

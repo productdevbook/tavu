@@ -85,12 +85,77 @@ def check_commands(data):
     return variants, True
 
 
+PSS_FIELDS = ("Pss_Anon", "Pss_File", "Pss_Shmem")
+
+
+def factorial_pairs(data):
+    runtime = data["factorial"]
+    if runtime not in LOW_MEMORY:
+        raise ValueError("Bilinmeyen çalıştırıcı")
+    flag = LOW_MEMORY[runtime]
+    flagged = f"{runtime} {flag}"
+    source = runtime + "+source"
+    both = f"{source} {flag}"
+    commands = data["commands"]
+    if (
+        not isinstance(commands, dict)
+        or not isinstance(commands.get(source), list)
+        or len(commands[source]) != 2
+    ):
+        raise ValueError("Eksik dönüşüm komutu")
+    original = "example/products.cjs"
+    target = commands[source][1]
+    if not isinstance(target, str) or not target or Path(target) == Path(original):
+        raise ValueError("Geçersiz dönüşüm yolu")
+    if commands != {
+        runtime: [runtime, original],
+        flagged: [runtime, flag, original],
+        source: [runtime, target],
+        both: [runtime, flag, target],
+    }:
+        raise ValueError("Dört deney komutu birbiriyle uyuşmuyor")
+    return [(runtime, flagged), (runtime, source), (runtime, both), (source, both), (flagged, both)]
+
+
+def check_breakdown(rows):
+    for row in rows:
+        parts = row.get("pss_breakdown_kib")
+        if (
+            not isinstance(parts, dict)
+            or set(parts) != set(PSS_FIELDS)
+            or any(type(value) is not int or value < 0 for value in parts.values())
+        ):
+            raise ValueError("Geçersiz PSS bileşeni")
+        # smaps_rollup truncates the total and the three components separately.
+        if not 0 <= row["pss_peak_kib"] - sum(parts.values()) <= 2:
+            raise ValueError("Tepe PSS ve bileşenleri uyuşmuyor")
+
+
+def peak_changes(before, after):
+    pairs = list(zip(before, after, strict=True))
+    return dict(
+        lower_pss_trials=sum(b["pss_peak_kib"] < a["pss_peak_kib"] for a, b in pairs),
+        median_paired_delta_kib={
+            field: median(
+                b["pss_breakdown_kib"][field] - a["pss_breakdown_kib"][field] for a, b in pairs
+            )
+            for field in PSS_FIELDS
+        },
+    )
+
+
 def verify(data):
     groups = data["trials"]
     if set(groups) != {"1", "16", "64"} or set(data["summary"]) != set(groups):
         raise ValueError("Eksik yük düzeyi")
-    variants, with_cpu = check_commands(data)
-    expected = set(variants) | set(variants.values())
+    matrix = "factorial" in data
+    if matrix:
+        pairs = factorial_pairs(data)
+        with_cpu = True
+    else:
+        variants, with_cpu = check_commands(data)
+        pairs = list(variants.items())
+    expected = {name for pair in pairs for name in pair}
     comparisons = []
     for workers, entries in groups.items():
         if set(entries) != expected or set(data["summary"][workers]) != expected:
@@ -98,22 +163,28 @@ def verify(data):
         results = {name: check_group(rows, with_cpu) for name, rows in entries.items()}
         if results != data["summary"][workers]:
             raise ValueError("Ham ölçümler kaydedilen özeti doğrulamıyor")
-        for runtime, variant in variants.items():
-            a, b = results[runtime], results[variant]
+        if matrix:
+            for rows in entries.values():
+                check_breakdown(rows)
+        for reference, variant in pairs:
+            a, b = results[reference], results[variant]
             wins = sum(
                 y["ok"] / y["seconds"] > x["ok"] / x["seconds"]
-                for x, y in zip(entries[runtime], entries[variant], strict=True)
+                for x, y in zip(entries[reference], entries[variant], strict=True)
             )
-            cpu = {}
+            extra = {}
+            if matrix:
+                extra = peak_changes(entries[reference], entries[variant])
+                extra["reference"] = reference
             if with_cpu:
-                cpu["cpu_change_pct"] = round(
+                extra["cpu_change_pct"] = round(
                     100 * (b["cpu_us_per_request"] / a["cpu_us_per_request"] - 1), 2
                 )
             comparisons.append(
                 dict(
-                    **cpu,
+                    **extra,
                     concurrency=int(workers),
-                    runtime=runtime,
+                    runtime=data["factorial"] if matrix else reference,
                     variant=variant,
                     faster_trials=wins,
                     rps_change_pct=round(100 * (b["rps"] / a["rps"] - 1), 2),
@@ -132,7 +203,9 @@ def verify(data):
                 )
             )
     return dict(
-        baseline="full-table" if "node+stride " + LOW_MEMORY["node"] in expected else "original",
+        baseline="factorial"
+        if matrix
+        else ("full-table" if "node+stride " + LOW_MEMORY["node"] in expected else "original"),
         ok=sum(r["ok"] for group in data["summary"].values() for r in group.values()),
         comparisons=comparisons,
     )
@@ -149,13 +222,18 @@ def command(args):
     if result["baseline"] == "full-table":
         print("Referans · Aynı çalıştırıcı ayarlarıyla tüm satırları tutan JSON önbelleği")
     print(f"Doğrulanan yanıt sayısı {result['ok']} · Değişimler yüzde olarak gösterilir")
-    print("Eşzamanlı   İstek/sn   CPU/istek   Tepe PSS      p99   Hızlı tur   Aday")
+    matrix = result["baseline"] == "factorial"
+    label = "PSS düştü   Referans → Aday" if matrix else "Aday"
+    print(f"Eşzamanlı   İstek/sn   CPU/istek   Tepe PSS      p99   Hızlı tur   {label}")
     for row in result["comparisons"]:
+        label = row["variant"]
+        if matrix:
+            label = f"{row['lower_pss_trials']:>7}/4   {row['reference']} → {label}"
         cpu = f"{row['cpu_change_pct']:+.2f}" if "cpu_change_pct" in row else "—"
         print(
             f"{row['concurrency']:>9} {row['rps_change_pct']:>10.2f} {cpu:>11} "
             f"{row['pss_change_pct']:>10.2f} {row['p99_change_pct']:>8.2f} "
-            f"{row['faster_trials']:>9}/4   {row['variant']}"
+            f"{row['faster_trials']:>9}/4   {label}"
         )
 
 

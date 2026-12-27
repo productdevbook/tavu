@@ -1,0 +1,207 @@
+{
+  "node": {
+    "version": "v24.22.1",
+    "samples": {
+      "separate": [
+        {
+          "wall_ms": 305.542,
+          "cpu_ms": 162.819
+        },
+        {
+          "wall_ms": 244.19,
+          "cpu_ms": 162.085
+        },
+        {
+          "wall_ms": 487.584,
+          "cpu_ms": 172.898
+        },
+        {
+          "wall_ms": 196.04,
+          "cpu_ms": 157.131
+        },
+        {
+          "wall_ms": 554.921,
+          "cpu_ms": 164.731
+        },
+        {
+          "wall_ms": 195.563,
+          "cpu_ms": 156.896
+        },
+        {
+          "wall_ms": 243.807,
+          "cpu_ms": 155.554
+        },
+        {
+          "wall_ms": 532.527,
+          "cpu_ms": 169.375
+        },
+        {
+          "wall_ms": 181.59,
+          "cpu_ms": 157.565
+        },
+        {
+          "wall_ms": 213.056,
+          "cpu_ms": 154.749
+        }
+      ],
+      "single": [
+        {
+          "wall_ms": 143.173,
+          "cpu_ms": 85.739
+        },
+        {
+          "wall_ms": 132.753,
+          "cpu_ms": 83.909
+        },
+        {
+          "wall_ms": 127.7,
+          "cpu_ms": 86.512
+        },
+        {
+          "wall_ms": 95.377,
+          "cpu_ms": 81.388
+        },
+        {
+          "wall_ms": 121.891,
+          "cpu_ms": 83.356
+        },
+        {
+          "wall_ms": 88.631,
+          "cpu_ms": 79.381
+        },
+        {
+          "wall_ms": 83.767,
+          "cpu_ms": 77.251
+        },
+        {
+          "wall_ms": 204.662,
+          "cpu_ms": 86.698
+        },
+        {
+          "wall_ms": 181.55,
+          "cpu_ms": 84.459
+        },
+        {
+          "wall_ms": 139.826,
+          "cpu_ms": 85.241
+        }
+      ]
+    },
+    "medians": {
+      "separate": {
+        "wall_ms": 243.99849999999998,
+        "cpu_ms": 159.825
+      },
+      "single": {
+        "wall_ms": 130.2265,
+        "cpu_ms": 84.184
+      }
+    }
+  },
+  "bun": {
+    "version": "1.5.0",
+    "samples": {
+      "separate": [
+        {
+          "wall_ms": 104.282,
+          "cpu_ms": 96.927
+        },
+        {
+          "wall_ms": 127.004,
+          "cpu_ms": 96.581
+        },
+        {
+          "wall_ms": 138.674,
+          "cpu_ms": 94.2
+        },
+        {
+          "wall_ms": 122.549,
+          "cpu_ms": 92.317
+        },
+        {
+          "wall_ms": 112.062,
+          "cpu_ms": 92.748
+        },
+        {
+          "wall_ms": 144.877,
+          "cpu_ms": 96.337
+        },
+        {
+          "wall_ms": 217.44,
+          "cpu_ms": 103.887
+        },
+        {
+          "wall_ms": 168.348,
+          "cpu_ms": 88.526
+        },
+        {
+          "wall_ms": 171.616,
+          "cpu_ms": 102.792
+        },
+        {
+          "wall_ms": 104.304,
+          "cpu_ms": 96.99
+        }
+      ],
+      "single": [
+        {
+          "wall_ms": 135.108,
+          "cpu_ms": 60.993
+        },
+        {
+          "wall_ms": 114.526,
+          "cpu_ms": 62.681
+        },
+        {
+          "wall_ms": 40.113,
+          "cpu_ms": 49.859
+        },
+        {
+          "wall_ms": 93.939,
+          "cpu_ms": 60.158
+        },
+        {
+          "wall_ms": 86.839,
+          "cpu_ms": 47.331
+        },
+        {
+          "wall_ms": 72.039,
+          "cpu_ms": 56.83
+        },
+        {
+          "wall_ms": 106.022,
+          "cpu_ms": 60.478
+        },
+        {
+          "wall_ms": 105.22,
+          "cpu_ms": 53.129
+        },
+        {
+          "wall_ms": 164.239,
+          "cpu_ms": 53.01
+        },
+        {
+          "wall_ms": 63.444,
+          "cpu_ms": 59.046
+        }
+      ]
+    },
+    "medians": {
+      "separate": {
+        "wall_ms": 132.839,
+        "cpu_ms": 96.459
+      },
+      "single": {
+        "wall_ms": 99.5795,
+        "cpu_ms": 57.938
+      }
+    }
+  },
+  "hashes": {
+    "previous": "0d2900844316c812e3d06fae8b68f52acc8e971375755c402435bbf385e15c2f",
+    "current": "305d19eacbb2766947b5b90d0d9c28b219de4679881900c52f4f91a8e3d6f83c",
+    "source": "f8760eee7f914620e16c43dc6252db0ee2ed6209a9efa754d7e43e2077cc6514",
+    "optimized": "aaedf5b72456fa982583c0aa34455dbfd1c69a8f6b1f1dedca1f78a08da7d3c3",
+    "full": "d87b0205d6ec45d0631ef4804ff69c7253982f0daff9e5e0e1cf648205fc2ab2"
+  }
+}

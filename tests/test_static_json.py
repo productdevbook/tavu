@@ -148,3 +148,32 @@ for (const n of [-0, 0, 0, '0', 0n, 1.5, -2, Infinity, NaN, 8, undefined,
         self.assertEqual(
             subprocess.check_output(["node", output]), subprocess.check_output(["node", control])
         )
+
+    def test_paired_writer_matches_independent_copies_and_never_overwrites(self):
+        for runtime in ("node", "bun"):
+            if not shutil.which(runtime):
+                continue
+            with self.subTest(runtime=runtime), tempfile.TemporaryDirectory() as work:
+                root = Path(work)
+                source = root / "data.cjs"
+                source.write_text(stand_alone(35, 7))
+                original, detail = source_copy(
+                    runtime, runtime, [str(source)], root, include_control=True
+                )
+                self.assertIs(detail["control"], True)
+                control = root / "full-table.cjs"
+                expected = root / "reference.cjs"
+                subprocess.check_output(
+                    [runtime, ROOT / "tavu_core/js_rewrite.mjs", source, expected, "--keep-table"]
+                )
+                self.assertEqual(control.read_bytes(), expected.read_bytes())
+                fast = original.read_bytes()
+                original.unlink()
+                control.write_text("keep me")
+                again, detail = source_copy(
+                    runtime, runtime, [str(source)], root, include_control=True
+                )
+                self.assertEqual(fast, again.read_bytes())
+                self.assertEqual(control.read_text(), "keep me")
+                self.assertNotIn("control", detail)
+                self.assertEqual(detail["control_error"], "EEXIST")

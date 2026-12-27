@@ -149,9 +149,8 @@ def build_variants(a, argv, kind, work, rejected, analysis, training):
     variants = list(runtime_variants(kind, argv, analysis=analysis))
     program, *args = argv
     if not a.no_source and kind in ("python", *JS_RUNTIMES):
-        source_name = "source"
         try:
-            path, info = source_copy(kind, program, args, work)
+            path, info = source_copy(kind, program, args, work, include_control=True)
             analysis["source"] = info
 
             def add_source(name, artifact):
@@ -176,12 +175,14 @@ def build_variants(a, argv, kind, work, rejected, analysis, training):
                 add_source("source", path)
                 if info.get("strategy") == "stride":
                     # Retain the previous cache as a competitor under identical runtime flags.
-                    source_name = "source+full-table"
-                    full, _ = source_copy(kind, program, args, work, keep_table=True)
-                    if full:
-                        add_source(source_name, full)
+                    if info.get("control") is True:
+                        add_source("source+full-table", path.with_stem("full-table"))
+                    else:
+                        rejected["source+full-table"] = info.get(
+                            "control_error", "Eksik kontrol kopyası"
+                        )
         except ERRORS as error:
-            rejected[source_name] = str(error)
+            rejected["source"] = str(error)
     if kind == "elf" and not a.no_bolt:
         try:
             bolt = bolt_path()

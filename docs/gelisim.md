@@ -168,6 +168,10 @@ Tavu Node.js’te sabit tablo dönüşümüyle V8 boyut ayarını birlikte deney
 
 Tavu sabit sayısal tabloyu satır numarasının bölümünden kalana göre filtreleyen programlarda yalnızca istenen grubu üretebilir. [Ürün API’si deneylerinde](products-stride.md) özgün komut ve önceki önbellek ayrı ayrı referans alındı. [Chrome deneyine](chrome-v2.md) sekmeleri denetleyen ve boşaltmayan üçüncü bir profil eklendi.
 
+## 2.0.0-dev.23 · Tek ayrıştırmayla iki JavaScript adayı
+
+Aynı tablonun iki kaynak kopyası tek JavaScript sürecinde hazırlanır. [Dört komutlu deney](products-matrix.md) kaynak dönüşümünü ve çalıştırıcı ayarını ayrı ayrı ölçer. Tepe PSS anındaki anonim ve dosya destekli bellek de kaydedilir. [Tavu Sekmeler](chrome-v2.md) aynı taramada her köken için izin sorgusunu bir kez yapar.
+
 ## Açık çalışmalar
 
 1. Ürün API’sinde tek eşzamanlı istekte önbellek maliyetini azaltan bir aday geliştir.
