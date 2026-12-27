@@ -90,6 +90,14 @@ def summarize(directory):
                 raise ValueError("Invalid cumulative CPU measurement")
             idle_cpu = cpu[1] - cpu[0]
             final = [row for row in rows if row["elapsed"] >= 675]
+        processes = rows[-1].get("processes") if isinstance(rows[-1], dict) else None
+        if type(processes) is not int or processes <= 0:
+            raise ValueError("Invalid browser process count")
+        renderers = None
+        if explicit:
+            renderers = rows[-1].get("renderers")
+            if type(renderers) is not int or not 0 <= renderers <= processes:
+                raise ValueError("Invalid renderer process count")
         if path.stem[2:] != arm:
             raise ValueError("Trial label disagrees with experiment")
         returns = validate_returns(run, 4 if explicit else 12, totals=not explicit)
@@ -121,7 +129,7 @@ def summarize(directory):
         )
         values = dict(
             memory_mib=memory / 1024,
-            processes=rows[-1]["processes"],
+            processes=processes,
             return_ms=statistics.median(row["seconds"] for row in returns) * 1000,
             discarded_return_ms=discarded_return,
             retained_return_ms=retained_return,
@@ -134,7 +142,7 @@ def summarize(directory):
             reloaded=sum(row["reloaded"] for row in returns),
         )
         if explicit:
-            values["renderers"] = rows[-1]["renderers"]
+            values["renderers"] = renderers
         else:
             values["idle_cpu_seconds"] = idle_cpu
         arms.append(arm)

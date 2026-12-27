@@ -214,6 +214,12 @@ Automatic Chromium summaries now require the cumulative CPU values at the beginn
 
 The archived four-trial experiment still reports 4.78 seconds with the budget off and 5.08 seconds with it on. Regression checks reject a backward counter, infinity and a boolean endpoint. Sampling, browser behavior and selection thresholds did not change.
 
+## 2.0.0-dev.31 · Validating Chromium process counts
+
+Chromium summaries now require the final browser process count to be a positive, non-boolean integer. Explicit renderer experiments additionally require an integer renderer count between zero and the total browser process count. Previously negative values, booleans or more renderers than processes could enter the reported means.
+
+The archived explicit experiment still reports 11 → 7 renderer processes when transient retention is disabled. Regression checks reject boolean and negative process counts, plus negative and excessive renderer counts. Browser behavior, samples and selection thresholds did not change.
+
 ## Open work
 
 1. Develop a candidate reducing cache cost at one concurrent request on the products API.
