@@ -60,6 +60,18 @@ python3 tavu.py report tarama.json -o tarama.html
 
 Bu dosyalarda `scanner` değeri `headers` olur. Komutlar çözümlenmediği için `static_counts` üretilmez. ELF çağrı istatistikleri ve `--reuse` yalnızca ELF girdilerini kapsar.
 
+### İki derlemenin boyutlarını karşılaştırma
+
+```bash
+python3 tavu.py analyze eski/program.exe eski/mac-program --report eski.json
+python3 tavu.py analyze yeni/program.exe yeni/mac-program --report yeni.json
+python3 tavu.py report --size-diff eski.json yeni.json -o fark.html
+```
+
+İlk tablo, ikinci rapordaki boyuttan ilk rapordaki boyutu çıkarır. ELF, PE32+ ve Mach-O için dosya boyutunu, PE32+ ve Mach-O için ayrıca mimari başına kod boyutunu bayt cinsinden gösterir. Kod boyutu dosya boyutuna dahildir. Boyut farkı hızlanmayı kanıtlamaz.
+
+Dosyalar ad ve biçime göre, kod bölümlerinin toplamları ayrıca mimariye göre eşleşir. Girdilerin sırası değişebilir. Ad değişikliği kaldırma ve ekleme olarak görünür. Aynı raporda tekrarlanan dosya veya mimari anahtarları ile analiz hataları karşılaştırmayı durdurur. Her iki raporda da en az bir derlenmiş program gerekir.
+
 ### Sembolleri silinmiş programlar
 
 Tavu, programdaki `.gnu_debuglink` adını ve `program.debug` adını önce programla aynı dizinde ve bu dizinin `.debug/` alt klasöründe arar. Sistem dizini `/usr/lib/debug/.build-id/` de taranır. İnternetten otomatik indirme yapmaz. Eşleşen Build ID gerekir. Bir GNU debuglink kaydı varsa CRC32 de eşleşmelidir. Bunlar dosya eşleştirme kontrolleridir. Yalnızca güvendiğiniz dosyaları ve dizinleri kullanın.

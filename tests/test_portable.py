@@ -163,6 +163,40 @@ class PortableTests(unittest.TestCase):
         self.assertIn("<td>.text</td><td>8</td>", page)
         self.assertNotIn("Makine komutu", page)
 
+    def test_size_diff_cli(self):
+        image = bytearray(pe(0x8664))
+        for name, length in [("before", 64), ("after", 16)]:
+            struct.pack_into("<8s8xII12xI", image, 328, b".text", length, len(image), 0x60000020)
+            self.path.write_bytes(image + bytes(length))
+            subprocess.check_output(
+                [
+                    sys.executable,
+                    CLI,
+                    "analyze",
+                    self.path,
+                    "--report",
+                    self.path.with_name(name + ".json"),
+                ]
+            )
+        output = self.path.with_name("diff.html")
+        subprocess.check_output(
+            [
+                sys.executable,
+                CLI,
+                "report",
+                "--size-diff",
+                "before.json",
+                "after.json",
+                "-o",
+                output,
+            ],
+            cwd=self.path.parent,
+        )
+        page = output.read_text(encoding="utf-8")
+        self.assertIn("Boyut farkları", page)
+        self.assertIn("<td>64</td><td>16</td><td>-48</td>", page)
+        self.assertEqual(page.count("<td>-48</td>"), 2)
+
     def test_invalid_headers(self):
         for data in [
             b"MZ",
