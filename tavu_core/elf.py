@@ -53,7 +53,7 @@ def safe_mode(binary):
         raise ValueError("Dosya yetenekleri olan programlar desteklenmiyor")
 
 
-def sections_of(binary):
+def section_info(binary):
     sections = subprocess.check_output(
         ["readelf", "-SW", binary],
         stderr=subprocess.PIPE,
@@ -61,7 +61,18 @@ def sections_of(binary):
         text=True,
         errors="replace",
     )
-    return set(re.findall(r"^\s*\[\s*\d+\]\s+(\.\S+)", sections, re.MULTILINE))
+    names = set(re.findall(r"^\s*\[\s*\d+\]\s+(\.\S+)", sections, re.MULTILINE))
+    # readelf -SW columns after the type are address, file offset and size (hex).
+    sizes = re.findall(
+        r"^[ \t]*\[ *\d+\][ \t]+\.text[ \t]+PROGBITS[ \t]+[\da-fA-F]+[ \t]+[\da-fA-F]+[ \t]+([\da-fA-F]+)\b",
+        sections,
+        re.MULTILINE,
+    )
+    return names, int(sizes[0], 16) if len(sizes) == 1 else None
+
+
+def sections_of(binary):
+    return section_info(binary)[0]
 
 
 def require_relocations(arch, names):

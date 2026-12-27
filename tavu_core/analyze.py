@@ -11,7 +11,7 @@ from collections import Counter, deque
 from pathlib import Path
 
 from .backend import core_path
-from .elf import architecture, build_id, sections_of
+from .elf import architecture, build_id, section_info
 from .portable import inspect_portable
 from .source import source_copy
 
@@ -117,7 +117,7 @@ def scan_lines(lines, arm):
 
 def native_report(path):
     arch = architecture(path)
-    names = sections_of(path)
+    names, text_bytes = section_info(path)
     if ".text" not in names:
         raise ValueError(".text bölümü yok")
     arm = arch == "aarch64"
@@ -159,6 +159,7 @@ def native_report(path):
         scanner="native" if core else "python",
         arch=arch,
         build_id=build_id(path),
+        text_bytes=text_bytes,
         symbols=".symtab" in names,
         relocations=".rela.text" in names,
         **metrics,
@@ -184,6 +185,8 @@ def analyze_one(name, previous=None):
             if isinstance(cached.get("static_counts"), dict) and cached.get("arch") == architecture(
                 path
             ):
+                if "text_bytes" not in cached:
+                    result["text_bytes"] = section_info(path)[1]
                 return {**cached, **result, "reused": True}
         result.update(native_report(path))
     elif path.suffix in (".py", ".js", ".cjs", ".mjs"):
