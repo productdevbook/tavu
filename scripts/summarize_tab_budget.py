@@ -65,6 +65,7 @@ def summarize(directory):
         release = "TransientKeepAlivePolicy" in disabled
         rows = run["samples"]
         metric = run["memory"]
+        idle_cpu = None
         if explicit:
             arm = "release" if release else "default"
             if "TavuTabBudget" not in disabled or len(rows) != 5:
@@ -81,6 +82,13 @@ def summarize(directory):
                 raise ValueError("Tab budget flags disagree with the trial label")
             if rows[-1]["elapsed"] < 705:
                 raise ValueError("Incomplete observation window")
+            cpu = [rows[0].get("cpu_seconds"), rows[-1].get("cpu_seconds")]
+            if not all(
+                type(value) in (int, float) and math.isfinite(value) and value >= 0
+                for value in cpu
+            ) or cpu[1] < cpu[0]:
+                raise ValueError("Invalid cumulative CPU measurement")
+            idle_cpu = cpu[1] - cpu[0]
             final = [row for row in rows if row["elapsed"] >= 675]
         if path.stem[2:] != arm:
             raise ValueError("Trial label disagrees with experiment")
@@ -128,7 +136,7 @@ def summarize(directory):
         if explicit:
             values["renderers"] = rows[-1]["renderers"]
         else:
-            values["idle_cpu_seconds"] = rows[-1]["cpu_seconds"] - rows[0]["cpu_seconds"]
+            values["idle_cpu_seconds"] = idle_cpu
         arms.append(arm)
         measurements.append(values)
     control, treatment = ("default", "release") if explicit else ("disable", "enable")

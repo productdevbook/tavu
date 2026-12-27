@@ -208,6 +208,12 @@ The four-trial Chromium summary now requires every memory value entering the fin
 
 The archived automatic experiment still reports the previous 32.163% memory reduction. Regression checks replace the complete final window and its median with either −1 or infinity and require both archives to be rejected. Sampling windows, selection thresholds and reported performance values did not change.
 
+## 2.0.0-dev.30 · Validating Chromium CPU counters
+
+Automatic Chromium summaries now require the cumulative CPU values at the beginning and end of the observation to be finite, non-negative numbers, with the final counter no lower than the initial counter. Previously a decreasing, infinite or boolean endpoint could produce a negative or invalid idle CPU result.
+
+The archived four-trial experiment still reports 4.78 seconds with the budget off and 5.08 seconds with it on. Regression checks reject a backward counter, infinity and a boolean endpoint. Sampling, browser behavior and selection thresholds did not change.
+
 ## Open work
 
 1. Develop a candidate reducing cache cost at one concurrent request on the products API.
