@@ -51,7 +51,7 @@ def runtime(program):
         return "python"
     if name in ("java", "ruby", "bun"):
         return name
-    if name in ("chrome", "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
+    if name in ("google chrome", "google chrome for testing", "google chrome canary", "chrome", "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
         return "chromium"
     with program.open("rb") as stream:
         return "elf" if stream.read(4) == b"\x7fELF" else "command"
@@ -202,6 +202,8 @@ def runtime_variants(kind, argv, *, analysis=None, goal="both", case_args=()):
         yield from runtime_flags(kind, argv, goal, case_args)
     if kind == "python" and "PYTHONMALLOC" not in os.environ:
         yield Variant("python-malloc", argv, {"PYTHONMALLOC": "malloc"})
+    if sys.platform == "darwin":
+        return
     for name in ("arenas", "trim", "combined"):
         if not PROFILES[name].keys() & os.environ.keys():
             yield Variant(name, argv, PROFILES[name])
@@ -530,6 +532,10 @@ def resolve_command(command):
     }
     if script.suffix in interpreters and script.is_file():
         argv = [*interpreters[script.suffix], str(script.absolute()), *argv[1:]]
+    if sys.platform == "darwin" and script.suffix == ".app" and script.stem.lower() in (
+        "google chrome", "google chrome for testing", "google chrome canary", "chromium"
+    ):
+        argv = [str(script / "Contents" / "MacOS" / script.stem), *argv[1:]]
     path = shutil.which(argv[0])
     if not path and Path(argv[0]).is_file() and os.access(argv[0], os.X_OK):
         path = argv[0]
@@ -549,6 +555,8 @@ def command(a):
     program = argv[0]
     if a.runs < 3 or a.timeout < 1:
         raise ValueError("At least three runs and a positive timeout are required")
+    if sys.platform == "darwin" and (a.probe or a.tree_ms is not None):
+        raise ValueError("Service probes and --tree-ms require Linux process-tree PSS.")
     if a.probe:
         a.probe = a.probe.absolute()
         if not a.probe.is_file() or not os.access(a.probe, os.X_OK):
@@ -661,7 +669,7 @@ def command(a):
             measurement="service"
             if a.probe
             else "wait4"
-            if core_path("tavu-runner")
+            if sys.platform == "darwin" or core_path("tavu-runner")
             else "gnu-time",
             recommended=winner,
             memory=memory,

@@ -234,7 +234,8 @@ def chromium(a):
             check=True,
         )
         subprocess.run(["autoninja", "-C", out, "-j", str(a.jobs), "chrome"], cwd=src, check=True)
-        print(src / out / "chrome")
+        executable = "Chromium.app/Contents/MacOS/Chromium" if sys.platform == "darwin" else "chrome"
+        print(src / out / executable)
 
 
 def positive(s):
@@ -367,6 +368,8 @@ def main():
     if args and args[0] not in (*commands.choices, "-h", "--help", "--version"):
         args.insert(0, "wasm" if args[0].endswith(".wasm") else "binary")
     a = parser.parse_args(args)
+    if sys.platform == "darwin" and args[0] in ("memory", "binary", "tune"):
+        parser.error(f"{args[0]} requires Linux. Use optimize or measure for macOS programs.")
     if getattr(a, "goal", None) == "tree_pss_kib" and not a.tree_ms:
         a.tree_ms = 25
     if a.handler is rewrite:

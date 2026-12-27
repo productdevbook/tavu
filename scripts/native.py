@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Build a Linux helper or a self-contained executable."""
+"""Build native helpers or a self-contained executable."""
 
 import argparse
 import os
+import platform
 import subprocess
 import sys
 import sysconfig
@@ -17,22 +18,28 @@ def build(bundle):
     DIST.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=DIST) as folder:
         tmp = Path(folder)
-        name = "tavu-core"
-        subprocess.run(
-            [
-                os.environ.get("CXX", "g++"),
-                "-std=c++17",
-                "-Wall",
-                "-Wextra",
-                "-Werror",
-                "-O3",
-                "-s",
-                ROOT / "native/core.cpp",
-                "-o",
-                tmp / name,
-            ],
-            check=True,
-        )
+        darwin = sys.platform == "darwin"
+        executable = f"tavu-macos-{platform.machine()}" if darwin else "tavu-linux"
+        binaries = []
+        if not darwin:
+            name = "tavu-core"
+            subprocess.run(
+                [
+                    os.environ.get("CXX", "g++"),
+                    "-std=c++17",
+                    "-Wall",
+                    "-Wextra",
+                    "-Werror",
+                    "-O3",
+                    "-s",
+                    ROOT / "native/core.cpp",
+                    "-o",
+                    tmp / name,
+                ],
+                check=True,
+            )
+            (tmp / name).replace(DIST / name)
+            binaries = ["--add-binary", f"{DIST / name}:."]
         subprocess.run(
             [
                 os.environ.get("CC", "gcc"),
@@ -41,18 +48,17 @@ def build(bundle):
                 "-Wextra",
                 "-Werror",
                 "-O2",
-                "-s",
+                *([] if darwin else ["-s"]),
                 ROOT / "native/runner.c",
                 "-o",
                 tmp / "tavu-runner",
             ],
             check=True,
         )
-        (tmp / name).replace(DIST / name)
         (tmp / "tavu-runner").replace(DIST / "tavu-runner")
         if bundle:
             license_path = Path(sysconfig.get_path("stdlib")) / "LICENSE.txt"
-            notices = ["--add-data", f"{license_path}:python"] if license_path.is_file() else []
+            notices = ["--add-data", f"{license_path}:licenses/python"] if license_path.is_file() else []
             subprocess.run(
                 [
                     sys.executable,
@@ -70,9 +76,8 @@ def build(bundle):
                     "--specpath",
                     str(tmp),
                     "--name",
-                    "tavu-linux",
-                    "--add-binary",
-                    f"{DIST / name}:.",
+                    executable,
+                    *binaries,
                     "--add-binary",
                     f"{DIST / 'tavu-runner'}:.",
                     "--add-data",
@@ -87,7 +92,7 @@ def build(bundle):
                 check=True,
                 cwd=ROOT,
             )
-            (tmp / "out/tavu-linux").replace(DIST / "tavu-linux")
+            (tmp / "out" / executable).replace(DIST / executable)
 
 
 if __name__ == "__main__":

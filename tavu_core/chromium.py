@@ -120,6 +120,10 @@ class Chromium:
                 return response["result"]
 
     def resources(self):
+        if sys.platform == "darwin":
+            from .darwin import resources
+
+            return resources(self.proc.pid)
         anon = 0
         count = 0
         ticks = 0
@@ -224,9 +228,10 @@ def peak_resources(samples):
     """Keep the highest observed browser-tree resources during the settle window."""
     if not samples:
         raise ValueError("No browser resource samples")
+    memory = "footprint_kib" if "footprint_kib" in samples[0] else "anon_rss_kib"
     return {
         key: max(sample[key] for sample in samples)
-        for key in ("anon_rss_kib", "processes", "cpu_seconds")
+        for key in (memory, "processes", "cpu_seconds")
     }
 
 
@@ -290,7 +295,8 @@ def validate_browser(report):
     if (
         len(samples) != 1
         or not set(samples[0]).issubset(options)
-        or report["memory"] != "anon_rss_kib"
+        or report.get("platform", "linux") not in ("linux", "darwin")
+        or report["memory"] != ("footprint_kib" if report.get("platform") == "darwin" else "anon_rss_kib")
     ):
         raise ValueError("Invalid browser candidates")
     mode = report.get("switch_check")
@@ -317,6 +323,8 @@ def browser_search(a, program, target):
     if not (1 <= a.sites <= a.tabs <= 100) or not (0 <= a.settle <= 300):
         raise ValueError("Requires 1 ≤ sites ≤ tabs ≤ 100 and 0 ≤ wait ≤ 300")
     options = browser_options(a.tabs, a.sites)
+    memory = "footprint_kib" if sys.platform == "darwin" else "anon_rss_kib"
+    label = "physical footprint" if sys.platform == "darwin" else "RssAnon"
     if a.cases or a.verify_cases or a.stdin or a.tree_ms:
         raise ValueError("Browser tests use local pages. Use --tabs and --sites.")
     rows = {k: [] for k in options}
@@ -338,7 +346,7 @@ def browser_search(a, program, target):
                             a.settle,
                             a.timeout,
                         )
-                        if sample["anon_rss_kib"] <= 0 or sample["processes"] <= 0:
+                        if sample[memory] <= 0 or sample["processes"] <= 0:
                             raise ValueError("Could not measure browser memory")
                     except (OSError, ValueError, subprocess.SubprocessError) as error:
                         if name == "release":
@@ -349,7 +357,7 @@ def browser_search(a, program, target):
                     rows[name].append(sample)
                     print(
                         f"{run + 1}/{a.runs} {name} · {sample['seconds']:,.2f} s · "
-                        f"{sample['anon_rss_kib'] / 1024:,.1f} MiB RssAnon",
+                        f"{sample[memory] / 1024:,.1f} MiB {label}",
                         file=sys.stderr,
                         flush=True,
                     )
@@ -357,7 +365,7 @@ def browser_search(a, program, target):
             server.shutdown()
     medians = medians_of(rows)
     goal = getattr(a, "goal", "both")
-    selected, evidence = joint_choice([rows], [medians], "anon_rss_kib", goal)
+    selected, evidence = joint_choice([rows], [medians], memory, goal)
     report = dict(
         runtime="chromium",
         goal=goal,
@@ -371,7 +379,8 @@ def browser_search(a, program, target):
         recommended=selected,
         flags=options[selected],
         rejected=rejected,
-        memory="anon_rss_kib",
+        memory=memory,
+        platform=sys.platform,
         medians=[medians],
         samples=[rows],
         comparison=evidence,
@@ -394,4 +403,4 @@ def browser_search(a, program, target):
         verify_bundle(bundle)
         bundle.rename(target)
     print(f"Chromium · {selected} → {target / 'run'}")
-    print("The test uses a fresh profile and measures peak total RssAnon across processes.")
+    print(f"The test uses a fresh profile and measures peak total {label} across processes.")

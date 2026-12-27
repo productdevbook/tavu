@@ -70,7 +70,7 @@ NAMES = {
     "inline32": "BOLT · 32-byte threshold",
     "profile": "Profile",
 }
-MEMORY = {"tree_pss_kib": "Peak PSS", "peak_kib": "Peak RSS", "anon_rss_kib": "Total anonymous RSS"}
+MEMORY = {"footprint_kib":"Physical footprint","tree_pss_kib": "Peak PSS", "peak_kib": "Peak RSS", "anon_rss_kib": "Total anonymous RSS"}
 
 
 def name(key):
@@ -433,7 +433,7 @@ def show_performance(report):
             f"<p>{escape(report.get('version', 'Chromium'))} · {int(report['tabs'])} tabs, {int(report['sites'])} local sites. "
             f"Wait after loading {int(report.get('settle_seconds', 0))} seconds. "
             "Time includes browser startup and page loading. "
-            "Total RssAnon may count some shared pages more than once.</p>"
+            + ("macOS physical footprint is summed across the browser tree.</p>" if memory == "footprint_kib" else "Total RssAnon may count some shared pages more than once.</p>")
         )
     if report.get("workload") == "file":
         text += "<p>Each run produced a fresh file. The comparison used digests of file contents, standard output and standard error.</p>"

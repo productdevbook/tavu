@@ -17,6 +17,20 @@ def cmake_path():
 
 def doctor(a):
     print(f"{platform.system()} {platform.machine()} · Python {platform.python_version()}")
+    if sys.platform == "darwin":
+        from .darwin import accounting
+
+        _, seconds_per_tick = accounting()
+        print(f"Mach clock              {seconds_per_tick * 1e9:.4f} ns/tick")
+        print("Browser memory          libproc physical footprint")
+        print("Command memory          wait4 peak RSS")
+        for app in ("Google Chrome", "Chromium", "Google Chrome for Testing"):
+            binary = Path("/Applications") / (app + ".app") / "Contents" / "MacOS" / app
+            if binary.is_file():
+                print(f"Browser                 {binary}")
+        if sys.version_info < (3, 11):
+            raise ValueError("Tavu requires Python 3.11+")
+        return
     try:
         bolt = bolt_path()
     except ValueError:

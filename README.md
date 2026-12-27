@@ -1,6 +1,6 @@
 # Tavu
 
-**v0.1.0, early software** · Linux only · [MIT](LICENSE)
+**Early software** · Linux · [macOS on Apple Silicon (experimental)](docs/macos.md) · [MIT](LICENSE)
 
 Tavu is a command-line tool that tests ways to run your program faster **and** use less memory. It tries runtime settings, source rewrites or binary layouts on your inputs. Tavu writes a launcher for the winning command and leaves the original program unchanged.
 
@@ -21,7 +21,9 @@ Files, medians and selection are consistent · release
 
 ## Quick start
 
-Download the single-file x86-64 build from the [releases page](https://github.com/productdevbook/tavu/releases). It includes Python and was tested on Ubuntu 24.04.
+On **Apple Silicon**, see the [macOS build and Chrome comparison](docs/macos.md). From a checkout with Python 3.11 or newer, try `python3 tavu.py optimize --tabs 24 --sites 3 -o trial -- '/Applications/Google Chrome.app'`.
+
+On Linux, download the single-file x86-64 build from the [releases page](https://github.com/productdevbook/tavu/releases). It includes Python and was tested on Ubuntu 24.04.
 
 ```sh
 curl -fLO https://github.com/productdevbook/tavu/releases/download/v0.1.0/tavu-linux
@@ -29,7 +31,7 @@ chmod +x tavu-linux
 ./tavu-linux doctor
 ```
 
-You can also run `./tavu` directly from a checkout with Python 3.11 or newer and GNU time. Install the runtime for your program too. `doctor` lists available tools. If you downloaded the single file, use its path instead of `./tavu` in the examples.
+You can also run `./tavu` directly from a checkout with Python 3.11 or newer and, on Linux, GNU time. Install the runtime for your program too. `doctor` lists available tools. If you downloaded the single file, use its path instead of `./tavu` in the examples.
 
 **Use a trusted command that is safe to repeat.** Tavu runs it many times without isolation. File writes, network requests and other side effects happen each time. Use disposable data.
 

@@ -41,8 +41,6 @@ Use an installed Chrome or Chromium executable. Both commands require fresh outp
 
 ## Chromium source patch
 
-The separate Memory Saver patch keeps up to six pending pointers and four sorted candidates while scanning the graph. It skips eligibility checks for pages too recent to enter a full batch. Protected tabs count toward the budget and remain protected. Equal timestamps preserve traversal order.
-
-The patch applied and reversed cleanly on the two policy files from Chromium revision `4cb81f66587504ba944af308d98bd9d21b2cb335`. The C++ test compares the selection against a stable full sort on 500 synthetic inputs. In a separate oldest-first case with 1,000 eligible pages, the policy checked eligibility four times. Reverse ordering can still require checking every page.
+The [Memory Saver selector](chromium-patch.md) checks the oldest four candidates first and scans for replacements when protected tabs leave gaps. The patch applied and reversed cleanly on the two policy files from Chromium revision `4cb81f66587504ba944af308d98bd9d21b2cb335` on Linux and macOS.
 
 A full Chromium build remains unverified. The Chrome measurements above used the stock executable and cannot establish the impact of the source patch.

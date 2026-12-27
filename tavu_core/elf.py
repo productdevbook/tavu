@@ -49,7 +49,7 @@ def architecture(binary):
 def safe_mode(binary):
     if binary.stat().st_mode & (stat.S_ISUID | stat.S_ISGID):
         raise ValueError("setuid/setgid files are unsupported")
-    if "security.capability" in os.listxattr(binary):
+    if sys.platform != "darwin" and "security.capability" in os.listxattr(binary):
         raise ValueError("Programs with file capabilities are unsupported")
 
 

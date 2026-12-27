@@ -1,4 +1,4 @@
-"""Measure Linux foreground programs. Optional PSS sampling includes living descendants."""
+"""Measure Linux and macOS foreground programs. Optional PSS sampling includes living descendants."""
 
 import contextlib
 import hashlib
@@ -9,6 +9,7 @@ import select
 import signal
 import statistics
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -66,6 +67,9 @@ def tree_snapshot(pid, include_root=True):
 
 
 def measure(binary, args, timeout, *, tree_ms=None, env=None, stdin=None, diagnostics=False):
+    darwin = sys.platform == "darwin"
+    if darwin and tree_ms is not None:
+        raise ValueError("Process-tree PSS requires Linux. Omit --tree-ms on macOS.")
     if tree_ms is not None and tree_ms < 1:
         raise ValueError("Sampling interval must be at least 1 ms")
     with (
@@ -74,12 +78,15 @@ def measure(binary, args, timeout, *, tree_ms=None, env=None, stdin=None, diagno
         tempfile.NamedTemporaryFile() as rss,
         tempfile.TemporaryFile() as errors,
     ):
-        core = core_path("tavu-runner")
+        core = None if darwin else core_path("tavu-runner")
         wrapper = (
             [core, "measure", rss.name]
             if core
             else ["/usr/bin/time", "-f", "%M", "-o", rss.name, "--"]
         )
+        if darwin:
+            # BSD time lacks the GNU output options. wait4 supplies bytes on Darwin.
+            wrapper = []
         start = time.monotonic()
         # Fork from a small native process. Direct Python wait4 can include
         # the Python interpreter's own pre-exec memory in the child's maximum RSS.
@@ -143,6 +150,8 @@ def measure(binary, args, timeout, *, tree_ms=None, env=None, stdin=None, diagno
             peak, elapsed_ns, cpu_us = map(int, rss.read().split())
             elapsed = elapsed_ns / 1e9
             cpu = cpu_us / 1e6
+        elif darwin:
+            peak = usage.ru_maxrss // 1024
         else:
             peak = int(rss.read())
         sample = dict(

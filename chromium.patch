@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
-index d72a02c..0c8add5 100644
+index d72a02c..3567602 100644
 --- a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
 +++ b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
 @@ -4,9 +4,14 @@
@@ -25,13 +25,14 @@ index d72a02c..0c8add5 100644
    memory_coordinator_policy_.reset();
  
    // The logic in this class depends on being notified of pages being removed,
-@@ -108,8 +114,79 @@ void MemorySaverModePolicy::OnTakenFromGraph(Graph* graph) {
+@@ -108,8 +114,111 @@ void MemorySaverModePolicy::OnTakenFromGraph(Graph* graph) {
    graph->RemovePageNodeObserver(this);
  }
  
 +void MemorySaverModePolicy::TrimBackgroundTabs() {
 +  constexpr size_t kKeep = 6;
 +  constexpr size_t kBatch = 4;
++  static_assert(kBatch > 0 && kBatch <= kKeep);
 +  constexpr auto kReason = DiscardEligibilityPolicy::DiscardReason::PROACTIVE;
 +  auto* graph = GetOwningGraph();
 +  auto* helper = PageDiscardingHelper::GetFromGraph(graph);
@@ -40,37 +41,43 @@ index d72a02c..0c8add5 100644
 +    return;
 +  }
 +
-+  // Keep the most recently hidden idle tabs warm. Chromium's own policy
-+  // checks visibility, form edits, audio, capture and site exceptions.
-+  std::array<const PageNode*, kKeep> pending{};
-+  size_t idle_count = 0;
-+  std::vector<const PageNode*> candidates;
++  // Count every idle tab, including protected ones, towards the budget.
++  auto idle = [](const PageNode* page) {
++    return page->GetType() == PageType::kTab && !page->IsVisible() &&
++           page->GetLoadingState() == PageNode::LoadingState::kLoadedIdle &&
++           page->GetPrimaryMainFrameNode();
++  };
 +  auto older = [](const PageNode* a, const PageNode* b) {
 +    return a->GetVisibilityState().last_change_time <
 +           b->GetVisibilityState().last_change_time;
 +  };
-+  auto consider = [&](const PageNode* page) {
-+    // A newer page cannot enter a full batch, even if it is eligible.
-+    if (candidates.size() == kBatch && !older(page, candidates.back())) {
++  auto eligible = [&](const PageNode* page) {
++    return policy->CanDiscard(page, kReason) == CanDiscardResult::kEligible;
++  };
++  std::vector<const PageNode*> candidates;
++  auto consider = [&](const PageNode* page, size_t limit, bool check) {
++    if (candidates.size() == limit && !older(page, candidates.back())) {
 +      return;
 +    }
-+    if (policy->CanDiscard(page, kReason) != CanDiscardResult::kEligible) {
++    if (check && !eligible(page)) {
 +      return;
 +    }
-+    if (candidates.size() == kBatch) {
++    if (candidates.size() == limit) {
 +      candidates.pop_back();
 +    }
 +    candidates.insert(std::upper_bound(candidates.begin(), candidates.end(),
 +                                       page, older),
 +                      page);
 +  };
++
++  // Rank before invoking Chromium's eligibility policy. Even when the graph
++  // visits newest pages first, only the oldest batch needs initial checks.
++  std::array<const PageNode*, kKeep> pending{};
++  size_t idle_count = 0;
 +  for (const PageNode* page : graph->GetAllPageNodes()) {
-+    if (page->GetType() != PageType::kTab || page->IsVisible() ||
-+        page->GetLoadingState() != PageNode::LoadingState::kLoadedIdle ||
-+        !page->GetPrimaryMainFrameNode()) {
++    if (!idle(page)) {
 +      continue;
 +    }
-+    // Count protected tabs too, but defer eligibility checks until over budget.
 +    if (idle_count < kKeep) {
 +      pending[idle_count++] = page;
 +      continue;
@@ -78,16 +85,41 @@ index d72a02c..0c8add5 100644
 +    if (idle_count == kKeep) {
 +      candidates.reserve(kBatch);
 +      for (const PageNode* first : pending) {
-+        consider(first);
++        consider(first, kBatch, false);
 +      }
 +    }
 +    ++idle_count;
-+    consider(page);
++    consider(page, kBatch, false);
++  }
++  if (idle_count <= kKeep) {
++    return;
++  }
++
++  const size_t limit = std::min(kBatch, idle_count - kKeep);
++  std::array<const PageNode*, kBatch> oldest{};
++  std::copy(candidates.begin(), candidates.end(), oldest.begin());
++  candidates.clear();
++  for (const PageNode* page : oldest) {
++    if (eligible(page)) {
++      candidates.push_back(page);
++      if (candidates.size() == limit) {
++        break;
++      }
++    }
++  }
++  // Protected pages may leave gaps. Fill them in graph order, keeping the
++  // first occurrence on ties and never checking a shortlisted page twice.
++  if (candidates.size() < limit) {
++    for (const PageNode* page : graph->GetAllPageNodes()) {
++      if (idle(page) &&
++          std::find(oldest.begin(), oldest.end(), page) == oldest.end()) {
++        consider(page, limit, true);
++      }
++    }
 +  }
 +  if (candidates.empty()) {
 +    return;
 +  }
-+  candidates.resize(std::min(candidates.size(), idle_count - kKeep));
 +  helper->ImmediatelyDiscardMultiplePages(candidates, kReason,
 +                                         /*ignore_recent_visibility=*/false);
 +}

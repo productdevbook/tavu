@@ -18,8 +18,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-if sys.version_info < (3, 11) or not sys.platform.startswith("linux"):
-    sys.exit("Tavu requires Linux and Python 3.11+")
+if sys.version_info < (3, 11) or sys.platform not in ("linux", "darwin"):
+    sys.exit("Tavu requires Linux or macOS and Python 3.11+")
 with tempfile.TemporaryDirectory(prefix="tavu-cli-") as work:
     # Only the files bundled by the official build are extracted.
     with zipfile.ZipFile(sys.argv[0]) as package:

@@ -34,7 +34,8 @@ def validate_samples(report, goal="both"):
     count = report["runs"]
     memory = report["memory"]
     if (
-        memory not in ("peak_kib", "anon_rss_kib", "tree_pss_kib")
+        memory not in ("peak_kib", "anon_rss_kib", "tree_pss_kib", "footprint_kib")
+        or (memory == "footprint_kib" and (report.get("runtime") != "chromium" or "tabs" not in report))
         or type(count) is not int
         or count < 3
         or not samples

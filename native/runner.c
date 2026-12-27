@@ -1,5 +1,8 @@
 // Keep process accounting independent of the scanner and Python interpreter.
 #define _GNU_SOURCE
+#ifdef __APPLE__
+#define _DARWIN_C_SOURCE
+#endif
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
