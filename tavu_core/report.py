@@ -104,12 +104,55 @@ def table(headers, rows, highlight=None):
     return text + "</tbody></table></div>"
 
 
+def show_portable(files):
+    def count(value):
+        return "—" if value is None else f"{int(value):,}".replace(",", " ")
+
+    rows = []
+    for entry in files:
+        kind = entry["format"]
+        if kind not in ("Mach-O", "PE32+"):
+            continue
+        for image in entry["images"]:
+            rows.append(
+                [
+                    escape(entry["name"]),
+                    kind,
+                    escape(image["arch"]),
+                    count(image["code_section_bytes"]),
+                    count(image.get("symbol_records", image.get("coff_symbol_records"))),
+                    count(image.get("function_starts_records")),
+                    count(image.get("exception_directory_records")),
+                ]
+            )
+    if not rows:
+        return ""
+    return (
+        "<h3>Mach-O ve PE32+ başlıkları</h3>"
+        "<p>Her satır bir mimariyi gösterir. İşlev başlangıçları Mach-O, özel durum "
+        "kayıtları PE32+ içindir. Çizgi, geçerli bir sayı bulunmadığını gösterir. "
+        "Bu kayıtlar toplam işlev sayısını veya çalışma süresini göstermez.</p>"
+        + table(
+            [
+                "Program",
+                "Biçim",
+                "Mimari",
+                "Kod (bayt)",
+                "Sembol kaydı",
+                "İşlev başlangıcı",
+                "Özel durum kaydı",
+            ],
+            rows,
+        )
+    )
+
+
 def show_analysis(report):
     files = [entry for entry in report["files"] if entry["format"] == "ELF"]
     counts = report["files_with_possible_loop_calls"]
     total = sum(entry["static_counts"]["instructions"] for entry in files)
     text = '<div class="tiles">'
-    text += tile("Derlenmiş dosya", str(len(files)))
+    text += tile("ELF dosyası", str(len(files)))
     text += tile("Makine komutu", f"{total:,}".replace(",", " "))
     text += tile("Kopyalama", str(int(counts.get("copy", 0))), "Dosya sayısı")
     text += tile("Bellek ayırma", str(int(counts.get("allocate", 0))), "Dosya sayısı")
@@ -131,6 +174,7 @@ def show_analysis(report):
         text += table(["Program", "Mimari", "Komut", "Kopyalama", "Ayırma"], rows)
     else:
         text = ""
+    text += show_portable(report["files"])
     scripts = []
     for entry in report["files"]:
         if "source" not in entry:
