@@ -1,6 +1,6 @@
 # How much memory did Chromium release?
 
-We compiled Chromium 159.0.8154.113 for Apple Silicon with the initial tab budget patch from commit `fe15865`. This build passed a two-tab smoke test. Both experiments below used headless Chromium and disposable profiles on one Mac. Each column averages two trials. Treat the results as exploratory.
+We compiled Chromium 159.0.8154.113 for Apple Silicon with the initial tab budget patch from commit `fe15865`. This build passed a two-tab smoke test. The experiments below used headless Chromium and disposable profiles on one Mac. Each column averages two trials. Treat the results as exploratory.
 
 ## Automatic discards with twelve background tabs
 
@@ -31,6 +31,20 @@ The [second experiment](../benchmarks/macos/renderer-release) disabled the tab b
 
 In both default trials Chromium's histogram recorded four skipped shutdowns. Delay reason 7 means [pending reuse](https://chromium.googlesource.com/chromium/src/+/d5259508ce2741a8a95a777bc5322901f84ffbf2/content/browser/renderer_host/render_process_host_impl.h). With retention disabled, Chromium reported four successful shutdowns per trial. The browser used 29.5% less memory after explicit discards, and the median time to return roughly doubled. This tradeoff is why Tavu leaves the browser's retention policy unchanged by default.
 
+## Automatic discards with transient retention disabled
+
+We repeated the [twelve-tab test](../benchmarks/macos/tab-budget-release) with `TransientKeepAlivePolicy` disabled in all four trials. The initial patched Chromium build ran with the budget on, off, off and on. These records predate per-trial binary hashes and the revised idle-tab count. The comparison isolates the effect of the tab budget with retention disabled. Both arms use the same headless build and synthetic local pages.
+
+| Metric | Budget off | Budget on |
+| --- | ---: | ---: |
+| Physical footprint, median over the final 30 seconds | 628.8 MiB | 426.6 MiB |
+| Browser processes at end of idle period | 20 | 14 |
+| CPU time while idle | 4.78 s | 5.08 s |
+| Median return time | 101.7 ms | 94.4 ms |
+| Reloads out of twelve tabs | 0 | 6 |
+
+The budget reduced memory by 32.2% on average. The two paired reductions were 33.0% and 31.3%. Chromium recorded six successful renderer shutdowns in each enabled trial. Idle CPU time increased by 6.1% on average, with opposite directions in the two pairs. The return statistic includes six reloaded and six retained tabs in the enabled trials. Individual returns reached 165 ms. Two runs per arm give limited evidence about latency, particularly for network-dependent pages. The [desktop launcher](build.md#launch-a-local-tavu-chromium-build) offers this retention setting as an explicit option.
+
 ## Reproduce
 
 Run these commands from the repository root with a patched developer build that accepts unpacked extensions. Choose new output directories. The explicit test creates the extension inside a temporary directory, uses a new profile and restricts discard requests to the exact fixture URLs.
@@ -47,4 +61,4 @@ New experiment archives record the SHA-256 of the resolved Chromium executable a
 
 The last comparison disables transient retention in both arms. Only the tab budget changes. It runs with the budget on, off, off and on. Each trial records Chromium shutdown histograms before activation. HTTP requests include timestamps relative to fixture readiness. A cached page can reload without a new HTTP request, so the return checks also read `document.wasDiscarded`, compare unique document titles and verify restored content. Return timing includes target lookup, activation, DevTools attachment and two animation frames.
 
-To recompute the two tables, pass `benchmarks/macos/tab-budget` or `benchmarks/macos/renderer-release` to the summary script.
+To recompute a table, pass `benchmarks/macos/tab-budget`, `benchmarks/macos/renderer-release` or `benchmarks/macos/tab-budget-release` to the summary script.

@@ -42,6 +42,14 @@ class TabBudgetTests(unittest.TestCase):
         budget = summarize(path / "tab-budget")
         self.assertAlmostEqual(budget["memory_reduction_percent"], 0.049, places=3)
         self.assertEqual(budget["means"]["enable"]["reloaded"], 12)
+        released = summarize(path / "tab-budget-release")
+        self.assertAlmostEqual(released["memory_reduction_percent"], 32.163, places=3)
+        self.assertEqual(released["means"]["enable"]["reloaded"], 6)
+        self.assertEqual(released["means"]["disable"]["reloaded"], 0)
+        self.assertGreater(
+            released["means"]["enable"]["idle_cpu_seconds"],
+            released["means"]["disable"]["idle_cpu_seconds"],
+        )
         explicit = summarize(path / "renderer-release")
         self.assertAlmostEqual(explicit["memory_reduction_percent"], 29.538, places=3)
         self.assertEqual(explicit["means"]["release"]["renderers"], 7)
