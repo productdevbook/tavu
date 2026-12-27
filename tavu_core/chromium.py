@@ -273,6 +273,43 @@ def measure_pages(program, flags, port, count, sites, wait, timeout):
             browser.close()
 
 
+def budget_launcher(source, output, release_renderers):
+    """Create an isolated desktop profile for a local Tavu Chromium build."""
+    app = source / "out/Tavu/Chromium.app"
+    mac = sys.platform == "darwin"
+    program = app / "Contents/MacOS/Chromium" if mac else source / "out/Tavu/chrome"
+    if not program.is_file() or not os.access(program, os.X_OK):
+        raise ValueError(f"Build Chromium first. Missing executable · {program}")
+    target = output.absolute()
+    if target.exists() or target.is_symlink():
+        raise ValueError(f"Output already exists · {target}")
+    flags = ["--enable-features=TavuTabBudget", "--no-first-run", "--no-default-browser-check"]
+    if release_renderers:
+        flags.append("--disable-features=TransientKeepAlivePolicy")
+    command = ["/usr/bin/open", "-n", "-a", str(app), "--args"] if mac else [str(program)]
+    name = "Tavu Chromium.command" if mac else "run"
+    script = (
+        '#!/bin/sh\nset -eu\nroot=$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd)\n'
+        'test -f "$root/profile/Local State" || { echo "Missing Tavu profile" >&2; exit 1; }\n'
+        "exec " + shlex.join([*command, *flags]) + ' --user-data-dir="$root/profile"\n'
+    )
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as temp:
+        bundle = Path(temp) / "bundle"
+        bundle.mkdir(mode=0o700)
+        profile = bundle / "profile"
+        profile.mkdir(mode=0o700)
+        mode = {"state": 2, "aggressiveness": 1}
+        (profile / "Local State").write_text(
+            json.dumps({"performance_tuning": {"high_efficiency_mode": mode}}) + "\n"
+        )
+        (bundle / name).write_text(script)
+        (bundle / name).chmod(0o700)
+        bundle.rename(target)
+    print(f"Chromium launcher → {target / name}")
+    print("Memory Saver is enabled in a separate profile. Inactive tabs may reload.")
+
+
 def browser_options(tabs, sites):
     options = {
         "release": [],

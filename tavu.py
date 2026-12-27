@@ -217,6 +217,15 @@ def optimize(a):
 
 def chromium(a):
     src = a.source.resolve()
+    if a.action == "launcher":
+        from tavu_core.chromium import budget_launcher
+
+        if not a.output:
+            raise ValueError("Choose a new profile directory with -o")
+        budget_launcher(src, a.output, a.release_renderers)
+        return
+    if getattr(a, "output", None) or getattr(a, "release_renderers", False):
+        raise ValueError("-o and --release-renderers require the launcher action")
     patch = Path(__file__).with_name("chromium.patch").resolve()
     # A parent repository would silently skip paths outside its current prefix.
     env = os.environ.copy()
@@ -320,7 +329,13 @@ def register_commands(commands, selected):
         if name in ("tune", "chromium"):
             p.add_argument("--jobs", type=positive, default=2)
         if name == "chromium":
-            p.add_argument("action", choices=["check", "apply", "build", "undo"])
+            p.add_argument("action", choices=["check", "apply", "build", "undo", "launcher"])
+            p.add_argument("-o", "--output", type=Path, help="New launcher directory")
+            p.add_argument(
+                "--release-renderers",
+                action="store_true",
+                help="Disable transient renderer retention in the launcher. Tabs may reload more slowly.",
+            )
         else:
             if name == "memory":
                 p.add_argument("-o", "--output", type=Path)

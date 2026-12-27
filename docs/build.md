@@ -187,6 +187,18 @@ With desktop Memory Saver enabled, Chromium counts loaded, idle hidden tabs ever
 
 See the [verified source revisions and paired experiment](chromium-patch.md#tested-source-revisions). We tested the selection method with mock Chromium objects. The [Apple Silicon build](renderer-release.md) passed a smoke test and four long trials.
 
+### Launch a local Tavu Chromium build
+
+After `build` succeeds, generate a launcher in a new directory. This step only writes the launcher and its persistent browser profile. Use the patched binary in `out/Tavu`. An unpatched browser can ignore unknown features.
+
+```sh
+./tavu chromium /path/src launcher -o "$HOME/tavu-browser" --release-renderers
+```
+
+On macOS open `Tavu Chromium.command` inside the new directory. On Linux execute `"$HOME/tavu-browser/run"`. Keep the launcher and its `profile` folder together. The launcher points to the local build and uses a separate profile with Memory Saver enabled at medium aggressiveness. The browser may reload inactive pages. To keep Chromium’s default renderer retention policy, omit `--release-renderers`. Releasing renderer processes can increase tab return latency. See the [measured tradeoff](renderer-release.md).
+
+Choose a separate output directory for each configuration. Tavu refuses to overwrite an existing profile. Close the browser before moving the folder. The profile stores browsing history, cookies and other personal data. Keep it private.
+
 [BOLT documentation](https://github.com/llvm/llvm-project/blob/main/bolt/README.md)
 
 ### Linux x86-64 scanner experiment

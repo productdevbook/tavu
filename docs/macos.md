@@ -32,6 +32,10 @@ dist/tavu-macos-arm64 doctor
 
 The local build uses an ad hoc signature and has no Apple notarization. The executable bundles Python and a native launcher for Chrome's DevTools pipes. The Linux ELF optimizer, glibc settings, PSS sampling and service probes are unavailable on macOS. Foreground commands report peak RSS from wait4. Generic Mach-O programs can be measured. Tavu leaves their machine code intact.
 
+## Run the patched browser
+
+After compiling Chromium, use the [desktop launcher instructions](build.md#launch-a-local-tavu-chromium-build) to create a dedicated profile. The launcher requires a separate Chromium build. The Tavu CLI bundle contains the patch and the tools to manage it.
+
 ## Chrome 159 on Apple Silicon
 
 Each row compares default Chrome with `--renderer-process-limit=6`. The table shows medians of sampled peak physical footprint. Tavu also checks time, CPU and switching before choosing a launcher.
