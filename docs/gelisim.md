@@ -172,6 +172,12 @@ Tavu sabit sayısal tabloyu satır numarasının bölümünden kalana göre filt
 
 Aynı tablonun iki kaynak kopyası tek JavaScript sürecinde hazırlanır. [Dört komutlu deney](products-matrix.md) kaynak dönüşümünü ve çalıştırıcı ayarını ayrı ayrı ölçer. Tepe PSS anındaki anonim ve dosya destekli bellek de kaydedilir. [Tavu Sekmeler](chrome-v2.md) aynı taramada her köken için izin sorgusunu bir kez yapar.
 
+## 2.0.0-dev.24 · Üreteçlerin ara listelerini kaldırma
+
+Tek dönüş deyimindeki `sum(list(ifade for i in range(...)))` ve `sum(tuple(ifade for i in range(...)))` kalıpları, ara liste veya demet oluşturmadan doğrudan üreteci toplar. İfade yalnız sayaç, tamsayı sabitleri ve mevcut güvenli tamsayı işlemleriyle sınırlıdır; filtreli, iç içe veya eşzamansız üreteçler reddedilir. `sum`, `range` ya da kullanılan kapsayıcı adı bağlanmışsa dönüşüm yapılmaz. Öğeler aynı sırayla üretilip toplanır; ara kapsayıcıya özgü bellek yetersizliği davranışı eşdeğerlik kapsamı dışındadır.
+
+[Yedi tekrarlı yerel ölçümde](../benchmarks/generator-sum-python.json) bir milyon öğeli örneğin medyan duvar süresi 114,128 ms'den 86,436 ms'ye, CPU süresi 113,149 ms'den 86,128 ms'ye ve tepe RSS değeri 44,1 MiB'den 7,9 MiB'ye indi. Aday yedi eşleşmenin tamamında daha hızlıydı ve her çıktısı özgün programla bayt düzeyinde eşleşti. Ölçüm aynı makinede iki mantıksal işlemciye bağlandı; sonuçlar bu örneğe ve Python 3.11.8'e özgüdür.
+
 ## Açık çalışmalar
 
 1. Ürün API’sinde tek eşzamanlı istekte önbellek maliyetini azaltan bir aday geliştir.

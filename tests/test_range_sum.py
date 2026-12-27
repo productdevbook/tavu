@@ -43,6 +43,29 @@ class RangeSumTests(unittest.TestCase):
                     subprocess.check_output([sys.executable, output]),
                 )
 
+    def test_streams_materialized_generator_expressions(self):
+        for kind in ("list", "tuple"):
+            for args in ("11", "-4, 17", "31, -8, -3"):
+                with self.subTest(kind=kind, args=args):
+                    source, output, details = self.rewrite(
+                        f"def total(): return sum({kind}(i * 3 + 1 for i in range({args})))\n"
+                        "print(total())\n"
+                    )
+                    self.assertEqual(details["rules"], ["stream-sum"])
+                    self.assertIn(f"sum((i * 3 + 1 for i in range({args})))", output.read_text())
+                    self.assertEqual(
+                        subprocess.check_output([sys.executable, source]),
+                        subprocess.check_output([sys.executable, output]),
+                    )
+        for kind in ("list", "tuple"):
+            with self.subTest(shadowed=kind):
+                self.assertIsNone(
+                    self.rewrite(
+                        f"{kind} = lambda values: values\n"
+                        f"def total(n): return sum({kind}(i for i in range(n)))\n"
+                    )[1]
+                )
+
     def test_comprehension_rejects_bad_range_arity(self):
         for expr in ("range(stop=4)", "range()", "range(1, 2, 3, 4)"):
             with self.subTest(expr=expr):
@@ -72,6 +95,8 @@ class RangeSumTests(unittest.TestCase):
             "tuple(range(x+1))",
             "list(range(x)), 5",
             "sorted(range(x))",
+            "list(i for i in range(x) if i)",
+            "list(i for i in range(x) for j in range(2))",
         ):
             with self.subTest(expr=expr):
                 self.assertIsNone(self.rewrite(f"def f(x): return sum({expr})\n")[1])

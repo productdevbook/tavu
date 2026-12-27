@@ -159,9 +159,22 @@ def bound_name(node):
     return None
 
 
-def materialized_sum(seq):
+def materialized_sum(seq, available):
+    outer = seq
+    if (
+        isinstance(seq, ast.Call)
+        and isinstance(seq.func, ast.Name)
+        and seq.func.id in ("list", "tuple")
+        and seq.func.id in available
+        and len(seq.args) == 1
+        and not seq.keywords
+        and isinstance(seq.args[0], ast.GeneratorExp)
+    ):
+        seq = seq.args[0]
     if not (
-        isinstance(seq, ast.ListComp) and len(seq.generators) == 1 and seq.lineno == seq.end_lineno
+        isinstance(seq, (ast.ListComp, ast.GeneratorExp))
+        and len(seq.generators) == 1
+        and outer.lineno == outer.end_lineno
     ):
         return None
     gen = seq.generators[0]
@@ -195,7 +208,7 @@ def materialized_sum(seq):
             ),
         ):
             return None
-    return seq
+    return outer, seq
 
 
 def python_copy(source, output):
@@ -258,17 +271,18 @@ def python_copy(source, output):
             ).decode()
             changes.append(argument.lineno)
             rules.append("sum-range")
-        elif seq := materialized_sum(argument):
-            i = seq.lineno - 1
+        elif materialized := materialized_sum(argument, available):
+            outer, seq = materialized
+            i = outer.lineno - 1
             before = lines[i].encode("utf-8")
             lines[i] = (
-                before[: seq.col_offset]
+                before[: outer.col_offset]
                 + b"("
                 + before[seq.col_offset + 1 : seq.end_col_offset - 1]
                 + b")"
-                + before[seq.end_col_offset :]
+                + before[outer.end_col_offset :]
             ).decode()
-            changes.append(seq.lineno)
+            changes.append(outer.lineno)
             rules.append("stream-sum")
     if changes:
         text = "".join(lines)
