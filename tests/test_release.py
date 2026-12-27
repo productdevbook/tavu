@@ -105,7 +105,14 @@ class ReleaseTests(unittest.TestCase):
             if flags == ["--renderer-process-limit=6"]:
                 raise ValueError("load failed")
             v = 90 if flags else 100
-            return dict(seconds=v, cpu_seconds=v, anon_rss_kib=v, processes=3), "Browser"
+            return dict(
+                seconds=v,
+                cpu_seconds=v,
+                anon_rss_kib=v,
+                processes=3,
+                startup_seconds=1,
+                switch_seconds=0.1 if flags != ["--process-per-site"] else 0.9,
+            ), "Browser"
 
         with patch("tavu_core.chromium.measure_pages", side_effect=fake):
             browser_search(a, Path("/bin/true"), self.out)

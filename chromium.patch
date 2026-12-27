@@ -1,12 +1,13 @@
 diff --git a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
-index d72a02c..b72ec35 100644
+index d72a02c..0c8add5 100644
 --- a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
 +++ b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
-@@ -4,9 +4,13 @@
+@@ -4,9 +4,14 @@
  
  #include "chrome/browser/performance_manager/policies/memory_saver_mode_policy.h"
  
 +#include <algorithm>
++#include <array>
 +#include <vector>
 +
  #include "base/feature_list.h"
@@ -16,7 +17,7 @@ index d72a02c..b72ec35 100644
  #include "chrome/browser/performance_manager/policies/page_discarding_helper.h"
  #include "components/performance_manager/public/decorators/tab_page_decorator.h"
  #include "components/performance_manager/public/features.h"
-@@ -91,6 +95,7 @@ void MemorySaverModePolicy::OnPassedToGraph(Graph* graph) {
+@@ -91,6 +96,7 @@ void MemorySaverModePolicy::OnPassedToGraph(Graph* graph) {
  }
  
  void MemorySaverModePolicy::OnTakenFromGraph(Graph* graph) {
@@ -24,7 +25,7 @@ index d72a02c..b72ec35 100644
    memory_coordinator_policy_.reset();
  
    // The logic in this class depends on being notified of pages being removed,
-@@ -108,8 +113,59 @@ void MemorySaverModePolicy::OnTakenFromGraph(Graph* graph) {
+@@ -108,8 +114,79 @@ void MemorySaverModePolicy::OnTakenFromGraph(Graph* graph) {
    graph->RemovePageNodeObserver(this);
  }
  
@@ -41,32 +42,52 @@ index d72a02c..b72ec35 100644
 +
 +  // Keep the most recently hidden idle tabs warm. Chromium's own policy
 +  // checks visibility, form edits, audio, capture and site exceptions.
++  std::array<const PageNode*, kKeep> pending{};
++  size_t idle_count = 0;
 +  std::vector<const PageNode*> candidates;
-+  for (const PageNode* page : graph->GetAllPageNodes()) {
-+    if (page->GetType() == PageType::kTab && !page->IsVisible() &&
-+        page->GetLoadingState() == PageNode::LoadingState::kLoadedIdle &&
-+        page->GetPrimaryMainFrameNode()) {
-+      candidates.push_back(page);
++  auto older = [](const PageNode* a, const PageNode* b) {
++    return a->GetVisibilityState().last_change_time <
++           b->GetVisibilityState().last_change_time;
++  };
++  auto consider = [&](const PageNode* page) {
++    // A newer page cannot enter a full batch, even if it is eligible.
++    if (candidates.size() == kBatch && !older(page, candidates.back())) {
++      return;
 +    }
++    if (policy->CanDiscard(page, kReason) != CanDiscardResult::kEligible) {
++      return;
++    }
++    if (candidates.size() == kBatch) {
++      candidates.pop_back();
++    }
++    candidates.insert(std::upper_bound(candidates.begin(), candidates.end(),
++                                       page, older),
++                      page);
++  };
++  for (const PageNode* page : graph->GetAllPageNodes()) {
++    if (page->GetType() != PageType::kTab || page->IsVisible() ||
++        page->GetLoadingState() != PageNode::LoadingState::kLoadedIdle ||
++        !page->GetPrimaryMainFrameNode()) {
++      continue;
++    }
++    // Count protected tabs too, but defer eligibility checks until over budget.
++    if (idle_count < kKeep) {
++      pending[idle_count++] = page;
++      continue;
++    }
++    if (idle_count == kKeep) {
++      candidates.reserve(kBatch);
++      for (const PageNode* first : pending) {
++        consider(first);
++      }
++    }
++    ++idle_count;
++    consider(page);
 +  }
-+  if (candidates.size() <= kKeep) {
-+    return;
-+  }
-+  // Protected tabs also consume memory. Never bypass their protection.
-+  const size_t count = std::min(kBatch, candidates.size() - kKeep);
-+  std::erase_if(candidates, [policy](const PageNode* page) {
-+    return policy->CanDiscard(page, kReason) != CanDiscardResult::kEligible;
-+  });
 +  if (candidates.empty()) {
 +    return;
 +  }
-+  const size_t take = std::min(count, candidates.size());
-+  std::partial_sort(candidates.begin(), candidates.begin() + take,
-+                    candidates.end(), [](const PageNode* a, const PageNode* b) {
-+                      return a->GetVisibilityState().last_change_time <
-+                             b->GetVisibilityState().last_change_time;
-+                    });
-+  candidates.resize(take);
++  candidates.resize(std::min(candidates.size(), idle_count - kKeep));
 +  helper->ImmediatelyDiscardMultiplePages(candidates, kReason,
 +                                         /*ignore_recent_visibility=*/false);
 +}

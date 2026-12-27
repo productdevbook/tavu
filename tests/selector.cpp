@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <array>
+#include <random>
 #include <cassert>
 #include <cstddef>
 #include <vector>
@@ -28,7 +30,9 @@ struct DiscardEligibilityPolicy {
     static DiscardEligibilityPolicy policy;
     return &policy;
   }
+  size_t checks = 0;
   CanDiscardResult CanDiscard(const PageNode* page, DiscardReason) {
+    ++checks;
     return page->protected_tab ? CanDiscardResult::kProtected :
                                  CanDiscardResult::kEligible;
   }
@@ -66,4 +70,41 @@ int main() {
     for (size_t j = 0; j < discarded.size(); ++j)
       assert(discarded[j] == &storage[3 + j]);
   }
+
+  auto* eligibility = DiscardEligibilityPolicy::GetFromGraph(&policy.graph);
+  std::mt19937 rand(2026);
+  for (int iteration = 0; iteration < 500; ++iteration) {
+    policy.graph.pages.clear();
+    Pages expected;
+    size_t idle = 0;
+    for (auto& page : storage) {
+      page.last_change_time = rand() % 30;
+      page.visible = rand() % 5 == 0;
+      page.loaded = rand() % 3 != 0;
+      page.protected_tab = rand() % 4 == 0;
+      policy.graph.pages.push_back(&page);
+      if (page.visible || !page.loaded) continue;
+      ++idle;
+      if (!page.protected_tab) expected.push_back(&page);
+    }
+    std::stable_sort(expected.begin(), expected.end(), [](auto a, auto b) {
+      return a->last_change_time < b->last_change_time;
+    });
+    expected.resize(std::min<size_t>({4, expected.size(), idle > 6 ? idle - 6 : 0}));
+    discarded.clear();
+    policy.TrimBackgroundTabs();
+    assert(discarded == expected);
+  }
+  policy.graph.pages.clear();
+  eligibility->checks = 0;
+  for (size_t i = 0; i < storage.size(); ++i) {
+    storage[i] = PageNode{static_cast<int>(i)};
+    policy.graph.pages.push_back(&storage[i]);
+    if (i == 5) {
+      policy.TrimBackgroundTabs();
+      assert(eligibility->checks == 0);
+    }
+  }
+  policy.TrimBackgroundTabs();
+  assert(eligibility->checks == 4);
 }

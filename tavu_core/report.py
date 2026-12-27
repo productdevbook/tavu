@@ -54,6 +54,7 @@ NAMES = {
     "trim": "Belleği iade et",
     "combined": "Birleşik ayarlar",
     "mmap": "Bellek eşleme",
+    "per-site": "Site başına süreç",
     "workers6": "Süreç hedefi 6",
     "workers10": "Süreç hedefi 10",
     "client": "Kısa JVM işi",
@@ -263,6 +264,8 @@ def decision(report, index, memory):
                 reasons.append(missed_gain("bellek", ratios[memory]))
             if ratios["cpu_seconds"] > 1:
                 reasons.append("CPU süresi arttı")
+            if ratios.get("switch_seconds", 1) > 1:
+                reasons.append("sekmeye dönüş yavaşladı")
             for latency in ("p95_us", "p99_us"):
                 if ratios.get(latency, 1) > 1:
                     reasons.append(f"{latency[:3]} gecikmesi arttı")
@@ -445,6 +448,21 @@ def show_performance(report):
             rows,
             list(stats).index(selected),
         )
+        if report.get("switch_check") == "two-frames":
+            text += "<p>Açılış ilk tarayıcı yanıtına kadar ölçülür. Sekmeye dönüş, etkinleştirmeden ikinci animasyon karesine kadar geçen süredir. CPU ve bellek örneklemesi sekme değişiminden önce biter.</p>"
+            text += table(
+                ["Sürüm", "Açılış (ms)", "Sekmeye dönüş (ms)", "Süreç sayısı"],
+                [
+                    [
+                        name(key),
+                        number(row["startup_seconds"] * 1000),
+                        number(row["switch_seconds"] * 1000),
+                        number(row["processes"]),
+                    ]
+                    for key, row in stats.items()
+                ],
+                list(stats).index(selected),
+            )
         text += decision(report, i - 1, memory)
     if report.get("rejected"):
         text += (

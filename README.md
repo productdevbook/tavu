@@ -104,7 +104,7 @@ Aşağıdaki her satır bağımsız bir örnek. `--` sonrasına normalde kulland
 | Node.js, Bun, Python, Java | V8 seçenekleri, Bun düşük bellek modu, Python bellek ayırıcısı ve JVM derleme veya çöp toplama seçenekleri. |
 | [Go ile derlenmiş Linux programı](docs/go.md) | Go bölümleri saptandığında paralellik ve çöp toplama ayarlarını ölçer. Uygulama kaynak kodu gerekmez. |
 | Derlenmiş Linux ELF | glibc ayarları, OpenMP bağımlılığı veya OMP_NUM_THREADS işareti varsa daha küçük iş parçacığı grupları, LLVM BOLT varsa makine kodunun yeniden düzenlenmesi. |
-| Chrome veya Chromium | Argümansız tarayıcı komutunda geçici profillerle yerel sekme testi ve iki farklı oluşturucu süreç hedefi. |
+| Chrome veya Chromium | Argümansız tarayıcı komutunda geçici profillerle yerel sekme testi ve iki farklı oluşturucu süreç hedefi. [Sekmeye dönüş ve site başına süreç deneyi](docs/chromium-switch.md). |
 | Diğer komutlar | Standart akışları karşılaştırılabilen ön plan görevlerinde glibc ayarlarını ölçebilir. Her program bu ayarları kullanmaz. |
 
 `--no-source` kaynak değişikliğini, `--no-bolt` makine kodu değişikliğini kapatır. BOLT veya betik dönüştürücüsü uygulanamıyorsa diğer seçenekler ölçülebilir. Yerel modül bağımlılıkları olan, 4 MiB'ı geçen veya uygun kalıbı bulunmayan betikler yeniden yazılmayabilir. Dinamik dil özellikleri ve değişen dosya yolları davranışı etkileyebilir. Windows PE ve macOS Mach-O dönüşümü yoktur.
