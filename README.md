@@ -23,7 +23,7 @@ Yeni `copy-sum` kuralı, bir döngüde her adımda kopyalanan ve ardından yaln�
 
 ## Derlenmiş programın boyutunu küçültme
 
-`./tavu compact ./program -o ./program-small` uygun Linux ELF dosyasından sembolleri ve hata ayıklama verilerini ayıklar. Özgün dosyayı korur. [Node.js, Bun ve Chrome sonuçları](docs/compact.md) disk boyutunu ve çalışırken kullanılan belleği ayrı değerlendirir.
+`./tavu compact ./program -o ./program-small` uygun Linux ELF dosyasından sembolleri ve hata ayıklama verilerini ayıklar. Özgün dosyayı korur. [Node.js, Bun, Chrome ve Go sonuçları](docs/compact.md) disk boyutunu ve çalışırken kullanılan belleği ayrı değerlendirir.
 
 ## Seçimi yeni ölçümlerle doğrulama
 

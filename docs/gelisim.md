@@ -126,6 +126,10 @@ Tek dönüş deyimindeki `sum([ifade for i in range(...)])` kalıbı, tek bir fi
 
 [Yedi tekrarlı yerel ölçümde](../benchmarks/range-comprehension-python.json) bir milyon öğeli artan aralıkta medyan süre 195,0 ms’den 155,9 ms’ye, tepe RSS 44,1 MiB’den 5,9 MiB’ye indi. Bir buçuk milyon öğeli azalan aralıkta süre 254,7 ms’den 203,4 ms’ye, tepe RSS 63,2 MiB’den 5,9 MiB’ye indi. Kaynak adayı hız ve bellek koşullarını iki girdide de eşleşmiş turların 7/7’sinde birlikte geçti. İki küçük doğrulama girdisinin çıktıları da eşleşti. Bu sonuçlar bu makineye ve örneğe özgüdür.
 
+## 2.0.0-dev.14 · Go araç zincirini küçültme
+
+`compact` bölüm tablosu başta bulunan belirli Go ELF dosyalarını da işler. [Go araç zinciri deneyinde](compact.md) on aracın toplam boyutu %6,96 azaldı ve iki temiz derlemede aynı çalıştırılabilir dosya üretildi.
+
 ## Açık çalışmalar
 
 1. Gerçekçi yükte yavaş yanıtları karşılaştırırken bellek kazancının gecikme bedelini incele.

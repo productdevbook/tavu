@@ -9,8 +9,95 @@ from pathlib import Path
 
 from .elf import architecture, safe_mode, sections_of
 
+SECTION = struct.Struct("<IIQQQQIIQQ")
 
-def layout(path):
+
+def go_tail(stream, size, shoff, count, strings, end):
+    """Recognize the Go linker's front table and contiguous unallocated suffix."""
+
+    def invalid():
+        raise ValueError("Go bölüm dizilimi desteklenmiyor veya dosyada ek veri var")
+
+    if strings != count - 1 or count < 6 or shoff + count * SECTION.size > end:
+        invalid()
+    stream.seek(shoff)
+    table = stream.read(count * SECTION.size)
+    rows = list(SECTION.iter_unpack(table))
+    names = rows[-1]
+    if names[1] != 3 or names[4] + names[5] != size or names[5] > 65536:
+        invalid()
+    stream.seek(names[4])
+    labels = stream.read(names[5])
+
+    def label(row):
+        start = row[0]
+        stop = labels.find(b"\0", start, start + 128)
+        if stop < 0:
+            invalid()
+        return labels[start:stop]
+
+    # Keep every allocated section in place. No links may point into the suffix.
+    first = next((i for i in range(1, count) if not rows[i][2] & 2), count)
+    if first > count - 3 or rows[0] != (0,) * 10:
+        invalid()
+    kept = rows[1:first]
+    if not {b".go.buildinfo", b".gopclntab", b".text"} <= {label(row) for row in kept}:
+        invalid()
+    for _, kind, flags, _, offset, length, link, info, _, _ in kept:
+        if (kind != 8 and offset + length > end) or link >= first:
+            invalid()
+        if (kind in (4, 9) or flags & 0x40) and info >= first:
+            invalid()
+    if [label(row) for row in rows[-3:]] != [b".symtab", b".strtab", b".shstrtab"]:
+        invalid()
+    if rows[-3][1] != 2 or rows[-3][6] != count - 2 or rows[-2][1] != 3:
+        invalid()
+    cut = rows[first][4]
+    if cut < end:
+        invalid()
+    cursor = cut
+    for i in range(first, count):
+        row = rows[i]
+        if row[2] & 2 or row[4] < cursor or row[4] + row[5] > size:
+            invalid()
+        if i < count - 3 and (row[1] != 1 or not label(row).startswith(b".debug_")):
+            invalid()
+        gap = row[4] - cursor
+        if gap > 15:
+            invalid()
+        stream.seek(cursor)
+        if any(stream.read(gap)):
+            invalid()
+        cursor = row[4] + row[5]
+    # Preserve the old table bytes in the mapped first page. Point e_shoff
+    # at a new table after the relocated section-name strings.
+    updated = SECTION.pack(*names[:4], cut, *names[5:])
+    return cut, labels, table[: first * SECTION.size] + updated
+
+
+def copy_go(source, candidate, plan):
+    cut, labels, table = plan
+    with source.open("rb") as src, candidate.open("xb") as dst:
+        remaining = cut
+        while remaining:
+            block = src.read(min(remaining, 1024 * 1024))
+            if not block:
+                raise ValueError("Eksik Go programı")
+            dst.write(block)
+            remaining -= len(block)
+        dst.write(labels)
+        dst.write(bytes(-dst.tell() % 8))
+        shoff = dst.tell()
+        dst.write(table)
+        dst.seek(40)
+        dst.write(struct.pack("<Q", shoff))
+        dst.seek(60)
+        count = len(table) // SECTION.size
+        dst.write(struct.pack("<HH", count, count - 1))
+
+
+def read_layout(path):
+    plan = None
     arch = architecture(path)
     size = path.stat().st_size
     with path.open("rb") as stream:
@@ -21,7 +108,7 @@ def layout(path):
             stride != 64
             or not 0 < strings < sections
             or shoff < phoff + count * 56
-            or shoff + stride * sections != size
+            or shoff + stride * sections > size
         ):
             raise ValueError("Bölüm tablosu dosya sonunda olmalı. Ek veri korunamadı.")
         # Only section table location, count and string table index may change.
@@ -42,7 +129,15 @@ def layout(path):
                 ranges.append((max(offset, 64), offset + length))
         if not loaded:
             raise ValueError("ELF yükleme segmenti bulunamadı")
-    return arch, header, table, sorted(ranges)
+        if shoff + stride * sections != size:
+            if shoff != phoff + count * 56:
+                raise ValueError("Bölüm tablosu dosya sonunda olmalı. Ek veri korunamadı.")
+            plan = go_tail(stream, size, shoff, sections, strings, max(stop for _, stop in ranges))
+    return (arch, header, table, sorted(ranges)), plan
+
+
+def layout(path):
+    return read_layout(path)[0]
 
 
 def check_segments(source, candidate):
@@ -72,8 +167,8 @@ def compact(source, output):
     if output.exists() or output.is_symlink():
         raise ValueError(f"Çıktı zaten var — {output}")
     safe_mode(source)
-    layout(source)
     before = source.stat()
+    _, plan = read_layout(source)
     names = sections_of(source)
     if ".text" not in names or not any(
         name == ".symtab" or name.startswith((".debug_", ".zdebug_")) for name in names
@@ -81,7 +176,10 @@ def compact(source, output):
         raise ValueError("Ayıklanabilir sembol veya hata ayıklama bölümü bulunamadı")
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         candidate = Path(tmp) / "compact"
-        subprocess.run(["strip", "--strip-all", "-o", candidate, source], check=True)
+        if plan is not None:
+            copy_go(source, candidate, plan)
+        else:
+            subprocess.run(["strip", "--strip-all", "-o", candidate, source], check=True)
         after = candidate.stat().st_size
         if after >= before.st_size:
             raise ValueError("Daha küçük dosya elde edilemedi")
