@@ -116,7 +116,39 @@ def scan_lines(lines, arm):
     )
 
 
-def native_report(path):
+def _scan_stream(stream, core, arch):
+    if core:
+        labels = [group + "=" + symbol.decode("ascii") for symbol, group in CALL_COSTS.items()]
+        result = subprocess.run(
+            [core, "scan", arch, *labels],
+            stdin=stream,
+            stdout=subprocess.PIPE,
+            check=True,
+        )
+        metrics = json.loads(result.stdout)
+    else:
+        metrics = scan_lines(stream, arch == "aarch64")
+    return metrics
+
+
+def _stream_disassembly(cmd, core, arch):
+    with (
+        tempfile.TemporaryFile() as err,
+        subprocess.Popen(
+            cmd, env=dict(os.environ, LC_ALL="C"), stdout=subprocess.PIPE, stderr=err
+        ) as process,
+    ):
+        try:
+            metrics = _scan_stream(process.stdout, core, arch)
+        except BaseException:
+            process.kill()
+            raise
+        if process.wait():
+            raise ValueError("Makine kodu çözümlemesi tamamlanamadı")
+    return metrics
+
+
+def native_report(path, *, parallel=False):
     arch = architecture(path)
     names, text_bytes, identity, _ = elf_metadata(path)
     if ".text" not in names:
@@ -129,32 +161,20 @@ def native_report(path):
         cmd = [tool, "-d", "--no-show-raw-insn", "-j", ".text", path]
     else:
         cmd = ["objdump", "-d", "-w", "--no-show-raw-insn", "-M", "intel", "-j", ".text", path]
-    with (
-        tempfile.TemporaryFile() as err,
-        subprocess.Popen(
-            cmd, env=dict(os.environ, LC_ALL="C"), stdout=subprocess.PIPE, stderr=err
-        ) as process,
-    ):
+    core = core_path()
+    metrics = None
+    if parallel and core and not arm and text_bytes and 512 * 1024 <= text_bytes <= 16 * 1024**2:
+        from .objdump import split_disassembly
+
         try:
-            core = core_path()
-            if core:
-                labels = [
-                    group + "=" + symbol.decode("ascii") for symbol, group in CALL_COSTS.items()
-                ]
-                result = subprocess.run(
-                    [core, "scan", arch, *labels],
-                    stdin=process.stdout,
-                    stdout=subprocess.PIPE,
-                    check=True,
-                )
-                metrics = json.loads(result.stdout)
-            else:
-                metrics = scan_lines(process.stdout, arm)
-        except BaseException:
-            process.kill()
-            raise
-        if process.wait():
-            raise ValueError("Makine kodu çözümlemesi tamamlanamadı")
+            with tempfile.TemporaryFile() as output:
+                if split_disassembly(cmd, text_bytes, ".symtab" in names, output):
+                    metrics = _scan_stream(output, core, arch)
+        except (OSError, subprocess.SubprocessError):
+            # Temporary storage or range options may be unavailable.
+            pass
+    if metrics is None:
+        metrics = _stream_disassembly(cmd, core, arch)
     return dict(
         format="ELF",
         scanner="native" if core else "python",
@@ -183,12 +203,12 @@ def _identify(name):
     return path, magic, result
 
 
-def analyze_one(name, previous=None):
+def analyze_one(name, previous=None, *, parallel=False):
     path, magic, result = _identify(name)
-    return _inspect(path, magic, result, (previous or {}).get(result["sha256"]))
+    return _inspect(path, magic, result, (previous or {}).get(result["sha256"]), parallel=parallel)
 
 
-def _inspect(path, magic, result, cached):
+def _inspect(path, magic, result, cached, *, parallel=False):
     if magic == b"\x7fELF":
         if cached is not None:
             if isinstance(cached.get("static_counts"), dict) and cached.get("arch") == architecture(
@@ -197,7 +217,7 @@ def _inspect(path, magic, result, cached):
                 if "text_bytes" not in cached:
                     result["text_bytes"] = section_info(path)[1]
                 return {**cached, **result, "reused": True}
-        result.update(native_report(path))
+        result.update(native_report(path, parallel=parallel))
     elif path.suffix in (".py", ".js", ".cjs", ".mjs"):
         kind = "python" if path.suffix == ".py" else "node"
         if kind == "node" and not shutil.which("node") and shutil.which("bun"):
@@ -230,7 +250,7 @@ def _ordered_reports(files, previous, jobs):
     if jobs == 1 or len(files) == 1:
         for name in files:
             try:
-                result = analyze_one(name, previous)
+                result = analyze_one(name, previous, parallel=jobs > 1)
             except ANALYSIS_ERRORS as error:
                 yield name, error
             else:
@@ -356,6 +376,6 @@ def add_analyze(commands):
         choices=range(1, 33),
         metavar="N",
         default=1,
-        help="Eşzamanlı dosya sayısı (1–32, varsayılan 1)",
+        help="Eşzamanlı iş sayısı (1–32, varsayılan 1). Tek büyük x86-64 ELF için en fazla 2 iş.",
     )
     p.set_defaults(handler=analyze_command)

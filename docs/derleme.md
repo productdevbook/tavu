@@ -245,8 +245,7 @@ yazılmasını içerir. Her koşuda terminal çıktısı ve rapor bayt düzeyind
 | 4 | 483,2 ms |
 
 Bu altı dosyada iki iş toplam süreyi %34 azalttı. Dosyaların büyüklüğüne ve
-kullanılabilir CPU sayısına göre sonuç değişebilir. Tek dosya için paralel
-tarama yapılmaz. [Ham ölçümler ve girdi kimlikleri](../benchmarks/analyze-jobs.json)
+kullanılabilir CPU sayısına göre sonuç değişebilir. Tek dosyanın iki işle çözümlenmesi aşağıda ayrıca ölçülmüştür. [Ham ölçümler ve girdi kimlikleri](../benchmarks/analyze-jobs.json)
 için kullanılan deneyi depo kökünde şu komutlarla tekrarlayabilirsiniz.
 
 ```sh
@@ -288,4 +287,39 @@ yerel yardımcılarla tekrarlamak için depo kökünde çalıştırın.
   ln -s "$PWD/dist" "$old/dist"
   python3 scripts/bench_static_cli.py "$old/tavu.py"
 )
+```
+
+### Tek ELF dosyasını iki işle çözümleme
+
+`./tavu analyze --jobs 2 /usr/bin/python3` komutu, yerel tarayıcı varsa ve
+x86-64 ELF dosyasının `.text` bölümü 512 KiB ile 16 MiB arasındaysa iki
+GNU objdump süreci kullanmayı dener. Varsayılan tek iştir. Tek dosyada
+daha yüksek iş sayısı da en fazla iki çözümleme süreci başlatır. Birden
+fazla dosya verildiğinde işler dosyalara dağıtılır.
+
+Tavu bölümün ortadaki üçte birlik kısmından bir işlev seçer. İki parçada
+aynı adreste aynı etiketi ve ilk komutu bulursa metni sırayla birleştirir.
+Tarayıcı birleşik metni tek geçişte okuduğu için parça sınırındaki çağrı
+geçmişini korur. Sınır doğrulanamazsa normal taramaya döner. İki geçici
+dosyada makine kodundan daha büyük olabilen çözümleme metni tutulur.
+Disk alanı kısıtlıysa `--jobs 1` kullanın.
+
+Namespace Ubuntu 24.04 x86-64 üzerinde 2 sanal CPU ile her dosya için
+bir ısınma turundan sonra çalışma sırasını değiştirerek altı tur ölçtük.
+Medyan süreler komut başlangıcı ve JSON raporunun yazılmasını içerir.
+
+| Dosya | 1 iş | 2 iş | Süre azalması |
+| --- | ---: | ---: | ---: |
+| `/usr/bin/python3` | 446,9 ms | 261,9 ms | %41 |
+| `/usr/bin/bash` | 165,0 ms | 109,4 ms | %34 |
+
+İki dosyanın da çözümleme metni, konsol çıktısı ve JSON raporu birebir
+eşleşti. Yerel Linux ölçümünde süreler daha değişkendi ve medyan süreler
+sırasıyla %19 ve %6 azaldı. [Ham ölçümler](../benchmarks/objdump-ranges.json)
+için kullanılan karşılaştırmayı depo kökünde tekrarlayabilirsiniz.
+
+```sh
+python3 scripts/native.py
+python3 scripts/bench_analyze_jobs.py /usr/bin/python3
+python3 scripts/bench_analyze_jobs.py /usr/bin/bash
 ```
