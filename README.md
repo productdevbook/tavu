@@ -29,6 +29,8 @@ Yeni `copy-sum` kuralı, bir döngüde her adımda kopyalanan ve ardından yaln�
 
 [Beş saatlik API deneyi](docs/uzun-deney.md) Node.js ve Bun sunucularını 30, 90 ve 180 saniyelik yüklerde karşılaştırır.
 
+[Boşta bellek deneyi](docs/bosta-bellek.md) aynı sunucuda art arda yükler bittikten sonra kalan RAM’i ölçer. Arşivi okumak için `./tavu idle-report benchmarks/idle-node.json` kullanın.
+
 ## Seçimi yeni ölçümlerle doğrulama
 
 `--confirm-runs 5` ile Tavu ilk aşamada seçtiği adayı özgün komutla beş kez daha karşılaştırır. İlk adayın kazancı doğrulanmazsa `--confirm-limit 2` ile ilk aşamayı geçen sıradaki aday da denenebilir. [İkinci ölçüm ve örnek sonuçlar](docs/dogrulama.md).

@@ -152,9 +152,13 @@ Saf zamanlama kontrolü, 25 ms aralık ve 6 ms okuma için sonraki hedefi 10,025
 
 `--confirm-limit` ile ilk seçimi geçen adaylar [ayrı ayrı doğrulanabilir](dogrulama.md). Varsayılan sınır bir adaydır. [Beş saatlik API deneyinin](uzun-deney.md) ham verileri arşivlendi. `soak-report` toplam doğru yanıtları ve karşılaştırmaya giren yanıtları ayrı gösterir.
 
+## 2.0.0-dev.19 · Aynı süreçte yük ve bekleme ölçümü
+
+`idle-report` tekrarlı isteklerden sonra sunucunun tuttuğu belleği ve yük başına CPU maliyetini raporlar. [Ürün API’si deneyi](bosta-bellek.md) sunucu yeniden başlatılmadan dört yük ve bekleme döngüsünü karşılaştırır.
+
 ## Açık çalışmalar
 
 1. Ürün API’sinde düşük yükteki bellek maliyetini azaltan adayları üç yük düzeyinde doğrula.
-2. Tek bir sunucu sürecinde uzun süreli bellek değişimini yük aralarındaki boş dönemlerle ölç.
+2. Tek süreçteki bellek değişimini daha uzun yük ve bekleme aralıklarında tekrarla.
 3. Node.js ve Bun dışındaki çalışma ortamlarında ölçümlü adaylar geliştir.
 
