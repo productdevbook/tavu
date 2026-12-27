@@ -188,3 +188,44 @@ Masaüstünde Bellek Tasarrufu açıkken her 30 saniyede yüklü ve boşta olan 
 Yama 4cb81f66587504ba944af308d98bd9d21b2cb335 sürümünün iki kaynak dosyasında uygulama ve geri alma testinden geçti. Seçim metodu sahte Chromium nesneleriyle sınandı. Tam Chromium derlemesi ve tarayıcı performansı doğrulanmadı.
 
 [BOLT belgeleri](https://github.com/llvm/llvm-project/blob/main/bolt/README.md)
+
+### Linux x86-64 tarayıcı deneyi
+
+Namespace üzerinde Ubuntu 24.04 ve GCC 13.3 ile Python 3.12.3 çalıştırılabilir
+dosyasının `.text` bölümünü taradık (772.350 komut). Aday okuyucu 64 KiB
+bloklar kullanıyor ve yalnızca blokları aşan satırları birleştiriyor.
+Her seride bir ısınma turundan sonra çalışma sırasını değiştirerek sekiz tur
+ölçtük. Her yöntemde tarayıcıların çıktıları bayt düzeyinde aynıydı.
+
+| Medyan süre (ms) | Mevcut -O3 | Aday -O3 |
+| --- | ---: | ---: |
+| Hazır metin, seri 1 | 37,76 | 23,08 |
+| Hazır metin, seri 2 | 34,27 | 22,33 |
+| objdump ile, seri 1 | 395,43 | 403,36 |
+| objdump ile, seri 2 | 376,14 | 382,98 |
+
+Hazır metinde süre %35–39 azaldı. Ancak objdump ile birlikte ölçülen
+medyan süre iki seride de %1,8–2,0 arttı. Örnekler örtüşüyor ve bu tek
+girdide toplam sürede kazanç gösterilemedi. Bu yüzden mevcut okuyucuyu
+koruduk. Mevcut tarayıcıda `-Os` seçeneği `-O2` ile karşılaştırıldığında
+dosyayı 26.856 bayttan 23.256 bayta indirdi ancak hazır metnin taranması
+yaklaşık iki kat sürdü. Derleme seçeneklerini değiştirmedik.
+
+[Ham ölçümler](../benchmarks/scanner-blocks.json) ayrıca 100 adet
+`/bin/true` çağrısının toplam süresini içerir. Deneyi tekrarlamak için
+`bef6cdc` sürümündeki kaynaklarla Python 3.11+, GCC, GNU objdump ve patch
+kullanın. Aşağıdaki komutlar depo kökünde çalışır ve kaynakları değiştirmez.
+
+```sh
+(
+  set -eu
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  git show bef6cdc:native/core.cpp > "$work/base.cpp"
+  patch -o "$work/candidate.cpp" "$work/base.cpp" < benchmarks/scanner-blocks.patch
+  python3 scripts/bench_scanner_blocks.py "$work/candidate.cpp"
+)
+```
+
+Araç karşılaştırma için çalışma dizinindeki `native/core.cpp` dosyasını
+kullanır. Daha yeni sürümlerde temel ölçüm bu yüzden değişebilir.
