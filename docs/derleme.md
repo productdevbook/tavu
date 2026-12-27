@@ -56,7 +56,7 @@ python3 tavu.py report tarama.json -o tarama.html
 
 `analyze` aynı raporda PE32+ ve Mach-O programlarını listeleyebilir. Her mimarinin kod bölümlerinin dosyadaki boyutları toplanır ve `images[].code_section_bytes` alanına yazılır. Evrensel bir programın dilimleri ayrı gösterilir. Boyutlara dolgu baytları da girebilir.
 
-Çevrimdışı HTML raporunda Mach-O ve PE32+ sonuçları ayrı bir tabloda gösterilir. Çizgi (—) bir değerin o biçimde bulunmadığını veya sayım yapılamadığını, sıfır ise kaydın bulunmadığını gösterir.
+Çevrimdışı HTML raporunda Mach-O ve PE32+ sonuçları ayrı bir tabloda gösterilir. Kod boyutuna tıklayarak o mimarinin bölümlerini büyükten küçüğe sıralı görebilirsiniz. Çizgi (—) bir değerin o biçimde bulunmadığını veya sayım yapılamadığını, sıfır ise kaydın bulunmadığını gösterir.
 
 Bu dosyalarda `scanner` değeri `headers` olur. Komutlar çözümlenmediği için `static_counts` üretilmez. ELF çağrı istatistikleri ve `--reuse` yalnızca ELF girdilerini kapsar.
 

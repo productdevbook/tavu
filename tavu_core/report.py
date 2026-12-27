@@ -30,7 +30,7 @@ small{display:block;color:var(--muted);font-size:12px}
 .pos{color:var(--green)} .neg{color:#934318}
 summary{cursor:pointer;color:var(--green);font-weight:600;padding:10px 0}
 li{margin:6px 0;overflow-wrap:anywhere}
-details{margin-top:16px}nav{display:flex;flex-wrap:wrap;gap:6px 16px}
+details{margin-top:16px}td details{margin:0}td summary{padding:0}nav{display:flex;flex-wrap:wrap;gap:6px 16px}
 a{color:var(--green);text-underline-offset:3px;overflow-wrap:anywhere}
 section{scroll-margin:20px}.back{display:inline-block;margin-top:18px;font-size:13px}
 nav{padding:10px 0}.overview{background:#e8f4f0;border-radius:12px;padding:4px 16px}
@@ -109,6 +109,19 @@ def show_portable(files):
     def count(value):
         return "—" if value is None else f"{int(value):,}".replace(",", " ")
 
+    def code_size(image):
+        total = count(image["code_section_bytes"])
+        sections = image.get("code_sections")
+        if not sections:
+            return total
+        rows = [
+            [escape(section["name"]), count(section["file_bytes"])]
+            for section in sorted(sections, key=lambda item: int(item["file_bytes"]), reverse=True)
+        ]
+        return (
+            f"<details><summary>{total}</summary>" + table(["Bölüm", "Bayt"], rows) + "</details>"
+        )
+
     rows = []
     for entry in files:
         kind = entry["format"]
@@ -120,7 +133,7 @@ def show_portable(files):
                     escape(entry["name"]),
                     kind,
                     escape(image["arch"]),
-                    count(image["code_section_bytes"]),
+                    code_size(image),
                     count(image.get("symbol_records", image.get("coff_symbol_records"))),
                     count(image.get("function_starts_records")),
                     count(image.get("exception_directory_records")),
