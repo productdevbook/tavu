@@ -132,12 +132,9 @@ def _scan_stream(stream, core, arch):
 
 
 def _stream_disassembly(cmd, core, arch):
-    with (
-        tempfile.TemporaryFile() as err,
-        subprocess.Popen(
-            cmd, env=dict(os.environ, LC_ALL="C"), stdout=subprocess.PIPE, stderr=err
-        ) as process,
-    ):
+    with subprocess.Popen(
+        cmd, env=dict(os.environ, LC_ALL="C"), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+    ) as process:
         try:
             metrics = _scan_stream(process.stdout, core, arch)
         except BaseException:
@@ -164,10 +161,10 @@ def native_report(path, *, parallel=False):
     core = core_path()
     metrics = None
     if parallel and core and not arm and text_bytes and 512 * 1024 <= text_bytes <= 16 * 1024**2:
-        from .objdump import split_disassembly
+        from .objdump import range_buffer, split_disassembly
 
         try:
-            with tempfile.TemporaryFile() as output:
+            with range_buffer(text_bytes) as output:
                 if split_disassembly(cmd, text_bytes, ".symtab" in names, output):
                     metrics = _scan_stream(output, core, arch)
         except (OSError, subprocess.SubprocessError):

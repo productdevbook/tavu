@@ -5,6 +5,36 @@ import re
 import shutil
 import subprocess
 import tempfile
+from contextlib import contextmanager
+
+RANGE_CAPACITY = 32 * 1024**2
+
+
+def _in_memory(size):
+    return (
+        size <= 4 * 1024**2
+        and hasattr(os, "memfd_create")
+        and hasattr(os, "MFD_ALLOW_SEALING")
+        and hasattr(os, "copy_file_range")
+    )
+
+
+@contextmanager
+def range_buffer(size):
+    """A sparse, kernel-limited work area shared by two independent writers."""
+    if not _in_memory(size):
+        with tempfile.TemporaryFile() as output:
+            yield output
+        return
+
+    import fcntl
+
+    with os.fdopen(
+        os.memfd_create("tavu-ranges", os.MFD_ALLOW_SEALING), "w+b", buffering=0
+    ) as output:
+        output.truncate(2 * RANGE_CAPACITY)
+        fcntl.fcntl(output, fcntl.F_ADD_SEALS, fcntl.F_SEAL_GROW)
+        yield output
 
 
 def _split_address(path, size, symbols, env):
@@ -26,30 +56,51 @@ def _split_address(path, size, symbols, env):
         return best if proc.wait() == 0 else None
 
 
-def _join(left, right, address):
+def _boundary(tail, head, address):
     # The first decoder must reach the same label naturally. Never splice at
     # an arbitrary x86 byte offset or reset the scanner's loop history.
-    left.seek(max(0, left.tell() - 65536))
-    start = left.tell()
-    tail = left.read()
-    right.seek(0)
-    head = right.read(65536)
     prefix = b"\n%016x <" % address
     pos = tail.rfind(prefix)
     offset = head.find(b"\nDisassembly of section .text:\n\n")
     if pos < 0 or offset < 0:
-        return False
+        return None
     offset += len(b"\nDisassembly of section .text:\n")
     boundary = tail[pos + 1 :].split(b"\n", 2)
     if len(boundary) != 3 or not boundary[0].endswith(b">:") or not boundary[1].strip():
-        return False
+        return None
     if not head.startswith(b"\n" + boundary[0] + b"\n" + boundary[1] + b"\n", offset):
+        return None
+    return pos, offset
+
+
+def _join(output, right, address, base=0):
+    end = right.tell()
+    left_end = output.tell()
+    if base and not (0 < left_end < base < end < 2 * base):
         return False
-    left.seek(start + pos)
-    left.truncate()
-    right.seek(offset)
-    shutil.copyfileobj(right, left, 1024 * 1024)
-    left.seek(0)
+    start = max(0, left_end - 65536)
+    output.seek(start)
+    tail = output.read(left_end - start)
+    right.seek(base)
+    head = right.read(min(end - base, 65536))
+    boundary = _boundary(tail, head, address)
+    if boundary is None:
+        return False
+    pos, offset = boundary
+    output.seek(start + pos)
+    right.seek(base + offset)
+    if base:
+        # Both descriptors refer to the same file. Each kernel copy must
+        # stay inside the gap so that source and destination do not overlap.
+        gap = right.tell() - output.tell()
+        while right.tell() < end:
+            count = min(gap, end - right.tell())
+            if not os.copy_file_range(right.fileno(), output.fileno(), count):
+                return False
+    else:
+        shutil.copyfileobj(right, output, 1024 * 1024)
+    output.truncate()
+    output.seek(0)
     return True
 
 
@@ -59,7 +110,14 @@ def split_disassembly(cmd, size, symbols, output):
     if address is None:
         return False
     # Overlap the two ranges so the boundary can be checked before scanning.
-    with tempfile.TemporaryFile() as right:
+    # Reopen instead of dup so the writers have independent file offsets.
+    base = RANGE_CAPACITY if _in_memory(size) else 0
+    with (
+        open(f"/proc/self/fd/{output.fileno()}", "r+b", buffering=0)
+        if base
+        else tempfile.TemporaryFile()
+    ) as right:
+        right.seek(base)
         with subprocess.Popen(
             [*cmd[:-1], f"--stop-address={address + 32}", cmd[-1]],
             stdout=output,
@@ -74,4 +132,4 @@ def split_disassembly(cmd, size, symbols, output):
             )
             if first.wait() or second.returncode:
                 return False
-        return _join(output, right, address)
+        return _join(output, right, address, base)

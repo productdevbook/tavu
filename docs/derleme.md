@@ -300,9 +300,12 @@ fazla dosya verildiğinde işler dosyalara dağıtılır.
 Tavu bölümün ortadaki üçte birlik kısmından bir işlev seçer. İki parçada
 aynı adreste aynı etiketi ve ilk komutu bulursa metni sırayla birleştirir.
 Tarayıcı birleşik metni tek geçişte okuduğu için parça sınırındaki çağrı
-geçmişini korur. Sınır doğrulanamazsa normal taramaya döner. İki geçici
-dosyada makine kodundan daha büyük olabilen çözümleme metni tutulur.
-Disk alanı kısıtlıysa `--jobs 1` kullanın.
+geçmişini korur. Sınır doğrulanamazsa normal taramaya döner. Linux’ta `.text` en fazla
+4 MiB ise ve sistem destekliyorsa iki süreç aynı anonim bellek dosyasının
+ayrı bölgelerine yazar. Dosya boyutu 64 MiB ile sınırlıdır. Bir parça 32 MiB
+sınırına ulaşırsa sonuç kullanılmaz ve tek geçişle yeniden taranır. Daha büyük
+bölümlerde veya gerekli Python sistem çağrıları bulunmadığında iki geçici
+dosya kullanılır. Kaynak kullanımı kısıtlıysa `--jobs 1` seçin.
 
 Namespace Ubuntu 24.04 x86-64 üzerinde 2 sanal CPU ile her dosya için
 bir ısınma turundan sonra çalışma sırasını değiştirerek altı tur ölçtük.
@@ -323,3 +326,25 @@ python3 scripts/native.py
 python3 scripts/bench_analyze_jobs.py /usr/bin/python3
 python3 scripts/bench_analyze_jobs.py /usr/bin/bash
 ```
+
+### Paralel çözümlemede geçici yazma maliyeti
+
+Namespace Ubuntu 24.04 x86-64 üzerinde 2 sanal CPU ile `957a640` sürümünü
+ve bellek dosyası kullanan sürümü aynı yerel yardımcıyla karşılaştırdık.
+Her ikisinde de `analyze --jobs 2` kullandık. Rapor yazmadan her komutu üç
+kez çalıştırıp `os.wait4` ile dosya sistemi çıkış sayacını (`ru_oublock`)
+okuduk. Her tekrarda Python için 84.992, Bash için 27.792 olan sayaç yeni
+sürümde sıfırdı. Bu ölçüm, sistemin toplam bellek kullanımını veya takas
+alanına yapılan yazmaları göstermez.
+
+Ayrı iki seride birer ısınma turundan sonra çalışma sırasını değiştirerek
+sekizer kez JSON raporu ürettik. Konsol ve rapor çıktıları her turda aynıydı.
+Ayrıca birleştirilmiş metinleri tek geçişli objdump çıktısıyla karşılaştırdık.
+
+| Girdi | 1. seri önce / sonra (ms) | 2. seri önce / sonra (ms) |
+| --- | ---: | ---: |
+| `/usr/bin/python3` | 258,1 / 246,2 | 262,8 / 265,2 |
+| `/usr/bin/bash` | 128,3 / 123,0 | 127,0 / 129,7 |
+
+[Ham ölçümlerde](../benchmarks/objdump-buffer.json) süre kazancı iki seride
+tekrarlanmadı. Değişikliğin ölçülen yararı geçici dosya yazımının azalmasıdır.
