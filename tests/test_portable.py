@@ -59,6 +59,41 @@ class PortableTests(unittest.TestCase):
                 )
                 self.assertEqual(self.path.read_bytes(), data)
 
+    def test_code_and_metadata(self):
+        image = bytearray(pe(0x8664))
+        struct.pack_into("<II", image, 64 + 12, len(image) + 8, 2)
+        struct.pack_into("<I", image, 88 + 108, 4)
+        struct.pack_into("<II", image, 88 + 112 + 24, 4096, 12)
+        struct.pack_into("<8s8xII12xI", image, 328, b".text", 8, len(image), 0x60000020)
+        self.path.write_bytes(image + bytes(8 + 36))
+        report = inspect_portable(self.path)["images"][0]
+        self.assertEqual(report["code_sections"], [{"name": ".text", "file_bytes": 8}])
+        self.assertEqual(report["coff_symbol_records"], 2)
+        self.assertEqual(report["exception_directory_bytes"], 12)
+        with self.assertRaises(ValueError):
+            self.path.write_bytes(image + bytes(8))
+            inspect_portable(self.path)
+
+    def test_mach_metadata_relative_to_slice(self):
+        header = struct.pack("<8I", 0xFEEDFACF, ARM, 0, 2, 3, 192, 0, 0)
+        segment = struct.pack("<II56xII", 0x19, 152, 1, 0)
+        section = struct.pack("<16s24xQI12xI12x", b"__text", 8, 224, 0x80000000)
+        symbols = struct.pack("<6I", 2, 24, 232, 1, 0, 0)
+        starts = struct.pack("<4I", 0x26, 16, 248, 4)
+        data = header + segment + section + symbols + starts + bytes(28)
+        wrapper = struct.pack(">7I", 0xCAFEBABE, 1, ARM, 0, 512, len(data), 0).ljust(512, b"\0")
+        self.path.write_bytes(wrapper + data)
+        report = inspect_portable(self.path)["images"][0]
+        self.assertEqual(report["code_sections"], [{"name": "__text", "file_bytes": 8}])
+        self.assertEqual(report["symbol_records"], 1)
+        self.assertEqual(report["function_starts_bytes"], 4)
+        for pos in [36, 96, 152, 196, 220]:
+            broken = bytearray(data)
+            struct.pack_into("<I", broken, pos, 1000)
+            self.path.write_bytes(wrapper + broken + bytes(2048))
+            with self.subTest(pos=pos), self.assertRaises(ValueError):
+                inspect_portable(self.path)
+
     def test_invalid_headers(self):
         for data in [
             b"MZ",
@@ -88,6 +123,6 @@ class PortableTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform in ("darwin", "win32"), "Requires Mach-O or PE host")
     def test_native_interpreter(self):
         result = subprocess.check_output([sys.executable, CLI, "inspect", sys.executable])
-        self.assertEqual(
-            json.loads(result)["format"], "Mach-O" if sys.platform == "darwin" else "PE32+"
-        )
+        report = json.loads(result)
+        self.assertTrue(all(image["code_sections"] for image in report["images"]))
+        self.assertEqual(report["format"], "Mach-O" if sys.platform == "darwin" else "PE32+")

@@ -31,6 +31,17 @@ python tavu.py inspect "$env:SystemRoot\System32\cmd.exe"
 
 JSON çıktısında `format` dosya biçimini, `bytes` dosya boyutunu, `architectures` bulunan mimarileri gösterir. Birden çok mimari varsa `arch` değeri `universal` olur. `blocked` alanı bu biçimlerde BOLT dönüşümünün neden kullanılamadığını açıklar. Başlık incelemesi dosyanın çalışabilirliğini doğrulamaz. Linux ELF raporunun alanları değişmez.
 
+### Kod bölümlerini karşılaştırma
+
+`images` dizisi PE32+ ve tek mimarili Mach-O programları için bir kayıt, evrensel Mach-O için her dilime ayrı bir kayıt içerir. Aynı mimarinin birden fazla dilimi olabilir. Her kayıtta `arch` mimariyi, `code_sections` kod içeren bölümleri gösterir. Bölümün `name` alanı başlıktaki kısa adı, `file_bytes` alanı dosyada kapladığı bayt sayısıdır. PE boyutuna hizalama dolgusu da dahildir.
+
+| Biçim | Sembol tablosu | Ek bilgi |
+| --- | --- | --- |
+| Mach-O | `symbol_records` | `function_starts_bytes` işlev başlangıç tablosunun bayt sayısıdır. |
+| PE32+ | `coff_symbol_records` yardımcı kayıtları da içerir. | `exception_directory_bytes` başlıkta bildirilen özel durum dizini boyutudur. |
+
+Bu değerlerden işlev sayısı veya çalışma süresi çıkarılamaz. Örneğin COFF sembolleri silinmiş bir programda kayıt sayısı sıfır olsa da kod bölümleri görülebilir. İnceleme her Mach-O diliminde en fazla 4096 yükleme komutu, 4 MiB komut verisi ve 4096 kod bölümü okur.
+
 ### Sembolleri silinmiş programlar
 
 Tavu, programdaki `.gnu_debuglink` adını ve `program.debug` adını önce programla aynı dizinde ve bu dizinin `.debug/` alt klasöründe arar. Sistem dizini `/usr/lib/debug/.build-id/` de taranır. İnternetten otomatik indirme yapmaz. Eşleşen Build ID gerekir. Bir GNU debuglink kaydı varsa CRC32 de eşleşmelidir. Bunlar dosya eşleştirme kontrolleridir. Yalnızca güvendiğiniz dosyaları ve dizinleri kullanın.
