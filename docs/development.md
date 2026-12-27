@@ -184,6 +184,12 @@ Foreground process-tree sampling with `measure --tree-ms` now advances from the 
 
 A deterministic timing check covers both a 6 ms read within a 25 ms interval and a 30 ms overrun. The process-tree memory test and sustained-selection tests remain unchanged. Selection thresholds did not change, and this measurement correction makes no speed or memory claim.
 
+## 2.0.0-dev.26 · Separating Chromium return latency classes
+
+The four-trial Chromium summary now reports return medians separately for discarded and retained tabs, plus their within-trial difference when both classes are present. The existing combined median remains for compatibility. Empty classes are represented by `null` instead of being mixed with another class.
+
+In the archived twelve-tab experiment with the budget enabled, six discarded and reloaded tabs returned in 92.1 ms and six retained tabs in 105.7 ms on average. The −13.6 ms difference does not measure a causal reload benefit: tabs were activated sequentially and each timing includes target lookup, DevTools attachment and two animation frames. This reporting change preserves every selection threshold and makes no new browser performance claim.
+
 ## Open work
 
 1. Develop a candidate reducing cache cost at one concurrent request on the products API.

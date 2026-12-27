@@ -40,10 +40,13 @@ We repeated the [twelve-tab test](../benchmarks/macos/tab-budget-release) with `
 | Physical footprint, median over the final 30 seconds | 628.8 MiB | 426.6 MiB |
 | Browser processes at end of idle period | 20 | 14 |
 | CPU time while idle | 4.78 s | 5.08 s |
-| Median return time | 101.7 ms | 94.4 ms |
+| Median return time, all tabs | 101.7 ms | 94.4 ms |
+| Median return time, discarded and reloaded tabs | — | 92.1 ms |
+| Median return time, retained tabs | 101.7 ms | 105.7 ms |
+| Return delta, discarded minus retained | — | −13.6 ms |
 | Reloads out of twelve tabs | 0 | 6 |
 
-The budget reduced memory by 32.2% on average. The two paired reductions were 33.0% and 31.3%. Chromium recorded six successful renderer shutdowns in each enabled trial. Idle CPU time increased by 6.1% on average, with opposite directions in the two pairs. The return statistic includes six reloaded and six retained tabs in the enabled trials. Individual returns reached 165 ms. Two runs per arm give limited evidence about latency, particularly for network-dependent pages. The [desktop launcher](build.md#launch-a-local-tavu-chromium-build) offers this retention setting as an explicit option.
+The budget reduced memory by 32.2% on average. The two paired reductions were 33.0% and 31.3%. Chromium recorded six successful renderer shutdowns in each enabled trial. Idle CPU time increased by 6.1% on average, with opposite directions in the two pairs. The combined return statistic includes six discarded and reloaded tabs and six retained tabs in each enabled trial. Separating them gives 92.1 ms for discarded tabs and 105.7 ms for retained tabs, a nominal −13.6 ms delta. A reload appearing faster shows that sequential activation, target lookup, DevTools attachment and page order confound this measurement; it does not demonstrate that reloading improves latency or estimate a causal reload cost. Individual returns reached 165 ms. Two runs per arm give limited evidence about latency, particularly for network-dependent pages. The [desktop launcher](build.md#launch-a-local-tavu-chromium-build) offers this retention setting as an explicit option.
 
 ## Reproduce
 

@@ -69,10 +69,31 @@ def summarize(directory):
         memory = statistics.median(row[metric] for row in final)
         if memory != run["final_median_kib"]:
             raise ValueError("Reported memory disagrees with raw samples")
+        return_groups = {
+            discarded: [
+                row["seconds"] * 1000
+                for row in run["returns"]
+                if row["discarded"] is discarded
+            ]
+            for discarded in (False, True)
+        }
+        discarded_return = (
+            statistics.median(return_groups[True]) if return_groups[True] else None
+        )
+        retained_return = (
+            statistics.median(return_groups[False]) if return_groups[False] else None
+        )
         values = dict(
             memory_mib=memory / 1024,
             processes=rows[-1]["processes"],
             return_ms=statistics.median(r["seconds"] for r in run["returns"]) * 1000,
+            discarded_return_ms=discarded_return,
+            retained_return_ms=retained_return,
+            discard_return_delta_ms=(
+                discarded_return - retained_return
+                if discarded_return is not None and retained_return is not None
+                else None
+            ),
             discarded=sum(r["discarded"] for r in run["returns"]),
             reloaded=sum(r["reloaded"] for r in run["returns"]),
         )
@@ -90,13 +111,16 @@ def summarize(directory):
         raise ValueError("Expected two counterbalanced pairs")
     if len(renderer_policies) > 1:
         raise ValueError("Renderer policy differs across tab budget trials")
+    def average(arm, key):
+        present = [
+            m[key]
+            for a, m in zip(arms, measurements, strict=True)
+            if a == arm and m[key] is not None
+        ]
+        return statistics.mean(present) if present else None
+
     means = {
-        arm: {
-            key: statistics.mean(
-                m[key] for a, m in zip(arms, measurements, strict=True) if a == arm
-            )
-            for key in measurements[0]
-        }
+        arm: {key: average(arm, key) for key in measurements[0]}
         for arm in (control, treatment)
     }
     return dict(

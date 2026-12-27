@@ -46,6 +46,16 @@ class TabBudgetTests(unittest.TestCase):
         self.assertAlmostEqual(released["memory_reduction_percent"], 32.163, places=3)
         self.assertEqual(released["means"]["enable"]["reloaded"], 6)
         self.assertEqual(released["means"]["disable"]["reloaded"], 0)
+        self.assertIsNone(released["means"]["disable"]["discarded_return_ms"])
+        self.assertAlmostEqual(
+            released["means"]["enable"]["discarded_return_ms"], 92.104, places=3
+        )
+        self.assertAlmostEqual(
+            released["means"]["enable"]["retained_return_ms"], 105.749, places=3
+        )
+        self.assertAlmostEqual(
+            released["means"]["enable"]["discard_return_delta_ms"], -13.645, places=3
+        )
         self.assertGreater(
             released["means"]["enable"]["idle_cpu_seconds"],
             released["means"]["disable"]["idle_cpu_seconds"],
