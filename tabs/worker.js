@@ -25,7 +25,7 @@ async function schedule() {
   }
 }
 
-async function trim() {
+export async function trim() {
   if (busy) return
   const scanRevision = revision
   busy = true
@@ -64,8 +64,10 @@ async function trim() {
     }
     // MV3 workers can sleep between alarms. Keep only a numeric ordering key
     // for this browser session, never the URLs or any page contents.
-    if (rotate && last) {
+    if (rotate && last && revision === scanRevision) {
       await chrome.storage.session.set({scanCursor: {lastAccessed: last.lastAccessed, id: last.id}})
+      // A settings event can arrive while the asynchronous write is pending.
+      if (revision !== scanRevision) await chrome.storage.session.remove("scanCursor")
     }
   } finally {
     busy = false
@@ -79,11 +81,15 @@ chrome.runtime.onInstalled.addListener(schedule)
 chrome.runtime.onStartup.addListener(schedule)
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return
-  if (changes.sites || changes.keep || changes.minutes) revision++
+  if (changes.sites || changes.keep || changes.minutes) {
+    revision++
+    void chrome.storage.session.remove("scanCursor")
+  }
   if (changes.sites) void schedule()
 })
 chrome.permissions.onRemoved.addListener(async () => {
   const cleanupRevision = ++revision
+  await chrome.storage.session.remove("scanCursor")
   const {enabled} = await settings()
   const sites = []
   for (const site of enabled) {
@@ -93,4 +99,5 @@ chrome.permissions.onRemoved.addListener(async () => {
   }
   if (sites.length !== enabled.size) await chrome.storage.local.set({sites})
 })
+
 
