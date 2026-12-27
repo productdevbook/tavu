@@ -1,4 +1,4 @@
-"""Compare two source checkouts with identical native helpers on Linux."""
+"""Compare two Linux source checkouts and require byte-identical CLI output."""
 
 import argparse
 import json
@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 
-def compare(baseline, candidate, command, path, rounds, report):
+def compare(baseline, candidate, command, path, rounds, report, jobs=None):
     samples = {"before": [], "after": []}
     expected = None
     versions = [("before", baseline), ("after", candidate)]
@@ -19,6 +19,8 @@ def compare(baseline, candidate, command, path, rounds, report):
             cmd = [sys.executable, cli, command, path]
             if command == "analyze":
                 cmd.extend(["--report", report])
+                if jobs is not None:
+                    cmd.extend(["--jobs", str(jobs)])
             start = time.perf_counter_ns()
             stdout = subprocess.check_output(cmd)
             elapsed = (time.perf_counter_ns() - start) / 1e6
@@ -36,6 +38,9 @@ def compare(baseline, candidate, command, path, rounds, report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path, help="Path to the previous tavu.py")
+    parser.add_argument(
+        "--jobs", type=int, choices=[1, 2], help="Run the single-ELF range benchmark"
+    )
     args = parser.parse_args()
     candidate = Path(__file__).resolve().parents[1] / "tavu.py"
     cases = [
@@ -43,10 +48,12 @@ def main():
         ("analyze", "/usr/bin/true", 20),
         ("analyze", "/usr/bin/python3", 6),
     ]
+    if args.jobs is not None:
+        cases = [("analyze", path, 8) for path in ("/usr/bin/python3", "/usr/bin/bash")]
     with tempfile.TemporaryDirectory() as work:
         report = Path(work) / "metrics.json"
         results = {
-            f"{cmd} {path}": compare(args.baseline, candidate, cmd, path, n, report)
+            f"{cmd} {path}": compare(args.baseline, candidate, cmd, path, n, report, args.jobs)
             for cmd, path, n in cases
         }
     print(json.dumps(results, indent=2))

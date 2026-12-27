@@ -181,6 +181,24 @@ class NativeTests(unittest.TestCase):
             got = _scan_stream(left, ROOT / "dist/tavu-core", "x86_64", right)
         self.assertEqual(got, expected)
 
+    def test_pair_handles_block_edges_and_unterminated_lines(self):
+        from tavu_core.analyze import _scan_stream
+
+        for size in (65535, 65536, 65537, 3 * 65536 + 7):
+            with (
+                self.subTest(size=size),
+                tempfile.TemporaryFile(buffering=0) as left,
+                tempfile.TemporaryFile(buffering=0) as right,
+            ):
+                first = b"  1000: call 2000 <malloc>".ljust(size, b" ")
+                second = b"  1005: jne 1000".ljust(size, b" ") + b"\n  100a: ret"
+                left.write(first)
+                left.seek(0)
+                right.write(second)
+                right.seek(0)
+                got = _scan_stream(left, ROOT / "dist/tavu-core", "x86_64", right)
+                self.assertEqual(got, scan_lines([first, *second.splitlines()], False))
+
     def test_reject_invalid_pair_descriptor(self):
         for fd in ("0", "1", "2", "-1", "3junk", "999999999999999"):
             result = subprocess.run(

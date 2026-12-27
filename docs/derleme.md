@@ -298,11 +298,12 @@ daha yüksek iş sayısı da en fazla iki çözümleme süreci başlatır. Birde
 fazla dosya verildiğinde işler dosyalara dağıtılır.
 
 Tavu bölümün ortadaki üçte birlik kısmından bir işlev seçer. İki parçada
-aynı adreste aynı etiketi ve ilk komutu bulursa metni sırayla birleştirir.
-Tarayıcı birleşik metni tek geçişte okuduğu için parça sınırındaki çağrı
-geçmişini korur. Sınır doğrulanamazsa normal taramaya döner. Linux’ta `.text` en fazla
-4 MiB ise ve sistem destekliyorsa iki süreç aynı anonim bellek dosyasının
-ayrı bölgelerine yazar. Dosya boyutu 64 MiB ile sınırlıdır. Bir parça 32 MiB
+aynı adreste aynı etiketi ve ilk komutu bulursa yerel tarayıcı parçaları
+sırayla okur. İkinci parçayı kopyalamadan ilk parçanın çağrı geçmişini
+korur. Sınır doğrulanamazsa veya eski tarayıcı ikinci dosyayı desteklemiyorsa
+normal taramaya döner. Linux’ta `.text` en fazla 4 MiB ise ve sistem
+destekliyorsa her süreç ayrı bir anonim bellek dosyasına yazar.
+Toplam üst sınır 64 MiB olarak kalır. Bir parça 32 MiB
 sınırına ulaşırsa sonuç kullanılmaz ve tek geçişle yeniden taranır. Daha büyük
 bölümlerde veya gerekli Python sistem çağrıları bulunmadığında iki geçici
 dosya kullanılır. Kaynak kullanımı kısıtlıysa `--jobs 1` seçin.
@@ -348,3 +349,39 @@ Ayrıca birleştirilmiş metinleri tek geçişli objdump çıktısıyla karşıl
 
 [Ham ölçümlerde](../benchmarks/objdump-buffer.json) süre kazancı iki seride
 tekrarlanmadı. Değişikliğin ölçülen yararı geçici dosya yazımının azalmasıdır.
+
+### İki parçayı doğrudan okuma
+
+Yerel tarayıcı iki dosyayı 64 KiB bloklarla okur. İkinci dosyada başlığı
+ve çakışan komutları atlamak için başlangıç konumunu Python ayarlar.
+Tek geçişli tarama satır satır okumaya devam eder.
+
+Namespace Ubuntu 24.04 x86-64 üzerinde 2 sanal CPU ile `f29543d` sürümünü
+ve yeni sürümü kendi yerel yardımcılarıyla karşılaştırdık. Bir ısınma
+turundan sonra sürümlerin sırasını değiştirerek sekiz tur ölçtük.
+Konsol çıktısı ve JSON raporu her turda bayt düzeyinde eşleşti.
+
+| İki iş, medyan süre | 1. seri önce / sonra | 2. seri önce / sonra |
+| --- | ---: | ---: |
+| `/usr/bin/python3` | 240,7 / 223,3 ms | 259,5 / 228,9 ms |
+| `/usr/bin/bash` | 105,7 / 102,9 ms | 115,8 / 108,0 ms |
+
+Tek işte Python süresi iki seride %2,6 ve %0,3 arttı. Bash süresindeki
+değişim iki yönde de %1’in altında kaldı. Geçici dosya yolunu ayrıca
+5.200.001 baytlık yapay bir `.text` bölümüyle ölçtük. Rapor yazmadan
+yapılan üç tekrarda dosya sistemi çıkış sayacı (`ru_oublock`) 48.264’ten
+32.008’e düştü. [Ham ölçümler ve yapay girdinin kaynağı](../benchmarks/scan-pair.json)
+iki gerçek girdiyle yapılan ölçümlerden ayrı tutulmuştur.
+
+```sh
+(
+  set -eu
+  old=$(mktemp -d)
+  trap 'rm -rf "$old"' EXIT
+  git archive f29543d tavu.py tavu_core native scripts/native.py | tar xf - -C "$old"
+  (cd "$old" && python3 scripts/native.py)
+  python3 scripts/native.py
+  python3 scripts/bench_static_cli.py "$old/tavu.py" --jobs 1
+  python3 scripts/bench_static_cli.py "$old/tavu.py" --jobs 2
+)
+```

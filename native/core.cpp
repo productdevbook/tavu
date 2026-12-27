@@ -2,7 +2,8 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
-#include <cstdio>
+#include <cerrno>
+#include <cstring>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -11,14 +12,80 @@
 
 using View = std::string_view;
 using U = unsigned long long;
-constexpr View space = " \t\r\n\v\f";
+// objdump emits ASCII separators. Keep the token boundaries independent of locale.
+static bool space(char c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
 
 static View trim(View s) {
-  auto first = s.find_first_not_of(space);
-  if (first == View::npos)
-    return {};
-  return s.substr(first, s.find_last_not_of(space) - first + 1);
+  while (!s.empty() && space(s.front()))
+    s.remove_prefix(1);
+  while (!s.empty() && space(s.back()))
+    s.remove_suffix(1);
+  return s;
 }
+
+static View word(View s) {
+  size_t n = 0;
+  while (n < s.size() && !space(s[n]))
+    ++n;
+  return s.substr(0, n);
+}
+
+// Most lines fit in one input block. Copy only those crossing a boundary.
+class RangeLines {
+  int fd = STDIN_FILENO, second;
+  std::array<char, 65536> block;
+  size_t pos = 0, end = 0;
+  std::string partial;
+
+public:
+  bool failed = false;
+  explicit RangeLines(int next) : second(next) {}
+
+  bool next(View &line) {
+    partial.clear();
+    for (;;) {
+      if (pos == end) {
+        ssize_t count;
+        do {
+          count = read(fd, block.data(), block.size());
+        } while (count < 0 && errno == EINTR);
+        if (count < 0) {
+          failed = true;
+          return false;
+        }
+        if (!count) {
+          if (fd == second) {
+            line = partial;
+            return !line.empty();
+          }
+          fd = second;
+          if (!partial.empty()) {
+            line = partial;
+            return true;
+          }
+          continue;
+        }
+        end = static_cast<size_t>(count);
+        pos = 0;
+      }
+      const char *begin = block.data() + pos;
+      auto newline = static_cast<const char *>(std::memchr(begin, '\n', end - pos));
+      if (!newline) {
+        partial.append(begin, end - pos);
+        pos = end;
+        continue;
+      }
+      line = View(begin, newline - begin);
+      pos += line.size() + 1;
+      if (!partial.empty()) {
+        partial.append(line);
+        line = partial;
+      }
+      return true;
+    }
+  }
+};
+
 static bool starts(View s, View p) { return s.substr(0, p.size()) == p; }
 
 static bool hex_number(View s, U &value) {
@@ -92,23 +159,17 @@ static int scan(bool arm, int argc, char **argv, int next_fd) {
   std::string line, previous;
   std::ios::sync_with_stdio(false);
   std::cin.tie(nullptr);
-  for (;;) {
-    if (!std::getline(std::cin, line)) {
-      if (std::cin.bad() || !std::cin.eof())
-        return 3;
-      if (next_fd < 0)
-        break;
-      // Both inputs end at line boundaries. Keep the recent calls and all
-      // counters alive while switching to the verified second range.
-      if (dup2(next_fd, STDIN_FILENO) < 0)
-        return 3;
-      close(next_fd);
-      next_fd = -1;
-      std::clearerr(stdin);
-      std::cin.clear();
-      continue;
-    }
-    View s = line;
+  RangeLines ranges(next_fd);
+  View s;
+  auto next = [&] {
+    if (next_fd >= 0)
+      return ranges.next(s);
+    if (!std::getline(std::cin, line))
+      return false;
+    s = line;
+    return true;
+  };
+  while (next()) {
     auto colon = s.find(':');
     if (colon == View::npos)
       continue;
@@ -116,14 +177,14 @@ static int scan(bool arm, int argc, char **argv, int next_fd) {
       previous.clear();
       continue;
     }
-    View address = trim(s.substr(0, colon)), rest = trim(s.substr(colon + 1));
-    auto end = rest.find_first_of(space);
-    View op = rest.substr(0, end);
+    auto address = [&] { return trim(s.substr(0, colon)); };
+    View rest = trim(s.substr(colon + 1));
+    View op = word(rest);
     if (op.empty() || op == "...")
       continue;
-    auto arg = end == View::npos ? View{} : trim(rest.substr(end));
+    auto operands = [&] { return trim(rest.substr(op.size())); };
     ++counts[0];
-    if (!previous.empty() && address == previous)
+    if (!previous.empty() && address() == previous)
       ++counts[1];
     previous.clear();
     if (starts(op, "nop")) {
@@ -131,11 +192,12 @@ static int scan(bool arm, int argc, char **argv, int next_fd) {
       continue;
     }
     if (op == "mov") {
-      counts[3] += same_reg(arg, arm);
+      counts[3] += same_reg(operands(), arm);
       continue;
     }
     if (arm ? (op == "bl" || op == "blr") : (op == "call" || op == "callq")) {
       ++counts[4];
+      View arg = operands();
       auto left = arg.find('<');
       if (left == View::npos)
         continue;
@@ -147,7 +209,7 @@ static int scan(bool arm, int argc, char **argv, int next_fd) {
       if (found == labels.end())
         continue;
       U pc;
-      if (!hex_number(address, pc))
+      if (!hex_number(address(), pc))
         return 3;
       ++costs[found->second];
       recent[cursor++ % recent.size()] = {pc, found->second};
@@ -157,18 +219,21 @@ static int scan(bool arm, int argc, char **argv, int next_fd) {
         arm ? (op == "b" || starts(op, "b.") || starts(op, "tbz") ||
                starts(op, "tbnz") || starts(op, "cbz") || starts(op, "cbnz"))
             : op[0] == 'j';
-    if (!branch || arg.empty())
+    if (!branch)
+      continue;
+    View arg = operands();
+    if (arg.empty())
       continue;
     ++counts[5];
     if (arm && arg.rfind(',') != View::npos)
       arg = trim(arg.substr(arg.rfind(',') + 1));
-    auto token = arg.substr(0, arg.find_first_of(space));
+    auto token = word(arg);
     if (starts(token, "0x"))
       token.remove_prefix(2);
     U dest, pc;
     if (!hex_number(token, dest))
       continue;
-    if (!hex_number(address, pc))
+    if (!hex_number(address(), pc))
       return 3;
     if (op == "jmp" || op == "b")
       previous = token;
@@ -187,7 +252,7 @@ static int scan(bool arm, int argc, char **argv, int next_fd) {
     for (size_t k = 0; k < loops.size(); ++k)
       loops[k] += (seen >> k) & 1U;
   }
-  if (!counts[0])
+  if (ranges.failed || std::cin.bad() || !counts[0])
     return 3;
   std::cout << "{\"static_counts\":";
   object(stats, counts);
