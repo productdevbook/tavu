@@ -6,7 +6,7 @@ Uzantı yalnızca tam HTTP ve HTTPS kökenlerini kabul eder. Joker karakter içe
 
 Sekme seçimi gizli ve kullanılamayan sekmeleri URL çözümlemesinden önce eler. Yüz uygun sekmeden en yeni altısının korunduğu benzetimde URL alanı önceki sürümde 194, güncel seçimde 100 defa okundu. Her ikisi de aynı 94 adayı üretti. Bu ölçüm yalnız seçim aşamasındaki erişimleri sayar. Hız veya RAM tasarrufu ölçümü değildir.
 
-0.2.1 değişiklikleri taklit sekmeler ve belge nesneleriyle sınandı. Aşağıdaki gerçek Chrome ölçümleri 0.2.0 sürümüne aittir.
+0.2.1 değişiklikleri taklit sekmeler ve belge nesneleriyle sınandı. Yeni sorgunun gerçek Chrome deneyi aşağıda ayrıca belirtilmiştir. Önceki ölçümler 0.2.0 sürümüne aittir.
 
 ## Sekme seçimi
 
@@ -93,6 +93,17 @@ Chrome 156.0.8078.4 ile her oran için 24 sekmeli tek bir 135 saniyelik deney ya
 | [12/24](../benchmarks/chrome-v2/protected-50.jsonl) | 0, 0, 8, 8 | 0, 0, 4, 4 | 16 |
 
 İkinci deneyde bellekteki sekmeye dönüş 41,1 ms, boşaltılmış sekmeye dönüş 78,1 ms sürdü. Son örnekte iki profilin RssAnon toplamları arasında yalnızca 3,6 MiB fark vardı. Bu iki deney kontrol ve boşaltma sınırlarını doğruladı. Kalıcı bellek veya işlemci tasarrufu konusunda yeterli örnek yok.
+
+## 0.2.1 ile gerçek Chrome sorgusu
+
+[`7d91063` deneyi](../benchmarks/chrome-v2/query.jsonl) Chrome for Testing 156.0.8078.4 ile iki geçici profilde çalıştı. Yukarıdaki yüzde 50 form komutunda süre 125 saniyeydi ve işlemciler `taskset -c 4,5,10,11` ile sınırlandı. Dört alarm sırasıyla 0, 0, 8 ve 8 sayfayı denetledi. Son iki alarm dörder sekme boşalttı. İki profilde de 12 formun tüm değerleri sekmeye dönüşten sonra korundu.
+
+| Profil | Yüklü sekme | Son RssAnon toplamı | CPU süresi | Sekmeye dönüş |
+|---|---:|---:|---:|---:|
+| Kontrol | 24 | 1.166,7 MiB | 11,29 sn | 231,6 ms |
+| Tavu | 16 | 1.174,4 MiB | 11,68 sn | 360,8 ms |
+
+Bu tek koşuda Tavu 7,7 MiB daha fazla anonim bellek kullandı ve sekmeye dönüş 129,2 ms daha uzun sürdü. Ölçüm, sorgunun sekmeleri seçip boşaltabildiğini doğruladı. Kontrol profilinde sekme boşaltma kapalıydı. Yeni sorgunun eski sorguya göre maliyeti bu deneyden çıkarılamaz.
 
 ## Sonraki çalışma
 
