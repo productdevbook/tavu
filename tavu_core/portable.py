@@ -41,16 +41,26 @@ def _pe(stream, size):
     directory_count = int.from_bytes(_read(stream, offset + 24 + 108, 4, size), "little")
     if directory_count * 8 > optional - 112:
         raise ValueError("Eksik PE veri dizini")
-    exception_bytes = 0
+    exception_rva = exception_bytes = 0
     if directory_count > 3:
         entry = _read(stream, offset + 24 + 112 + 3 * 8, 8, size)
-        exception_bytes = struct.unpack("<II", entry)[1]
+        exception_rva, exception_bytes = struct.unpack("<II", entry)
+    stride = 12 if PE[machine] == "x86_64" else 8
+    exception_records = None if exception_bytes else 0
     sections = []
     for i in range(count):
         raw = _read(stream, offset + 24 + optional + i * 40, 40, size)
         length, start, attributes = struct.unpack_from("<II12xI", raw, 16)
         if length and (not start or start + length > size):
             raise ValueError("Dosya sınırlarını aşan PE bölümü")
+        rva = struct.unpack_from("<I", raw, 12)[0]
+        if (
+            exception_rva
+            and exception_bytes
+            and exception_bytes % stride == 0
+            and 0 <= exception_rva - rva <= length - exception_bytes
+        ):
+            exception_records = exception_bytes // stride
         if attributes & 0x20:  # IMAGE_SCN_CNT_CODE
             sections.append(dict(name=_name(raw[:8]), file_bytes=length))
     return dict(
@@ -58,7 +68,33 @@ def _pe(stream, size):
         code_sections=sections,
         coff_symbol_records=records,
         exception_directory_bytes=exception_bytes,
+        exception_directory_records=exception_records,
     )
+
+
+def _count_starts(stream, offset, length):
+    """Count complete nonzero ULEB128 deltas, excluding terminator and padding."""
+    if not length:
+        return 0
+    if length > 4 * 1024 * 1024:
+        return None
+    data = _read(stream, offset, length, offset + length)
+    count = shift = delta = address = 0
+    for byte in data:
+        if shift == 63 and byte > 1:
+            return None
+        delta |= (byte & 0x7F) << shift
+        if byte & 0x80:
+            shift += 7
+            continue
+        if not delta:
+            return count
+        address += delta
+        if address >= 1 << 64:
+            return None
+        count += 1
+        shift = delta = 0
+    return None
 
 
 def _mach(stream, offset, size, expected=None):
@@ -73,7 +109,7 @@ def _mach(stream, offset, size, expected=None):
     if commands > 4096 or length > 4 * 1024 * 1024:
         raise ValueError("Mach-O komut tablosu inceleme sınırını aşıyor")
     table = _read(stream, offset + 32, length, offset + size)
-    cursor = records = starts_bytes = 0
+    cursor = records = starts_bytes = starts_offset = 0
     sections = []
     for _ in range(commands):
         if cursor + 8 > length:
@@ -104,8 +140,8 @@ def _mach(stream, offset, size, expected=None):
         elif cmd == 0x26:  # LC_FUNCTION_STARTS
             if step != 16:
                 raise ValueError("Geçersiz Mach-O işlev komutu")
-            start, starts_bytes = struct.unpack_from("<II", table, cursor + 8)
-            if start + starts_bytes > size:
+            starts_offset, starts_bytes = struct.unpack_from("<II", table, cursor + 8)
+            if starts_offset + starts_bytes > size:
                 raise ValueError("Geçersiz Mach-O işlev tablosu")
         cursor += step
     if cursor != length:
@@ -115,6 +151,7 @@ def _mach(stream, offset, size, expected=None):
         code_sections=sections,
         symbol_records=records,
         function_starts_bytes=starts_bytes,
+        function_starts_records=_count_starts(stream, offset + starts_offset, starts_bytes),
     )
 
 

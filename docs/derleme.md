@@ -40,7 +40,12 @@ JSON çıktısında `format` dosya biçimini, `bytes` dosya boyutunu, `architect
 | Mach-O | `symbol_records` | `function_starts_bytes` işlev başlangıç tablosunun bayt sayısıdır. |
 | PE32+ | `coff_symbol_records` yardımcı kayıtları da içerir. | `exception_directory_bytes` başlıkta bildirilen özel durum dizini boyutudur. |
 
-Bu değerlerden işlev sayısı veya çalışma süresi çıkarılamaz. Örneğin COFF sembolleri silinmiş bir programda kayıt sayısı sıfır olsa da kod bölümleri görülebilir. İnceleme her Mach-O diliminde en fazla 4096 yükleme komutu, 4 MiB komut verisi ve 4096 kod bölümü okur.
+İki alan, tablo boyutunu yorumlamayı kolaylaştırır.
+
+- Mach-O için `function_starts_records`, her dilimin `LC_FUNCTION_STARTS` tablosundaki sıfırdan farklı ULEB128 farklarını sayar. Sonlandırıcı ve dolgu sayılmaz. 4 MiB'ı aşan, sonlandırıcısı eksik veya 64 bit sınırını aşan tablolarda sonuç `null` olur.
+- PE32+ için `exception_directory_records`, özel durum dizininin boyutundan hesaplanan kayıt sayısıdır. Kayıt genişliği x64 için 12, ARM64 için 8 bayttır. Dizin tek bir bölümün dosyadaki verisine sığmıyorsa veya boyutu tam kayıtlara bölünmüyorsa sonuç `null` olur. Kayıtların içeriği doğrulanmaz.
+
+Tablo yoksa veya boyutu sıfırsa ilgili sayı sıfırdır. Bu değerlerden işlev sayısı veya çalışma süresi çıkarılamaz. Örneğin COFF sembolleri silinmiş bir programda kayıt sayısı sıfır olsa da kod bölümleri görülebilir. İnceleme her Mach-O diliminde en fazla 4096 yükleme komutu, 4 MiB komut verisi ve 4096 kod bölümü okur.
 
 ### Sembolleri silinmiş programlar
 
