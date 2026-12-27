@@ -18,6 +18,10 @@ def _read(stream, offset, length, limit):
     return data
 
 
+def _name(raw):
+    return raw.partition(b"\0")[0].decode("ascii", errors="replace")
+
+
 def _pe(stream, size):
     offset = int.from_bytes(_read(stream, 60, 4, size), "little")
     header = _read(stream, offset, 24, size)
@@ -30,7 +34,31 @@ def _pe(stream, size):
         raise ValueError("Eksik PE bölüm tablosu")
     if _read(stream, offset + 24, 2, size) != b"\x0b\x02":
         raise ValueError("PE32+ başlığı gerekli")
-    return PE[machine]
+    symoff, records = struct.unpack_from("<II", header, 12)
+    if records and (not symoff or symoff + records * 18 > size):
+        raise ValueError("Geçersiz COFF sembol tablosu")
+    # IMAGE_DIRECTORY_ENTRY_EXCEPTION describes unwind data, not a function count.
+    directory_count = int.from_bytes(_read(stream, offset + 24 + 108, 4, size), "little")
+    if directory_count * 8 > optional - 112:
+        raise ValueError("Eksik PE veri dizini")
+    exception_bytes = 0
+    if directory_count > 3:
+        entry = _read(stream, offset + 24 + 112 + 3 * 8, 8, size)
+        exception_bytes = struct.unpack("<II", entry)[1]
+    sections = []
+    for i in range(count):
+        raw = _read(stream, offset + 24 + optional + i * 40, 40, size)
+        length, start, attributes = struct.unpack_from("<II12xI", raw, 16)
+        if length and (not start or start + length > size):
+            raise ValueError("Dosya sınırlarını aşan PE bölümü")
+        if attributes & 0x20:  # IMAGE_SCN_CNT_CODE
+            sections.append(dict(name=_name(raw[:8]), file_bytes=length))
+    return dict(
+        arch=PE[machine],
+        code_sections=sections,
+        coff_symbol_records=records,
+        exception_directory_bytes=exception_bytes,
+    )
 
 
 def _mach(stream, offset, size, expected=None):
@@ -42,7 +70,52 @@ def _mach(stream, offset, size, expected=None):
         raise ValueError("Mach-O mimarisi üst başlıkla eşleşmiyor")
     if not commands or commands * 8 > length or length > size - 32:
         raise ValueError("Geçersiz Mach-O komut tablosu")
-    return MACH[cpu]
+    if commands > 4096 or length > 4 * 1024 * 1024:
+        raise ValueError("Mach-O komut tablosu inceleme sınırını aşıyor")
+    table = _read(stream, offset + 32, length, offset + size)
+    cursor = records = starts_bytes = 0
+    sections = []
+    for _ in range(commands):
+        if cursor + 8 > length:
+            raise ValueError("Eksik Mach-O komutu")
+        cmd, step = struct.unpack_from("<II", table, cursor)
+        if step < 8 or step % 8 or cursor + step > length:
+            raise ValueError("Geçersiz Mach-O komut boyutu")
+        if cmd == 0x19:  # LC_SEGMENT_64
+            if step < 72:
+                raise ValueError("Eksik Mach-O segmenti")
+            count = struct.unpack_from("<I", table, cursor + 64)[0]
+            if step != 72 + count * 80:
+                raise ValueError("Geçersiz Mach-O bölüm tablosu")
+            for pos in range(cursor + 72, cursor + step, 80):
+                section_size, start, flags = struct.unpack_from("<QI12xI", table, pos + 40)
+                if flags & 0x80000400:  # PURE_INSTRUCTIONS or SOME_INSTRUCTIONS
+                    if start + section_size > size or len(sections) >= 4096:
+                        raise ValueError("Geçersiz Mach-O kod bölümü")
+                    sections.append(
+                        dict(name=_name(table[pos : pos + 16]), file_bytes=section_size)
+                    )
+        elif cmd == 2:  # LC_SYMTAB
+            if step != 24:
+                raise ValueError("Geçersiz Mach-O sembol komutu")
+            start, records = struct.unpack_from("<II", table, cursor + 8)
+            if start + records * 16 > size:
+                raise ValueError("Geçersiz Mach-O sembol tablosu")
+        elif cmd == 0x26:  # LC_FUNCTION_STARTS
+            if step != 16:
+                raise ValueError("Geçersiz Mach-O işlev komutu")
+            start, starts_bytes = struct.unpack_from("<II", table, cursor + 8)
+            if start + starts_bytes > size:
+                raise ValueError("Geçersiz Mach-O işlev tablosu")
+        cursor += step
+    if cursor != length:
+        raise ValueError("Mach-O komut tablosu uzunluğu eşleşmiyor")
+    return dict(
+        arch=MACH[cpu],
+        code_sections=sections,
+        symbol_records=records,
+        function_starts_bytes=starts_bytes,
+    )
 
 
 def _universal(stream, size, layout):
@@ -51,7 +124,7 @@ def _universal(stream, size, layout):
     end = 8 + count * stride
     if not 1 <= count <= 64 or end > size:
         raise ValueError("Geçersiz Mach-O mimari tablosu")
-    arches = []
+    images = []
     ranges = []
     for i in range(count):
         entry = _read(stream, 8 + i * stride, stride, size)
@@ -61,8 +134,8 @@ def _universal(stream, size, layout):
         if any(offset < stop and offset + length > start for start, stop in ranges):
             raise ValueError("Çakışan Mach-O dilimleri")
         ranges.append((offset, offset + length))
-        arches.append(_mach(stream, offset, length, cpu))
-    return list(dict.fromkeys(arches))
+        images.append(_mach(stream, offset, length, cpu))
+    return images
 
 
 def inspect_portable(path):
@@ -72,14 +145,16 @@ def inspect_portable(path):
     with path.open("rb") as stream:
         magic = stream.read(4)
         if magic.startswith(b"MZ"):
-            kind, arches = "PE32+", [_pe(stream, size)]
+            kind, images = "PE32+", [_pe(stream, size)]
         elif magic == MH_MAGIC_64:
-            kind, arches = "Mach-O", [_mach(stream, 0, size)]
+            kind, images = "Mach-O", [_mach(stream, 0, size)]
         elif magic in FAT:
-            kind, arches = "Mach-O", _universal(stream, size, FAT[magic])
+            kind, images = "Mach-O", _universal(stream, size, FAT[magic])
         else:
             return None
+    arches = list(dict.fromkeys(image["arch"] for image in images))
     return dict(
+        images=images,
         path=str(path),
         format=kind,
         bytes=size,
