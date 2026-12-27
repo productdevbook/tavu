@@ -59,11 +59,37 @@ python3 scripts/bench_goals.py prova node_modules/acorn --small --runs 3
 python3 scripts/bench_goals.py kontrol node_modules/acorn --runs 3
 ```
 
-Namespace ölçümü yapılamadı. `nsc list` çalışmadan önce sanal alan `bwrap: setting up uid map: Permission denied` hatası verdi. Makine oluşturulmadı. Paylaşılan yerel makinedeki kontrollerden performans sonucu çıkarılamaz.
+### Namespace sonuçları
+
+Namespace 8x16 makinesinde `ubuntu:24.04` kapsayıcısında aynı araç sürümleriyle dokuz deney yapıldı. İlk aşama ve ikinci ölçüm yedişer tekrardır. Makinede başka iş çalışmadı. Komut `python3 scripts/bench_goals.py sonuc node_modules/acorn --runs 7` idi. [Dokuz ham raporun](../benchmarks/runtime-namespace/) geldiği paketler `tavu verify` denetiminden geçti.
+
+| Araç | both | speed | memory |
+|---|---|---|---|
+| javap | client | client | client |
+| Acorn | Özgün | Özgün | Özgün |
+| gofmt | Özgün | Özgün | Özgün |
+
+javap için `client` ikinci ölçümde de her hedefte kazandı. Değerler ikinci ölçümün medyanlarıdır ve özgün → aday sırasındadır.
+
+| Hedef | Girdi | Süre (ms) | CPU (ms) | Tepe RSS (MiB) |
+|---|---|---:|---:|---:|
+| both | İlk | 232 → 164 | 701 → 307 | 164,4 → 71,2 |
+| both | İkinci | 256 → 173 | 783 → 314 | 171,8 → 74,1 |
+| speed | İlk | 224 → 154 | 668 → 290 | 164,2 → 70,9 |
+| speed | İkinci | 243 → 160 | 746 → 294 | 171,3 → 74,5 |
+| memory | İlk | 257 → 173 | 766 → 320 | 164,6 → 71,2 |
+| memory | İkinci | 252 → 173 | 788 → 313 | 171,7 → 74,2 |
+
+- Yeni `tier-one` adayı javap için `speed` ve `memory` hedeflerinin ilk aşamasını geçti. `client` daha iyi sıralandığı için seçilmedi.
+- gofmt `speed` ölçümünde yeni `GOGC=150` adayı süreyi %6,6 ve %4,7 düşürdü, yedi eşleşmenin yedisini de kazandı. İkinci girdide bellek %10,6 arttığı için %5 sınırını aştı ve elendi.
+- gofmt `memory` ölçümünde `GOMAXPROCS=1` belleği %45,8 ve %26,7 düşürdü, süreyi 3,3 ve 2,0 katına çıkardı.
+- Acorn’da hiçbir ayar her iki girdide de %3 kazanç sağlamadı.
+
+Yeni hedefler bu üç araçta `both` ile seçilenden farklı bir sonuç vermedi.
 
 ### Yerel kararlar
 
-Aşağıdaki hücreler iki girdili yerel koşularda başlatıcıya hangi ayarın yazıldığını gösterir. [Ham raporlar](../benchmarks/runtime-local/) her hedefin kendi özgün komutunu, adaylarını ve varsa ikinci ölçümünü içerir. Dokuz paketin tümü `tavu verify` denetiminden geçti.
+Bu ilk kontrol paylaşılan ve yoğun bir makinede yapıldı. Performans sonucu için yukarıdaki Namespace ölçümünü kullanın. Aşağıdaki hücreler iki girdili yerel koşularda başlatıcıya hangi ayarın yazıldığını gösterir. [Ham raporlar](../benchmarks/runtime-local/) her hedefin kendi özgün komutunu, adaylarını ve varsa ikinci ölçümünü içerir. Dokuz paketin tümü `tavu verify` denetiminden geçti.
 
 | Araç | both | speed | memory |
 |---|---|---|---|
