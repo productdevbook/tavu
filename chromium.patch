@@ -1,8 +1,7 @@
 diff --git a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
-index d72a02c..3567602 100644
 --- a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
 +++ b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
-@@ -4,9 +4,14 @@
+@@ -4,5 +4,9 @@
  
  #include "chrome/browser/performance_manager/policies/memory_saver_mode_policy.h"
  
@@ -12,23 +11,34 @@ index d72a02c..3567602 100644
 +
  #include "base/feature_list.h"
  #include "base/notreached.h"
- #include "build/build_config.h"
-+#include "chrome/browser/performance_manager/policies/discard_eligibility_policy.h"
+@@ -10,3 +14,4 @@
  #include "chrome/browser/performance_manager/policies/page_discarding_helper.h"
++#include "chrome/browser/performance_manager/policies/discard_eligibility_policy.h"
  #include "components/performance_manager/public/decorators/tab_page_decorator.h"
  #include "components/performance_manager/public/features.h"
-@@ -91,6 +96,7 @@ void MemorySaverModePolicy::OnPassedToGraph(Graph* graph) {
+@@ -25,4 +30,7 @@
+ namespace {
++#if !BUILDFLAG(IS_ANDROID)
++BASE_FEATURE(kTavuTabBudget, base::FEATURE_ENABLED_BY_DEFAULT);
++#endif
+ MemorySaverModePolicy* g_memory_saver_mode_policy = nullptr;
+ using user_tuning::prefs::MemorySaverModeAggressiveness;
+ }  // namespace
+@@ -91,6 +99,9 @@ void MemorySaverModePolicy::OnPassedToGraph(Graph* graph) {
  }
  
  void MemorySaverModePolicy::OnTakenFromGraph(Graph* graph) {
++#if !BUILDFLAG(IS_ANDROID)
 +  tab_budget_timer_.Stop();
++#endif
    memory_coordinator_policy_.reset();
  
    // The logic in this class depends on being notified of pages being removed,
-@@ -108,8 +114,111 @@ void MemorySaverModePolicy::OnTakenFromGraph(Graph* graph) {
+@@ -108,7 +119,118 @@ void MemorySaverModePolicy::OnTakenFromGraph(Graph* graph) {
    graph->RemovePageNodeObserver(this);
  }
  
++#if !BUILDFLAG(IS_ANDROID)
 +void MemorySaverModePolicy::TrimBackgroundTabs() {
 +  constexpr size_t kKeep = 6;
 +  constexpr size_t kBatch = 4;
@@ -47,9 +57,15 @@ index d72a02c..3567602 100644
 +           page->GetLoadingState() == PageNode::LoadingState::kLoadedIdle &&
 +           page->GetPrimaryMainFrameNode();
 +  };
-+  auto older = [](const PageNode* a, const PageNode* b) {
-+    return a->GetVisibilityState().last_change_time <
-+           b->GetVisibilityState().last_change_time;
++  auto last_change = [](const auto* page) {
++    if constexpr (requires { page->GetVisibilityState(); }) {
++      return page->GetVisibilityState().last_change_time;
++    } else {
++      return page->GetLastVisibilityChangeTime();
++    }
++  };
++  auto older = [&](const PageNode* a, const PageNode* b) {
++    return last_change(a) < last_change(b);
 +  };
 +  auto eligible = [&](const PageNode* page) {
 +    return policy->CanDiscard(page, kReason) == CanDiscardResult::kEligible;
@@ -123,11 +139,12 @@ index d72a02c..3567602 100644
 +  helper->ImmediatelyDiscardMultiplePages(candidates, kReason,
 +                                         /*ignore_recent_visibility=*/false);
 +}
++#endif
 +
  void MemorySaverModePolicy::OnMemorySaverModeChanged(bool enabled) {
    memory_saver_mode_enabled_ = enabled;
 +#if !BUILDFLAG(IS_ANDROID)
-+  if (enabled) {
++  if (enabled && base::FeatureList::IsEnabled(kTavuTabBudget)) {
 +    tab_budget_timer_.Start(FROM_HERE, base::Seconds(30), this,
 +                            &MemorySaverModePolicy::TrimBackgroundTabs);
 +  } else {
@@ -136,17 +153,22 @@ index d72a02c..3567602 100644
 +#endif
  
    if (memory_saver_mode_enabled_) {
-     // TODO(crbug.com/585517560): CHECK-exclusion: Convert to a CHECK once we
 diff --git a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.h b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.h
-index 0082256..e20f6e6 100644
 --- a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.h
 +++ b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.h
-@@ -51,6 +51,9 @@ class MemorySaverModePolicy : public GraphOwned,
+@@ -12,3 +12,4 @@
+ #include "base/timer/timer.h"
++#include "build/build_config.h"
+ #include "chrome/browser/performance_manager/policies/memory_saver_memory_coordinator_policy.h"
+ #include "components/performance_manager/public/decorators/tab_page_decorator.h"
+@@ -51,6 +52,11 @@ class MemorySaverModePolicy : public GraphOwned,
    bool IsMemorySaverDiscardingEnabled() const;
  
   private:
++#if !BUILDFLAG(IS_ANDROID)
 +  void TrimBackgroundTabs();
 +  base::RepeatingTimer tab_budget_timer_;
++#endif
 +
    void StartAllDiscardTimers();
    void StartDiscardTimerIfEnabled(const TabPageDecorator::TabHandle* tab_handle,

@@ -181,11 +181,11 @@ You need a prepared Chromium src checkout and depot_tools. The [Linux build guid
 ./tavu chromium /path/src undo
 ```
 
-`build` applies the patch and builds out/Tavu/chrome. Use `apply` for the patch alone. The patch remains even if the build fails. `undo` reverts the source change.
+`build` applies the patch and builds out/Tavu/chrome. On macOS, the executable is `out/Tavu/Chromium.app/Contents/MacOS/Chromium`. Use `apply` for the patch alone. The patch remains even if the build fails. `undo` reverts the source change.
 
 With desktop Memory Saver enabled, Chromium counts loaded, idle hidden tabs every 30 seconds. Above six tabs it discards up to four of the oldest tabs Chromium allows. Reopening may reload the page. Protected, recently hidden and loading tabs can leave the count above target. Chromium’s existing timers also run.
 
-The patch passed application and reversal tests on two source files at revision 4cb81f66587504ba944af308d98bd9d21b2cb335. We tested the selection method with mock Chromium objects. We did not verify a full Chromium build or browser performance.
+See the [verified source revisions and paired experiment](chromium-patch.md#tested-source-revisions). We tested the selection method with mock Chromium objects. We did not verify a full Chromium build or browser performance.
 
 [BOLT documentation](https://github.com/llvm/llvm-project/blob/main/bolt/README.md)
 

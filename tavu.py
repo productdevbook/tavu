@@ -218,14 +218,22 @@ def optimize(a):
 def chromium(a):
     src = a.source.resolve()
     patch = Path(__file__).with_name("chromium.patch").resolve()
-    git = ["git", "-C", src, "apply"]
+    # A parent repository would silently skip paths outside its current prefix.
+    env = os.environ.copy()
+    for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"):
+        env.pop(key, None)
+    env["GIT_CEILING_DIRECTORIES"] = str(src.parent)
+
+    def apply(*flags, **options):
+        return subprocess.run(["git", "-C", src, "apply", *flags, patch], env=env, **options)
+
     if a.action == "undo":
-        subprocess.run([*git, "--reverse", patch], check=True)
+        apply("--reverse", check=True)
         return
-    if subprocess.run([*git, "--reverse", "--check", patch], stderr=subprocess.DEVNULL).returncode:
-        subprocess.run([*git, "--check", patch], check=True)
+    if apply("--reverse", "--check", stderr=subprocess.DEVNULL).returncode:
+        apply("--check", check=True)
         if a.action != "check":
-            subprocess.run([*git, patch], check=True)
+            apply(check=True)
     if a.action == "build":
         out = "out/Tavu"
         subprocess.run(

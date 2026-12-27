@@ -2,6 +2,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 import tavu
 
@@ -120,10 +121,54 @@ class TavuTests(unittest.TestCase):
         method = "\n".join(line[1:] for line in patch[start:end].splitlines())
         source = (ROOT / "tests/selector.cpp").read_text().replace("// METHOD", method)
         binary = self.folder / "selector"
-        subprocess.run(
-            ["g++", "-std=c++20", "-Wall", "-Werror", "-x", "c++", "-", "-o", binary],
-            input=source,
-            text=True,
-            check=True,
-        )
-        subprocess.run([binary], check=True)
+        for flags in ([], ["-DTAVU_CHROMIUM_159"]):
+            with self.subTest(flags=flags):
+                subprocess.run(
+                    [
+                        "g++",
+                        "-std=c++20",
+                        "-Wall",
+                        "-Werror",
+                        *flags,
+                        "-x",
+                        "c++",
+                        "-",
+                        "-o",
+                        binary,
+                    ],
+                    input=source,
+                    text=True,
+                    check=True,
+                )
+                subprocess.run([binary], check=True)
+
+    def test_chromium_nested_checkout(self):
+        subprocess.run(["git", "init", "-q", self.folder], check=True)
+        src = self.folder / "nested" / "src"
+        src.mkdir(parents=True)
+        args = SimpleNamespace(source=src, action="check")
+        with self.assertRaises(subprocess.CalledProcessError):
+            tavu.chromium(args)
+
+        # Build a minimal preimage from the patch context, leaving out additions.
+        originals = {}
+        for diff in (ROOT / "chromium.patch").read_text().split("diff --git ")[1:]:
+            path = src / diff.splitlines()[0].split()[0][2:]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            lines = []
+            for line in diff.splitlines()[3:]:
+                if line.startswith("@@"):
+                    start = int(line.split()[1][1:].split(",")[0])
+                    lines.extend(["// padding"] * (start - 1 - len(lines)))
+                elif line.startswith((" ", "-")):
+                    lines.append(line[1:])
+            originals[path] = "\n".join(lines) + "\n"
+            path.write_text(originals[path])
+        for action in ("check", "apply", "apply", "undo"):
+            args.action = action
+            tavu.chromium(args)
+            for path, original in originals.items():
+                if action == "apply":
+                    self.assertIn("TrimBackgroundTabs", path.read_text())
+                else:
+                    self.assertEqual(path.read_text(), original)

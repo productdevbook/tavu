@@ -18,7 +18,11 @@ struct PageNode {
     return loaded ? LoadingState::kLoadedIdle : LoadingState::kLoading;
   }
   bool GetPrimaryMainFrameNode() const { return has_frame; }
+#if defined(TAVU_CHROMIUM_159)
+  int GetLastVisibilityChangeTime() const { return last_change_time; }
+#else
   const PageNode& GetVisibilityState() const { return *this; }
+#endif
 };
 using Pages = std::vector<const PageNode*>;
 struct Graph {
