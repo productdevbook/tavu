@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {originOf, patternFor, candidate, select, inspectWindow, inspectionBudget} from "../tabs/policy.mjs"
+import {originOf, patternFor, candidate, select, inspectWindow, inspectionBudget, storedOrigins} from "../tabs/policy.mjs"
 
 const site = "https://example.test"
 const enabled = new Set([site])
@@ -18,6 +18,15 @@ test("site permission is scoped to the exact origin", () => {
   for (const url of [site + ".net", "http://example.test/", site + ":8080", undefined]) {
     assert.equal(candidate({...tab, url}, enabled, now, delay), false)
   }
+})
+
+test("stored sites contain only unique canonical web origins", () => {
+  assert.deepEqual(storedOrigins(null), [])
+  assert.deepEqual(storedOrigins({0: site}), [])
+  assert.deepEqual(storedOrigins([
+    site, site, site + "/path", site + "/", site + ":8080",
+    "http://example.test", "chrome://settings", "bad url", 42, null
+  ]), [site, site + ":8080", "http://example.test"])
 })
 
 test("protect active, recent, private, playing, pinned and navigating tabs", () => {
@@ -78,3 +87,4 @@ test("rotating inspections stay bounded and eventually visit every protected can
   assert.equal(inspectWindow(ordered.slice(4), ordered[3])[0].id, 4)
   assert.deepEqual(inspectWindow(ordered.slice(0, 3), cursor), ordered.slice(0, 3))
 })
+

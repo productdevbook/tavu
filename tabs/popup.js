@@ -1,4 +1,4 @@
-import {originOf, patternFor} from "./policy.mjs"
+import {originOf, patternFor, storedOrigins} from "./policy.mjs"
 
 const el = id => document.getElementById(id)
 const [tab] = await chrome.tabs.query({active: true, currentWindow: true})
@@ -10,8 +10,8 @@ el("site").textContent = origin || "Bu sekme için destek yok"
 const toggle = el("toggle")
 
 async function remove(site) {
-  const {sites = []} = await chrome.storage.local.get("sites")
-  const remaining = sites.filter(s => s !== site)
+  const {sites: stored = []} = await chrome.storage.local.get("sites")
+  const remaining = storedOrigins(stored).filter(s => s !== site)
   await chrome.storage.local.set({sites: remaining})
   if (!remaining.some(s => patternFor(s) === patternFor(site))) {
     await chrome.permissions.remove({origins: [patternFor(site)]})
@@ -20,7 +20,12 @@ async function remove(site) {
 }
 
 async function render() {
-  const {sites = []} = await chrome.storage.local.get("sites")
+  const {sites: stored = []} = await chrome.storage.local.get("sites")
+  const sites = storedOrigins(stored)
+  if (!Array.isArray(stored) || stored.length !== sites.length ||
+      stored.some((value, index) => value !== sites[index])) {
+    await chrome.storage.local.set({sites})
+  }
   toggle.disabled = !origin
   const allowed = sites.includes(origin)
   toggle.textContent = allowed ? "Bu siteyi listeden çıkar" : "Bu siteye izin ver"
@@ -32,7 +37,7 @@ async function render() {
       return
     }
     const {sites: current = []} = await chrome.storage.local.get("sites")
-    await chrome.storage.local.set({sites: [...new Set([...current, origin])]})
+    await chrome.storage.local.set({sites: [...new Set([...storedOrigins(current), origin])]})
     await render()
   }
   el("sites").replaceChildren()
@@ -56,3 +61,4 @@ document.querySelector("form").onsubmit = async event => {
 }
 
 await render()
+
