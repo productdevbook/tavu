@@ -1,0 +1,12 @@
+--- a/src/index.jst
++++ b/src/index.jst
+@@ -68,7 +68,8 @@
+         continue;
+       }
+ {{?}}
+-      if (!equal(a[key], b[key])) return false;
++      var left = a[key], right = b[key];
++      if (left !== right && !equal(left, right)) return false;
+     }
+
+     return true;

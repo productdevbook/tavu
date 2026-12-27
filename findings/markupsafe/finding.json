@@ -1,0 +1,177 @@
+{
+  "project": "pallets/markupsafe",
+  "commit": "28ace20b140d15c083e1cbc163ee6b7778ba098c",
+  "file": "src/markupsafe/__init__.py",
+  "function": "format_field",
+  "cause": "format_field probes HTML methods and formats plain strings even with an empty spec. Tried escaping exact strings directly for empty specs.",
+  "status": "rejected",
+  "evidence": {
+    "hotspots": [
+      {
+        "file": "src/markupsafe/__init__.py",
+        "line": 339,
+        "function": "format_field",
+        "calls": 160000,
+        "self_ms": 124.915
+      },
+      {
+        "file": "src/markupsafe/__init__.py",
+        "line": 122,
+        "function": "__new__",
+        "calls": 240001,
+        "self_ms": 74.014
+      },
+      {
+        "file": "src/markupsafe/__init__.py",
+        "line": 24,
+        "function": "escape",
+        "calls": 160000,
+        "self_ms": 59.411
+      }
+    ],
+    "scale": [
+      {
+        "seconds": 0.09520946,
+        "cpu_seconds": 0.095076,
+        "peak_kib": 11188,
+        "stdout": "5e153dfcf1924777ba6597fbd31b3f97920f99c72e8d97c34fa4c07303891969",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.142694418,
+        "cpu_seconds": 0.142317,
+        "peak_kib": 11192,
+        "stdout": "3fb212f32f109b781cba2804887bf2525241dfc2b4730d9708a0a6038a6a173e",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.293969642,
+        "cpu_seconds": 0.293718,
+        "peak_kib": 11132,
+        "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.549878362,
+        "cpu_seconds": 0.548653,
+        "peak_kib": 11132,
+        "stdout": "fe1de229cc40c771cc89a122fc5a8c0b4f40caa49c72db8826b3ffbc501b6310",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "repetition": "160,000 fields, including 80,000 strings with 50 distinct values and empty specs, each repeated 1,600 times.",
+    "upstream": "No match for format_field. #522 targets striptags.",
+    "checks": [
+      "6e2d0384cfedb566cfa5918a5a269f6365908916012341861b645882db31299c",
+      "11245dfca96523292660049fe34e2e22fcf5ebf33be1edba296436908ed682a0"
+    ]
+  },
+  "before": [
+    {
+      "seconds": 0.276413778,
+      "cpu_seconds": 0.276133,
+      "peak_kib": 11256,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.270194839,
+      "cpu_seconds": 0.269978,
+      "peak_kib": 11404,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.268950654,
+      "cpu_seconds": 0.268744,
+      "peak_kib": 11088,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.284533701,
+      "cpu_seconds": 0.284103,
+      "peak_kib": 11140,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.275306442,
+      "cpu_seconds": 0.275098,
+      "peak_kib": 11140,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.259318369,
+      "cpu_seconds": 0.259015,
+      "peak_kib": 11260,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.258614367,
+      "cpu_seconds": 0.258484,
+      "peak_kib": 11264,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "after": [
+    {
+      "seconds": 0.269726081,
+      "cpu_seconds": 0.26947,
+      "peak_kib": 11280,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.264164523,
+      "cpu_seconds": 0.263836,
+      "peak_kib": 11260,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.272398815,
+      "cpu_seconds": 0.271885,
+      "peak_kib": 11140,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.289012198,
+      "cpu_seconds": 0.288653,
+      "peak_kib": 11280,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.263456363,
+      "cpu_seconds": 0.263099,
+      "peak_kib": 11128,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.254922079,
+      "cpu_seconds": 0.25473,
+      "peak_kib": 11092,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.249201107,
+      "cpu_seconds": 0.249064,
+      "peak_kib": 11140,
+      "stdout": "2d32b1679fe1b4c7029277f8dda225322d5ba11c44a6c7194ed3736795758067",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "tests": {
+    "before": "78 passed",
+    "after": "78 passed"
+  },
+  "reproduce": "bash scripts/ecosystem/reproduce.sh markupsafe",
+  "limits": "C extension enabled. Neither median reached 3%."
+}

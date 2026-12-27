@@ -1,0 +1,49 @@
+{
+  "lines": 1200000,
+  "runs": 9,
+  "cpu": 8,
+  "jobs": {
+    "gzip": {
+      "seconds": 76.79,
+      "status": 0,
+      "recommended": "release",
+      "rejected": [],
+      "verification": "passed"
+    },
+    "sort": {
+      "seconds": 87.81,
+      "status": 0,
+      "recommended": "release",
+      "rejected": [],
+      "verification": "passed"
+    },
+    "mawk": {
+      "seconds": 22.72,
+      "status": 0,
+      "recommended": "release",
+      "rejected": [],
+      "verification": "passed"
+    },
+    "sed": {
+      "seconds": 39.48,
+      "status": 0,
+      "recommended": "release",
+      "rejected": [],
+      "verification": "passed"
+    },
+    "zstd": {
+      "seconds": 40.33,
+      "status": 0,
+      "recommended": "release",
+      "rejected": [],
+      "verification": "passed"
+    },
+    "bzip2": {
+      "seconds": 103.75,
+      "status": 0,
+      "recommended": "release",
+      "rejected": [],
+      "verification": "passed"
+    }
+  }
+}

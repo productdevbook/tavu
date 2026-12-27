@@ -1,0 +1,938 @@
+{
+  "runtime": "elf",
+  "tavu": "2.0.0-dev.12",
+  "measurement": "wait4",
+  "recommended": "release",
+  "memory": "tree_pss_kib",
+  "runs": 7,
+  "workload": "command",
+  "analysis": {
+    "go": {
+      "dynamic": false
+    },
+    "combinations": {
+      "names": [
+        "go-procs-2+go-gc-150",
+        "go-procs-1+go-gc-150"
+      ],
+      "pilot": {
+        "release": [
+          {
+            "seconds": 0.584533604,
+            "cpu_seconds": 0.586862,
+            "peak_kib": 44544,
+            "tree_pss_kib": 44760
+          },
+          {
+            "seconds": 0.436347964,
+            "cpu_seconds": 0.440936,
+            "peak_kib": 31104,
+            "tree_pss_kib": 31264
+          }
+        ],
+        "go-procs-1": [
+          {
+            "seconds": 0.712797949,
+            "cpu_seconds": 0.494427,
+            "peak_kib": 28544,
+            "tree_pss_kib": 28460
+          },
+          {
+            "seconds": 0.482088914,
+            "cpu_seconds": 0.389552,
+            "peak_kib": 21120,
+            "tree_pss_kib": 20968
+          }
+        ],
+        "go-procs-2": [
+          {
+            "seconds": 0.608760534,
+            "cpu_seconds": 0.53721,
+            "peak_kib": 24976,
+            "tree_pss_kib": 25176
+          },
+          {
+            "seconds": 0.506119712,
+            "cpu_seconds": 0.411329,
+            "peak_kib": 22528,
+            "tree_pss_kib": 22252
+          }
+        ],
+        "go-procs-4": [
+          {
+            "seconds": 0.525658699,
+            "cpu_seconds": 0.570464,
+            "peak_kib": 34688,
+            "tree_pss_kib": 34944
+          },
+          {
+            "seconds": 0.346966656,
+            "cpu_seconds": 0.431902,
+            "peak_kib": 30464,
+            "tree_pss_kib": 30604
+          }
+        ],
+        "go-gc-50": [
+          {
+            "seconds": 0.723249856,
+            "cpu_seconds": 0.709178,
+            "peak_kib": 38656,
+            "tree_pss_kib": 38284
+          },
+          {
+            "seconds": 0.507853319,
+            "cpu_seconds": 0.533025,
+            "peak_kib": 26204,
+            "tree_pss_kib": 26064
+          }
+        ]
+      }
+    }
+  },
+  "medians": [
+    {
+      "release": {
+        "seconds": 0.52597384,
+        "cpu_seconds": 0.600768,
+        "peak_kib": 46976,
+        "tree_pss_kib": 47304
+      },
+      "go-procs-1": {
+        "seconds": 0.636554289,
+        "cpu_seconds": 0.495756,
+        "peak_kib": 27264,
+        "tree_pss_kib": 27360
+      },
+      "go-procs-2": {
+        "seconds": 0.586297997,
+        "cpu_seconds": 0.535785,
+        "peak_kib": 30332,
+        "tree_pss_kib": 30600
+      },
+      "go-procs-4": {
+        "seconds": 0.560835095,
+        "cpu_seconds": 0.572242,
+        "peak_kib": 39168,
+        "tree_pss_kib": 39508
+      },
+      "go-gc-50": {
+        "seconds": 0.767095384,
+        "cpu_seconds": 0.705178,
+        "peak_kib": 37504,
+        "tree_pss_kib": 37876
+      },
+      "go-procs-2+go-gc-150": {
+        "seconds": 0.568622059,
+        "cpu_seconds": 0.517418,
+        "peak_kib": 40320,
+        "tree_pss_kib": 40672
+      },
+      "go-procs-1+go-gc-150": {
+        "seconds": 0.638159187,
+        "cpu_seconds": 0.46159,
+        "peak_kib": 30336,
+        "tree_pss_kib": 30536
+      }
+    },
+    {
+      "release": {
+        "seconds": 0.524861492,
+        "cpu_seconds": 0.447314,
+        "peak_kib": 36992,
+        "tree_pss_kib": 35460
+      },
+      "go-procs-1": {
+        "seconds": 0.528146763,
+        "cpu_seconds": 0.373779,
+        "peak_kib": 23040,
+        "tree_pss_kib": 22340
+      },
+      "go-procs-2": {
+        "seconds": 0.599805072,
+        "cpu_seconds": 0.405359,
+        "peak_kib": 22912,
+        "tree_pss_kib": 23108
+      },
+      "go-procs-4": {
+        "seconds": 0.44311682,
+        "cpu_seconds": 0.430246,
+        "peak_kib": 31464,
+        "tree_pss_kib": 31580
+      },
+      "go-gc-50": {
+        "seconds": 0.609884794,
+        "cpu_seconds": 0.545731,
+        "peak_kib": 26872,
+        "tree_pss_kib": 27268
+      },
+      "go-procs-2+go-gc-150": {
+        "seconds": 0.419915559,
+        "cpu_seconds": 0.368788,
+        "peak_kib": 29184,
+        "tree_pss_kib": 29148
+      },
+      "go-procs-1+go-gc-150": {
+        "seconds": 0.526933756,
+        "cpu_seconds": 0.352442,
+        "peak_kib": 24320,
+        "tree_pss_kib": 24476
+      }
+    }
+  ],
+  "comparison": {
+    "go-procs-1": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.2102394465093549,
+          "tree_pss_kib": 0.578386605783866,
+          "cpu_seconds": 0.8252037392138063
+        },
+        "paired_wins": 2
+      },
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.0062593104086972,
+          "tree_pss_kib": 0.6300056401579244,
+          "cpu_seconds": 0.8356076492128571
+        },
+        "paired_wins": 2
+      }
+    ],
+    "go-procs-2": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.1146904131201656,
+          "tree_pss_kib": 0.6468797564687976,
+          "cpu_seconds": 0.8918334531799297
+        },
+        "paired_wins": 3
+      },
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.142787347028309,
+          "tree_pss_kib": 0.6516638465877045,
+          "cpu_seconds": 0.906206825630318
+        },
+        "paired_wins": 3
+      }
+    ],
+    "go-procs-4": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.0662794465215226,
+          "tree_pss_kib": 0.8351936411297142,
+          "cpu_seconds": 0.9525174443379142
+        },
+        "paired_wins": 3
+      },
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 0.8442547734098199,
+          "tree_pss_kib": 0.8905809362662155,
+          "cpu_seconds": 0.9618433583567696
+        },
+        "paired_wins": 3
+      }
+    ],
+    "go-gc-50": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.4584287766098785,
+          "tree_pss_kib": 0.8006933874513783,
+          "cpu_seconds": 1.1737942100777672
+        },
+        "paired_wins": 1
+      },
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.1619918841369294,
+          "tree_pss_kib": 0.7689791314156796,
+          "cpu_seconds": 1.220017705683256
+        },
+        "paired_wins": 1
+      }
+    ],
+    "go-procs-2+go-gc-150": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.0810842968920278,
+          "tree_pss_kib": 0.8598004397091155,
+          "cpu_seconds": 0.861260919356557
+        },
+        "paired_wins": 2
+      },
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 0.8000502330622495,
+          "tree_pss_kib": 0.8219966159052453,
+          "cpu_seconds": 0.8244499389690464
+        },
+        "paired_wins": 4
+      }
+    ],
+    "go-procs-1+go-gc-150": [
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.2132907351437858,
+          "tree_pss_kib": 0.645526805344157,
+          "cpu_seconds": 0.7683332001704485
+        },
+        "paired_wins": 2
+      },
+      {
+        "passes": false,
+        "ratios": {
+          "seconds": 1.0039482111596787,
+          "tree_pss_kib": 0.6902425267907502,
+          "cpu_seconds": 0.7879073760266837
+        },
+        "paired_wins": 0
+      }
+    ]
+  },
+  "rejected": {},
+  "samples": [
+    {
+      "release": [
+        {
+          "seconds": 0.518691933,
+          "cpu_seconds": 0.600768,
+          "peak_kib": 44160,
+          "tree_pss_kib": 44496
+        },
+        {
+          "seconds": 0.673057142,
+          "cpu_seconds": 0.601628,
+          "peak_kib": 43392,
+          "tree_pss_kib": 43488
+        },
+        {
+          "seconds": 0.52597384,
+          "cpu_seconds": 0.624259,
+          "peak_kib": 46976,
+          "tree_pss_kib": 47304
+        },
+        {
+          "seconds": 0.559202232,
+          "cpu_seconds": 0.593059,
+          "peak_kib": 48896,
+          "tree_pss_kib": 49120
+        },
+        {
+          "seconds": 0.690768282,
+          "cpu_seconds": 0.596619,
+          "peak_kib": 46548,
+          "tree_pss_kib": 46652
+        },
+        {
+          "seconds": 0.400355071,
+          "cpu_seconds": 0.602422,
+          "peak_kib": 48000,
+          "tree_pss_kib": 48028
+        },
+        {
+          "seconds": 0.458296863,
+          "cpu_seconds": 0.577739,
+          "peak_kib": 48640,
+          "tree_pss_kib": 48520
+        }
+      ],
+      "go-procs-1": [
+        {
+          "seconds": 0.636554289,
+          "cpu_seconds": 0.498008,
+          "peak_kib": 26880,
+          "tree_pss_kib": 27112
+        },
+        {
+          "seconds": 0.561371828,
+          "cpu_seconds": 0.489977,
+          "peak_kib": 29056,
+          "tree_pss_kib": 28500
+        },
+        {
+          "seconds": 0.52296047,
+          "cpu_seconds": 0.47719,
+          "peak_kib": 25344,
+          "tree_pss_kib": 24960
+        },
+        {
+          "seconds": 0.72135876,
+          "cpu_seconds": 0.497874,
+          "peak_kib": 26112,
+          "tree_pss_kib": 26460
+        },
+        {
+          "seconds": 0.856915564,
+          "cpu_seconds": 0.540245,
+          "peak_kib": 27264,
+          "tree_pss_kib": 27360
+        },
+        {
+          "seconds": 0.63828324,
+          "cpu_seconds": 0.495756,
+          "peak_kib": 30336,
+          "tree_pss_kib": 29948
+        },
+        {
+          "seconds": 0.592286904,
+          "cpu_seconds": 0.489168,
+          "peak_kib": 27264,
+          "tree_pss_kib": 27560
+        }
+      ],
+      "go-procs-2": [
+        {
+          "seconds": 0.491813027,
+          "cpu_seconds": 0.555155,
+          "peak_kib": 41856,
+          "tree_pss_kib": 42088
+        },
+        {
+          "seconds": 0.67533502,
+          "cpu_seconds": 0.545908,
+          "peak_kib": 44800,
+          "tree_pss_kib": 44932
+        },
+        {
+          "seconds": 0.586297997,
+          "cpu_seconds": 0.530273,
+          "peak_kib": 43904,
+          "tree_pss_kib": 43964
+        },
+        {
+          "seconds": 0.491268684,
+          "cpu_seconds": 0.535785,
+          "peak_kib": 22484,
+          "tree_pss_kib": 22648
+        },
+        {
+          "seconds": 0.623731159,
+          "cpu_seconds": 0.533684,
+          "peak_kib": 29824,
+          "tree_pss_kib": 30160
+        },
+        {
+          "seconds": 0.909363014,
+          "cpu_seconds": 0.540461,
+          "peak_kib": 30272,
+          "tree_pss_kib": 30300
+        },
+        {
+          "seconds": 0.523937121,
+          "cpu_seconds": 0.533142,
+          "peak_kib": 30332,
+          "tree_pss_kib": 30600
+        }
+      ],
+      "go-procs-4": [
+        {
+          "seconds": 0.489801144,
+          "cpu_seconds": 0.574113,
+          "peak_kib": 43776,
+          "tree_pss_kib": 43912
+        },
+        {
+          "seconds": 0.469724466,
+          "cpu_seconds": 0.560886,
+          "peak_kib": 39168,
+          "tree_pss_kib": 39508
+        },
+        {
+          "seconds": 0.906982178,
+          "cpu_seconds": 0.57242,
+          "peak_kib": 33408,
+          "tree_pss_kib": 33516
+        },
+        {
+          "seconds": 0.921598138,
+          "cpu_seconds": 0.581514,
+          "peak_kib": 38784,
+          "tree_pss_kib": 39156
+        },
+        {
+          "seconds": 0.573515528,
+          "cpu_seconds": 0.557847,
+          "peak_kib": 38144,
+          "tree_pss_kib": 38480
+        },
+        {
+          "seconds": 0.551907595,
+          "cpu_seconds": 0.553349,
+          "peak_kib": 43264,
+          "tree_pss_kib": 43212
+        },
+        {
+          "seconds": 0.560835095,
+          "cpu_seconds": 0.572242,
+          "peak_kib": 42368,
+          "tree_pss_kib": 42500
+        }
+      ],
+      "go-gc-50": [
+        {
+          "seconds": 0.633677762,
+          "cpu_seconds": 0.706519,
+          "peak_kib": 37504,
+          "tree_pss_kib": 37876
+        },
+        {
+          "seconds": 0.767095384,
+          "cpu_seconds": 0.687269,
+          "peak_kib": 37376,
+          "tree_pss_kib": 37528
+        },
+        {
+          "seconds": 0.698523579,
+          "cpu_seconds": 0.710757,
+          "peak_kib": 37760,
+          "tree_pss_kib": 38004
+        },
+        {
+          "seconds": 0.867510484,
+          "cpu_seconds": 0.705178,
+          "peak_kib": 38144,
+          "tree_pss_kib": 38316
+        },
+        {
+          "seconds": 0.639085909,
+          "cpu_seconds": 0.692109,
+          "peak_kib": 33280,
+          "tree_pss_kib": 33404
+        },
+        {
+          "seconds": 0.83480662,
+          "cpu_seconds": 0.699426,
+          "peak_kib": 37760,
+          "tree_pss_kib": 37880
+        },
+        {
+          "seconds": 0.980941311,
+          "cpu_seconds": 0.709846,
+          "peak_kib": 36352,
+          "tree_pss_kib": 36428
+        }
+      ],
+      "go-procs-2+go-gc-150": [
+        {
+          "seconds": 0.671574684,
+          "cpu_seconds": 0.523851,
+          "peak_kib": 46336,
+          "tree_pss_kib": 45668
+        },
+        {
+          "seconds": 0.700869512,
+          "cpu_seconds": 0.518425,
+          "peak_kib": 49536,
+          "tree_pss_kib": 49508
+        },
+        {
+          "seconds": 0.568622059,
+          "cpu_seconds": 0.517418,
+          "peak_kib": 40320,
+          "tree_pss_kib": 40672
+        },
+        {
+          "seconds": 0.53801364,
+          "cpu_seconds": 0.501685,
+          "peak_kib": 24448,
+          "tree_pss_kib": 24608
+        },
+        {
+          "seconds": 0.436464147,
+          "cpu_seconds": 0.505481,
+          "peak_kib": 32000,
+          "tree_pss_kib": 32248
+        },
+        {
+          "seconds": 0.489727823,
+          "cpu_seconds": 0.501204,
+          "peak_kib": 44928,
+          "tree_pss_kib": 44488
+        },
+        {
+          "seconds": 1.329542672,
+          "cpu_seconds": 0.522164,
+          "peak_kib": 38528,
+          "tree_pss_kib": 38660
+        }
+      ],
+      "go-procs-1+go-gc-150": [
+        {
+          "seconds": 0.660401152,
+          "cpu_seconds": 0.45658,
+          "peak_kib": 30848,
+          "tree_pss_kib": 30784
+        },
+        {
+          "seconds": 0.659169137,
+          "cpu_seconds": 0.463516,
+          "peak_kib": 27136,
+          "tree_pss_kib": 27472
+        },
+        {
+          "seconds": 0.618345833,
+          "cpu_seconds": 0.470328,
+          "peak_kib": 31104,
+          "tree_pss_kib": 30816
+        },
+        {
+          "seconds": 0.638159187,
+          "cpu_seconds": 0.46159,
+          "peak_kib": 29184,
+          "tree_pss_kib": 29220
+        },
+        {
+          "seconds": 0.6503335,
+          "cpu_seconds": 0.455566,
+          "peak_kib": 30336,
+          "tree_pss_kib": 30536
+        },
+        {
+          "seconds": 0.521333804,
+          "cpu_seconds": 0.43235,
+          "peak_kib": 25344,
+          "tree_pss_kib": 25108
+        },
+        {
+          "seconds": 0.597890455,
+          "cpu_seconds": 0.463703,
+          "peak_kib": 32128,
+          "tree_pss_kib": 32424
+        }
+      ]
+    },
+    {
+      "release": [
+        {
+          "seconds": 0.431083111,
+          "cpu_seconds": 0.45909,
+          "peak_kib": 37376,
+          "tree_pss_kib": 36684
+        },
+        {
+          "seconds": 0.620912097,
+          "cpu_seconds": 0.460683,
+          "peak_kib": 36992,
+          "tree_pss_kib": 35460
+        },
+        {
+          "seconds": 0.370248412,
+          "cpu_seconds": 0.447314,
+          "peak_kib": 33536,
+          "tree_pss_kib": 33836
+        },
+        {
+          "seconds": 0.352112486,
+          "cpu_seconds": 0.432542,
+          "peak_kib": 35072,
+          "tree_pss_kib": 35336
+        },
+        {
+          "seconds": 0.524861492,
+          "cpu_seconds": 0.44369,
+          "peak_kib": 37248,
+          "tree_pss_kib": 35676
+        },
+        {
+          "seconds": 0.589195506,
+          "cpu_seconds": 0.442624,
+          "peak_kib": 33152,
+          "tree_pss_kib": 33384
+        },
+        {
+          "seconds": 0.613789349,
+          "cpu_seconds": 0.471838,
+          "peak_kib": 36992,
+          "tree_pss_kib": 37108
+        }
+      ],
+      "go-procs-1": [
+        {
+          "seconds": 0.528146763,
+          "cpu_seconds": 0.369335,
+          "peak_kib": 23040,
+          "tree_pss_kib": 22340
+        },
+        {
+          "seconds": 0.598627525,
+          "cpu_seconds": 0.366244,
+          "peak_kib": 19328,
+          "tree_pss_kib": 18664
+        },
+        {
+          "seconds": 0.447010112,
+          "cpu_seconds": 0.35579,
+          "peak_kib": 19508,
+          "tree_pss_kib": 19152
+        },
+        {
+          "seconds": 0.441398228,
+          "cpu_seconds": 0.389394,
+          "peak_kib": 24704,
+          "tree_pss_kib": 24796
+        },
+        {
+          "seconds": 0.540557295,
+          "cpu_seconds": 0.376198,
+          "peak_kib": 21888,
+          "tree_pss_kib": 22024
+        },
+        {
+          "seconds": 0.509698303,
+          "cpu_seconds": 0.373779,
+          "peak_kib": 25472,
+          "tree_pss_kib": 25260
+        },
+        {
+          "seconds": 0.707462588,
+          "cpu_seconds": 0.376912,
+          "peak_kib": 23936,
+          "tree_pss_kib": 24268
+        }
+      ],
+      "go-procs-2": [
+        {
+          "seconds": 0.630388266,
+          "cpu_seconds": 0.409933,
+          "peak_kib": 25900,
+          "tree_pss_kib": 26140
+        },
+        {
+          "seconds": 0.670962367,
+          "cpu_seconds": 0.40327,
+          "peak_kib": 22912,
+          "tree_pss_kib": 23108
+        },
+        {
+          "seconds": 0.634735454,
+          "cpu_seconds": 0.405496,
+          "peak_kib": 19228,
+          "tree_pss_kib": 19444
+        },
+        {
+          "seconds": 0.35857139,
+          "cpu_seconds": 0.405359,
+          "peak_kib": 24496,
+          "tree_pss_kib": 24052
+        },
+        {
+          "seconds": 0.468275328,
+          "cpu_seconds": 0.406589,
+          "peak_kib": 22892,
+          "tree_pss_kib": 22972
+        },
+        {
+          "seconds": 0.449153456,
+          "cpu_seconds": 0.387812,
+          "peak_kib": 21752,
+          "tree_pss_kib": 21520
+        },
+        {
+          "seconds": 0.599805072,
+          "cpu_seconds": 0.395366,
+          "peak_kib": 30208,
+          "tree_pss_kib": 30040
+        }
+      ],
+      "go-procs-4": [
+        {
+          "seconds": 0.596782012,
+          "cpu_seconds": 0.444621,
+          "peak_kib": 33152,
+          "tree_pss_kib": 32336
+        },
+        {
+          "seconds": 0.42738187,
+          "cpu_seconds": 0.433406,
+          "peak_kib": 27996,
+          "tree_pss_kib": 27900
+        },
+        {
+          "seconds": 0.44311682,
+          "cpu_seconds": 0.41576,
+          "peak_kib": 31464,
+          "tree_pss_kib": 31612
+        },
+        {
+          "seconds": 0.390307583,
+          "cpu_seconds": 0.417163,
+          "peak_kib": 33280,
+          "tree_pss_kib": 32216
+        },
+        {
+          "seconds": 0.556191127,
+          "cpu_seconds": 0.430246,
+          "peak_kib": 32256,
+          "tree_pss_kib": 31580
+        },
+        {
+          "seconds": 0.426262027,
+          "cpu_seconds": 0.430556,
+          "peak_kib": 29184,
+          "tree_pss_kib": 29448
+        },
+        {
+          "seconds": 0.504621397,
+          "cpu_seconds": 0.429686,
+          "peak_kib": 30140,
+          "tree_pss_kib": 30704
+        }
+      ],
+      "go-gc-50": [
+        {
+          "seconds": 0.632925286,
+          "cpu_seconds": 0.546584,
+          "peak_kib": 28144,
+          "tree_pss_kib": 28280
+        },
+        {
+          "seconds": 0.642607168,
+          "cpu_seconds": 0.520163,
+          "peak_kib": 25088,
+          "tree_pss_kib": 25192
+        },
+        {
+          "seconds": 0.609884794,
+          "cpu_seconds": 0.56001,
+          "peak_kib": 27820,
+          "tree_pss_kib": 27996
+        },
+        {
+          "seconds": 0.587233514,
+          "cpu_seconds": 0.51463,
+          "peak_kib": 28416,
+          "tree_pss_kib": 28620
+        },
+        {
+          "seconds": 0.580303806,
+          "cpu_seconds": 0.545731,
+          "peak_kib": 26232,
+          "tree_pss_kib": 26292
+        },
+        {
+          "seconds": 0.58821948,
+          "cpu_seconds": 0.554643,
+          "peak_kib": 26872,
+          "tree_pss_kib": 27268
+        },
+        {
+          "seconds": 0.650645661,
+          "cpu_seconds": 0.543513,
+          "peak_kib": 26356,
+          "tree_pss_kib": 26196
+        }
+      ],
+      "go-procs-2+go-gc-150": [
+        {
+          "seconds": 0.620257081,
+          "cpu_seconds": 0.377138,
+          "peak_kib": 29056,
+          "tree_pss_kib": 29148
+        },
+        {
+          "seconds": 0.344669151,
+          "cpu_seconds": 0.375235,
+          "peak_kib": 28544,
+          "tree_pss_kib": 28816
+        },
+        {
+          "seconds": 0.49080545,
+          "cpu_seconds": 0.363845,
+          "peak_kib": 30336,
+          "tree_pss_kib": 28756
+        },
+        {
+          "seconds": 0.364864282,
+          "cpu_seconds": 0.384554,
+          "peak_kib": 33792,
+          "tree_pss_kib": 34060
+        },
+        {
+          "seconds": 0.419915559,
+          "cpu_seconds": 0.368788,
+          "peak_kib": 29184,
+          "tree_pss_kib": 29468
+        },
+        {
+          "seconds": 0.338508131,
+          "cpu_seconds": 0.366559,
+          "peak_kib": 24576,
+          "tree_pss_kib": 24724
+        },
+        {
+          "seconds": 0.510529762,
+          "cpu_seconds": 0.36876,
+          "peak_kib": 30720,
+          "tree_pss_kib": 30876
+        }
+      ],
+      "go-procs-1+go-gc-150": [
+        {
+          "seconds": 0.452760882,
+          "cpu_seconds": 0.352442,
+          "peak_kib": 23296,
+          "tree_pss_kib": 22832
+        },
+        {
+          "seconds": 0.704855934,
+          "cpu_seconds": 0.356227,
+          "peak_kib": 24320,
+          "tree_pss_kib": 24476
+        },
+        {
+          "seconds": 0.492159932,
+          "cpu_seconds": 0.340979,
+          "peak_kib": 21760,
+          "tree_pss_kib": 21344
+        },
+        {
+          "seconds": 0.435594114,
+          "cpu_seconds": 0.351137,
+          "peak_kib": 26880,
+          "tree_pss_kib": 26956
+        },
+        {
+          "seconds": 0.526933756,
+          "cpu_seconds": 0.35464,
+          "peak_kib": 26752,
+          "tree_pss_kib": 26896
+        },
+        {
+          "seconds": 0.593671298,
+          "cpu_seconds": 0.364436,
+          "peak_kib": 30208,
+          "tree_pss_kib": 29892
+        },
+        {
+          "seconds": 0.63760646,
+          "cpu_seconds": 0.350205,
+          "peak_kib": 22144,
+          "tree_pss_kib": 21824
+        }
+      ]
+    }
+  ],
+  "stdout_sha256": [
+    "0b74789e366e6fd4faa8400f51abb748f2da0535fae67749328ae05a7dd79fd4",
+    "404514d2afe95ae6305242a69ba367063b9f3afe57f6513b8f160f095ebfda71"
+  ],
+  "verification": {
+    "extra_cases": 1,
+    "stdout_sha256": [
+      "acd46472fa36aec7ae155568e6ad3edc2f5452bca2162a1f81e8eb69438eed15"
+    ]
+  },
+  "settings": {}
+}

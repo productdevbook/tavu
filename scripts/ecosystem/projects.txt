@@ -1,0 +1,10 @@
+pallets/markupsafe 28ace20b140d15c083e1cbc163ee6b7778ba098c BSD-3-Clause
+pallets/itsdangerous 096c8d42545d3b68ea21a4f890fb2b2d8979c0bd BSD-3-Clause
+pallets/jinja 15206881c006c79667fe5154fe80c01c65410679 BSD-3-Clause
+python-attrs/attrs 3dca08ce5bbe673d7df25f44f3dda92505d1043d MIT
+jmespath/jmespath.py e600d11e5d4e90b0d7f67882756fffc90a52eb36 MIT
+msiemens/tinydb 10644a0e07ad180c5b756aba272ee6b0dbd12df8 MIT
+python-hyper/h11 1c5b07581f058886c8bdd87adababd7d959dc7ca MIT
+davidhalter/parso 744f2ac39e56ee5b20e5a8da100c483409e49342 MIT+PSF
+fastify/fast-json-stringify 5889e630be5db30942f87a6211953644273f78a4 MIT
+epoberezkin/fast-deep-equal d807ffc5013e710deb1c63d463a03f729bcd144d MIT

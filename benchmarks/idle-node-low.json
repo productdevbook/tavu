@@ -1,0 +1,321 @@
+{
+  "runtime": "node",
+  "candidate_flag": "--optimize-for-size",
+  "version": "v24.22.1",
+  "cpus": [
+    0,
+    1,
+    6,
+    7
+  ],
+  "hashes": {
+    "products.cjs": "f8760eee7f914620e16c43dc6252db0ee2ed6209a9efa754d7e43e2077cc6514",
+    "optimized.cjs": "d87b0205d6ec45d0631ef4804ff69c7253982f0daff9e5e0e1cf648205fc2ab2",
+    "load": "91c9c6b0d998736f6cb461d530ea47a3f4168f39d481a4c414660be78c264a4e"
+  },
+  "count": 80000,
+  "idle": 5,
+  "cycles": 4,
+  "series": [
+    {
+      "script": "products.cjs",
+      "flags": [],
+      "cycles": [
+        {
+          "ok": 80000,
+          "seconds": 5.36968529317528,
+          "cpu_seconds": 4.41,
+          "start_pss_kib": 67793,
+          "peak_pss_kib": 71813,
+          "end_pss_kib": 71553,
+          "idle_seconds": 5.00324288662523,
+          "idle_cpu_seconds": 0.0,
+          "idle_pss_kib": [
+            71553,
+            71553,
+            71553,
+            71553,
+            71552
+          ]
+        },
+        {
+          "ok": 80000,
+          "seconds": 8.05655290465802,
+          "cpu_seconds": 4.53,
+          "start_pss_kib": 71551,
+          "peak_pss_kib": 71628,
+          "end_pss_kib": 71628,
+          "idle_seconds": 5.004023448564112,
+          "idle_cpu_seconds": 0.0,
+          "idle_pss_kib": [
+            71634,
+            71634,
+            71634,
+            71634,
+            71635
+          ]
+        },
+        {
+          "ok": 80000,
+          "seconds": 5.403508275747299,
+          "cpu_seconds": 4.15,
+          "start_pss_kib": 71635,
+          "peak_pss_kib": 71679,
+          "end_pss_kib": 71676,
+          "idle_seconds": 5.003690431825817,
+          "idle_cpu_seconds": 0.0,
+          "idle_pss_kib": [
+            71675,
+            71675,
+            71675,
+            71670,
+            71670
+          ]
+        },
+        {
+          "ok": 80000,
+          "seconds": 5.80684273596853,
+          "cpu_seconds": 4.22,
+          "start_pss_kib": 71670,
+          "peak_pss_kib": 71722,
+          "end_pss_kib": 71722,
+          "idle_seconds": 5.008238637819886,
+          "idle_cpu_seconds": 0.0,
+          "idle_pss_kib": [
+            71722,
+            71722,
+            71722,
+            71717,
+            71717
+          ]
+        }
+      ]
+    },
+    {
+      "script": "optimized.cjs",
+      "flags": [
+        "--optimize-for-size"
+      ],
+      "cycles": [
+        {
+          "ok": 80000,
+          "seconds": 5.8550683269277215,
+          "cpu_seconds": 4.05,
+          "start_pss_kib": 68390,
+          "peak_pss_kib": 68390,
+          "end_pss_kib": 67440,
+          "idle_seconds": 5.002878783270717,
+          "idle_cpu_seconds": 0.02,
+          "idle_pss_kib": [
+            67443,
+            66283,
+            64751,
+            64757,
+            64763
+          ]
+        },
+        {
+          "ok": 80000,
+          "seconds": 5.299010961316526,
+          "cpu_seconds": 4.18,
+          "start_pss_kib": 64763,
+          "peak_pss_kib": 68367,
+          "end_pss_kib": 67762,
+          "idle_seconds": 5.0023220125585794,
+          "idle_cpu_seconds": 0.0,
+          "idle_pss_kib": [
+            67762,
+            67762,
+            67759,
+            67759,
+            67748
+          ]
+        },
+        {
+          "ok": 80000,
+          "seconds": 5.9665484596043825,
+          "cpu_seconds": 4.16,
+          "start_pss_kib": 67748,
+          "peak_pss_kib": 68016,
+          "end_pss_kib": 67980,
+          "idle_seconds": 5.0041294284164906,
+          "idle_cpu_seconds": 0.0,
+          "idle_pss_kib": [
+            67982,
+            67984,
+            67991,
+            67991,
+            67991
+          ]
+        },
+        {
+          "ok": 80000,
+          "seconds": 5.653001990169287,
+          "cpu_seconds": 3.97,
+          "start_pss_kib": 67991,
+          "peak_pss_kib": 68038,
+          "end_pss_kib": 68038,
+          "idle_seconds": 5.006733393296599,
+          "idle_cpu_seconds": 0.0,
+          "idle_pss_kib": [
+            68038,
+            68038,
+            68032,
+            68032,
+            68038
+          ]
+        }
+      ]
+    },
+    {
+      "script": "optimized.cjs",
+      "flags": [
+        "--optimize-for-size"
+      ],
+      "cycles": [
+        {
+          "ok": 80000,
+          "seconds": 4.939978961832821,
+          "cpu_seconds": 3.91,
+          "start_pss_kib": 65243,
+          "peak_pss_kib": 68147,
+          "end_pss_kib": 67671,
+          "idle_seconds": 5.002591866999865,
+          "idle_cpu_seconds": 0.02,
+          "idle_pss_kib": [
+            67671,
+            67671,
+            66556,
+            65144,
+            65144
+          ]
+        },
+        {
+          "ok": 80000,
+          "seconds": 5.4472004333510995,
+          "cpu_seconds": 4.24,
+          "start_pss_kib": 65144,
+          "peak_pss_kib": 68276,
+          "end_pss_kib": 68245,
+          "idle_seconds": 5.002555213868618,
+          "idle_cpu_seconds": 0.0,
+          "idle_pss_kib": [
+            68246,
+            68246,
+            68246,
+            68246,
+            68246
+          ]
+        },
+        {
+          "ok": 80000,
+          "seconds": 5.229889973066747,
+          "cpu_seconds": 4.04,
+          "start_pss_kib": 68246,
+          "peak_pss_kib": 68428,
+          "end_pss_kib": 68427,
+          "idle_seconds": 5.002892764285207,
+          "idle_cpu_seconds": 0.0,
+          "idle_pss_kib": [
+            68428,
+            68428,
+            68427,
+            68427,
+            68427
+          ]
+        },
+        {
+          "ok": 80000,
+          "seconds": 5.489607572555542,
+          "cpu_seconds": 4.05,
+          "start_pss_kib": 68427,
+          "peak_pss_kib": 68435,
+          "end_pss_kib": 68434,
+          "idle_seconds": 5.003331756219268,
+          "idle_cpu_seconds": 0.0,
+          "idle_pss_kib": [
+            68438,
+            68434,
+            68434,
+            68434,
+            68433
+          ]
+        }
+      ]
+    },
+    {
+      "script": "products.cjs",
+      "flags": [],
+      "cycles": [
+        {
+          "ok": 80000,
+          "seconds": 9.954956997185946,
+          "cpu_seconds": 4.9,
+          "start_pss_kib": 64533,
+          "peak_pss_kib": 69069,
+          "end_pss_kib": 68474,
+          "idle_seconds": 5.006332081742585,
+          "idle_cpu_seconds": 0.0,
+          "idle_pss_kib": [
+            68474,
+            68472,
+            68469,
+            68468,
+            68466
+          ]
+        },
+        {
+          "ok": 80000,
+          "seconds": 8.875225702300668,
+          "cpu_seconds": 4.63,
+          "start_pss_kib": 68466,
+          "peak_pss_kib": 68505,
+          "end_pss_kib": 68505,
+          "idle_seconds": 5.007509496994317,
+          "idle_cpu_seconds": 0.0,
+          "idle_pss_kib": [
+            68504,
+            68504,
+            68504,
+            68504,
+            68504
+          ]
+        },
+        {
+          "ok": 80000,
+          "seconds": 9.221288273110986,
+          "cpu_seconds": 4.69,
+          "start_pss_kib": 68504,
+          "peak_pss_kib": 68562,
+          "end_pss_kib": 68558,
+          "idle_seconds": 5.0024368381127715,
+          "idle_cpu_seconds": 0.0,
+          "idle_pss_kib": [
+            68556,
+            68562,
+            68562,
+            68562,
+            68565
+          ]
+        },
+        {
+          "ok": 80000,
+          "seconds": 5.73811446968466,
+          "cpu_seconds": 4.23,
+          "start_pss_kib": 68565,
+          "peak_pss_kib": 68669,
+          "end_pss_kib": 68669,
+          "idle_seconds": 5.0030102310702205,
+          "idle_cpu_seconds": 0.01,
+          "idle_pss_kib": [
+            68669,
+            68669,
+            68669,
+            68669,
+            68667
+          ]
+        }
+      ]
+    }
+  ]
+}

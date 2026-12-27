@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Tavu Tabs",
+  "description": "Discards unused tabs on reading sites you select.",
+  "version": "0.2.1",
+  "minimum_chrome_version": "120",
+  "permissions": ["activeTab", "scripting", "storage", "alarms"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "action": { "default_title": "Tavu Tabs", "default_popup": "popup.html" }
+}

@@ -1,0 +1,47 @@
+{
+  "tab_stages": [
+    {
+      "trial": 1,
+      "tabs": 12,
+      "discarded": 6,
+      "baseline_kib": 756408.0,
+      "extension_kib": 761214.0
+    },
+    {
+      "trial": 1,
+      "tabs": 24,
+      "discarded": 18,
+      "baseline_kib": 1197522.0,
+      "extension_kib": 1205234.0
+    },
+    {
+      "trial": 1,
+      "tabs": 36,
+      "discarded": 30,
+      "baseline_kib": 1654308.0,
+      "extension_kib": 1659592.0
+    },
+    {
+      "trial": 2,
+      "tabs": 12,
+      "discarded": 6,
+      "baseline_kib": 759598.0,
+      "extension_kib": 762068.0
+    },
+    {
+      "trial": 2,
+      "tabs": 24,
+      "discarded": 18,
+      "baseline_kib": 1224400.0,
+      "extension_kib": 1220298.0
+    },
+    {
+      "trial": 2,
+      "tabs": 36,
+      "discarded": 30,
+      "baseline_kib": 1679304.0,
+      "extension_kib": 1678238.0
+    }
+  ],
+  "checks_passed": true
+}

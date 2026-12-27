@@ -1,0 +1,123 @@
+{
+  "go": "go version go1.27.1 linux/amd64",
+  "tools_used": {
+    "compile": 199,
+    "asm": 89,
+    "link": 2
+  },
+  "files": {
+    "api-load": {
+      "original_bytes": 9861721,
+      "compact_bytes": 6694184,
+      "saved_bytes": 3167537,
+      "saved_pct": 32.12,
+      "segments_checked": true,
+      "original_sha256": "a50092a3cb3a73deb2827da12e80215d85df39dd7244da1009e4c63de861c6d7",
+      "compact_sha256": "0c0c2b4b6df8c315cec2b1ea61b6ac42b1dda006002064afaef54ea9d31d05ea"
+    },
+    "asm": {
+      "original_bytes": 5431433,
+      "compact_bytes": 5092528,
+      "saved_bytes": 338905,
+      "saved_pct": 6.24,
+      "segments_checked": true,
+      "original_sha256": "4720bbf4ea8c95da4bef7d716b89c914ce678b57e7833f327f3ea2c2f51d16a6",
+      "compact_sha256": "89a59adf9734ee3c4211d0b4fa2f2230ca6f8c3753d3a8300d8582dfea6edc82"
+    },
+    "cgo": {
+      "original_bytes": 4475043,
+      "compact_bytes": 4170928,
+      "saved_bytes": 304115,
+      "saved_pct": 6.796,
+      "segments_checked": true,
+      "original_sha256": "a4d0ca3e67972d33fc28016a82b4e3a4fa551d9449a550f3cc68b0a7787281fd",
+      "compact_sha256": "37986c33da9c53a801e9f44898baac93e7d198dcfdc0880c103a581e5fc88a27"
+    },
+    "compile": {
+      "original_bytes": 28238898,
+      "compact_bytes": 26195120,
+      "saved_bytes": 2043778,
+      "saved_pct": 7.237,
+      "segments_checked": true,
+      "original_sha256": "3780fc07130d6d45096373acf062cc316940d253e2a1d892ece03a3bdd0d21d4",
+      "compact_sha256": "c61ef40a6eedaef520084ce996d66d0011ec5f21405fd6ab6d6b0406dcd93e61"
+    },
+    "cover": {
+      "original_bytes": 5815388,
+      "compact_bytes": 5346480,
+      "saved_bytes": 468908,
+      "saved_pct": 8.063,
+      "segments_checked": true,
+      "original_sha256": "7ee54cc95f7f179cb8352834b0756349f8b6672c175b1204bd60b007d74b9824",
+      "compact_sha256": "9bfa7a3d96db0f3e4bb4d7bed24dd8794649332c45e051f1d1d2ed0f456d13ab"
+    },
+    "fix": {
+      "original_bytes": 9516647,
+      "compact_bytes": 8926384,
+      "saved_bytes": 590263,
+      "saved_pct": 6.202,
+      "segments_checked": true,
+      "original_sha256": "da08f00a50483a08118af99fb54471847567f14d5bf0902b18a0a550bbddc0fd",
+      "compact_sha256": "0ad32445db149ef16ef27cbf6deab9dd83e87864133afe400e315c878ba13880"
+    },
+    "go": {
+      "original_bytes": 17142188,
+      "compact_bytes": 15877296,
+      "saved_bytes": 1264892,
+      "saved_pct": 7.379,
+      "segments_checked": true,
+      "original_sha256": "30969f97169d7f43fe6a085873d75613adc21e30818a8c61d95bd27275df4624",
+      "compact_sha256": "705f2ad10102e27f0d18b246c827b358e85353b8ef4316f2ac8194729b7ea1eb"
+    },
+    "gofmt": {
+      "original_bytes": 3144728,
+      "compact_bytes": 2917552,
+      "saved_bytes": 227176,
+      "saved_pct": 7.224,
+      "segments_checked": true,
+      "original_sha256": "86dd91f69254432a37ca365f964720677040fd6f049a412c23e25f8b3812f342",
+      "compact_sha256": "a5485c9ddaaccab90c26441e0a0dce0fec5f3a9a03e53bff403bb9a44946a00a"
+    },
+    "link": {
+      "original_bytes": 7280416,
+      "compact_bytes": 6833328,
+      "saved_bytes": 447088,
+      "saved_pct": 6.141,
+      "segments_checked": true,
+      "original_sha256": "a29ac5e8f64111b0b5c5d31e452f18abf7ee79f44b421081b5509c8939d92ba9",
+      "compact_sha256": "669568a7c014430d88bff134ab9f2e8dc02f3e1bf20539e191bf8414b647c5d2"
+    },
+    "preprofile": {
+      "original_bytes": 2379482,
+      "compact_bytes": 2200752,
+      "saved_bytes": 178730,
+      "saved_pct": 7.511,
+      "segments_checked": true,
+      "original_sha256": "4f4e30080736b81938c53865b7561347cc5b92d01f7f64745efa668da724d839",
+      "compact_sha256": "3f80ed5a4d7f303d0f5cbe762711442ef861225b0c58df32f9044ba16dc3877e"
+    },
+    "vet": {
+      "original_bytes": 9227597,
+      "compact_bytes": 8639664,
+      "saved_bytes": 587933,
+      "saved_pct": 6.371,
+      "segments_checked": true,
+      "original_sha256": "46e5add9e558ca24000deadf2fa072f3f374f42120907ab087119ec544498cb1",
+      "compact_sha256": "cb0e5f67ac647430d67b57f6921333fe064cdee859bf16e3ad01fae98e7f9961"
+    }
+  },
+  "build_sha256": "a50092a3cb3a73deb2827da12e80215d85df39dd7244da1009e4c63de861c6d7",
+  "gofmt_sha256": "acd46472fa36aec7ae155568e6ad3edc2f5452bca2162a1f81e8eb69438eed15",
+  "http": {
+    "node": {
+      "clients": 2,
+      "requests_per_client": 16000,
+      "boundaries_per_client": 8
+    },
+    "bun": {
+      "clients": 2,
+      "requests_per_client": 16000,
+      "boundaries_per_client": 8
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "runs": 5,
+  "identical": true,
+  "inputs": [
+    {
+      "name": "python3.12",
+      "sha256": "665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a",
+      "instructions": 772350
+    },
+    {
+      "name": "sort",
+      "sha256": "0052ad741146f4c344e61a9606b37209df7113ae9d569c620d1640e176d982d3",
+      "instructions": 15081
+    },
+    {
+      "name": "zstd",
+      "sha256": "5e7c73ad12dd7bac38a3aed9d803bf2c8be332e5b660bd394c855b830b30a902",
+      "instructions": 201263
+    },
+    {
+      "name": "grep",
+      "sha256": "20a35a4c18f2fe9e6305c1cbf866b9c0fcc3f957132ae66028c99ec353bb0a80",
+      "instructions": 31933
+    },
+    {
+      "name": "mawk",
+      "sha256": "3850bf893d3f4f8ec462c8b59d6d66fdbbe8ddc0715b3d404d9cc574526b781c",
+      "instructions": 27833
+    },
+    {
+      "name": "sed",
+      "sha256": "23f70dd6496d75419823039e1cebf95a2fd0508c6dfec72ac2352f7e08391dd5",
+      "instructions": 17314
+    },
+    {
+      "name": "bzip2",
+      "sha256": "909769e6f36ab54e52f1099d59aec0e8d2f27b8c53f95c63429f5c571e027ada",
+      "instructions": 3103
+    }
+  ],
+  "medians": {
+    "python": {
+      "seconds": 4.28,
+      "cpu_seconds": 4.26,
+      "peak_kib": 22272
+    },
+    "native": {
+      "seconds": 2.2,
+      "cpu_seconds": 1.94,
+      "peak_kib": 22272
+    }
+  },
+  "samples": {
+    "python": [
+      {
+        "seconds": 5.0,
+        "cpu_seconds": 4.23,
+        "peak_kib": 22184
+      },
+      {
+        "seconds": 4.88,
+        "cpu_seconds": 4.32,
+        "peak_kib": 22060
+      },
+      {
+        "seconds": 4.12,
+        "cpu_seconds": 4.26,
+        "peak_kib": 22420
+      },
+      {
+        "seconds": 4.28,
+        "cpu_seconds": 4.3,
+        "peak_kib": 22272
+      },
+      {
+        "seconds": 4.17,
+        "cpu_seconds": 4.25,
+        "peak_kib": 22416
+      }
+    ],
+    "native": [
+      {
+        "seconds": 2.39,
+        "cpu_seconds": 1.9,
+        "peak_kib": 22144
+      },
+      {
+        "seconds": 2.55,
+        "cpu_seconds": 1.94,
+        "peak_kib": 22292
+      },
+      {
+        "seconds": 2.16,
+        "cpu_seconds": 1.95,
+        "peak_kib": 22272
+      },
+      {
+        "seconds": 2.2,
+        "cpu_seconds": 1.94,
+        "peak_kib": 22272
+      },
+      {
+        "seconds": 2.15,
+        "cpu_seconds": 1.93,
+        "peak_kib": 22272
+      }
+    ]
+  }
+}

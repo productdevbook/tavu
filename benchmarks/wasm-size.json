@@ -1,0 +1,12 @@
+{
+  "runtime": "wasm",
+  "recommended": "O3",
+  "sizes": {
+    "release": 556,
+    "O2": 321,
+    "O3": 316,
+    "Oz": 317
+  },
+  "goal": "bytes",
+  "samples": []
+}

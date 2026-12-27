@@ -1,0 +1,76 @@
+{
+  "runtime": "node",
+  "measured": {
+    "seconds": 1.2221171259880066,
+    "cpu_seconds": 1.0919159999999999,
+    "peak_kib": 140624,
+    "stdout": "41a8aad0d34115ea84a1fa728e504a3aacc845983674a2fef205103735717e10",
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "hotspots": [
+    {
+      "function": "collect",
+      "file": "rows.cjs",
+      "line": 2,
+      "samples": 621,
+      "sample_percent": 70.97
+    },
+    {
+      "function": "(garbage collector)",
+      "file": "",
+      "line": 0,
+      "samples": 175,
+      "sample_percent": 20.0
+    },
+    {
+      "function": "(anonymous)",
+      "file": "rows.cjs",
+      "line": 1,
+      "samples": 74,
+      "sample_percent": 8.46
+    },
+    {
+      "function": "(program)",
+      "file": "",
+      "line": 0,
+      "samples": 1,
+      "sample_percent": 0.11
+    },
+    {
+      "function": "initializeReport",
+      "file": "node:internal/process/pre_execution",
+      "line": 447,
+      "samples": 1,
+      "sample_percent": 0.11
+    },
+    {
+      "function": "wrapSafe",
+      "file": "node:internal/modules/cjs/loader",
+      "line": 1819,
+      "samples": 1,
+      "sample_percent": 0.11
+    },
+    {
+      "function": "compileForInternalLoader",
+      "file": "node:internal/bootstrap/realm",
+      "line": 383,
+      "samples": 1,
+      "sample_percent": 0.11
+    },
+    {
+      "function": "(anonymous)",
+      "file": "node:stream",
+      "line": 1,
+      "samples": 1,
+      "sample_percent": 0.11
+    }
+  ],
+  "source": {
+    "lines": [
+      5
+    ],
+    "skip": false,
+    "type": "module",
+    "rule": "array-spread-to-push"
+  }
+}

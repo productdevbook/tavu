@@ -1,0 +1,23 @@
+{
+  "runtime": "Python 3.11.8",
+  "command": "taskset -c 2,3 python3 PROGRAM 1000000",
+  "expected_stdout": "1499999500000\n",
+  "unit": {
+    "elapsed": "seconds",
+    "cpu": "seconds",
+    "peak_rss": "KiB"
+  },
+  "runs": [
+    {"round": 1, "original": {"elapsed": 0.230186, "cpu": 0.229406, "peak_rss": 45184}, "candidate": {"elapsed": 0.091584, "cpu": 0.091315, "peak_rss": 8064}},
+    {"round": 2, "original": {"elapsed": 0.362545, "cpu": 0.360638, "peak_rss": 45184}, "candidate": {"elapsed": 0.102299, "cpu": 0.101980, "peak_rss": 8064}},
+    {"round": 3, "original": {"elapsed": 0.120092, "cpu": 0.119619, "peak_rss": 45184}, "candidate": {"elapsed": 0.105219, "cpu": 0.100493, "peak_rss": 8064}},
+    {"round": 4, "original": {"elapsed": 0.114128, "cpu": 0.113149, "peak_rss": 45184}, "candidate": {"elapsed": 0.078104, "cpu": 0.077654, "peak_rss": 8064}},
+    {"round": 5, "original": {"elapsed": 0.108530, "cpu": 0.108117, "peak_rss": 45184}, "candidate": {"elapsed": 0.079980, "cpu": 0.079637, "peak_rss": 8064}},
+    {"round": 6, "original": {"elapsed": 0.113229, "cpu": 0.112794, "peak_rss": 45184}, "candidate": {"elapsed": 0.086436, "cpu": 0.086128, "peak_rss": 8064}},
+    {"round": 7, "original": {"elapsed": 0.108128, "cpu": 0.107847, "peak_rss": 45184}, "candidate": {"elapsed": 0.083321, "cpu": 0.082872, "peak_rss": 8064}}
+  ],
+  "median": {
+    "original": {"elapsed": 0.114128, "cpu": 0.113149, "peak_rss": 45184},
+    "candidate": {"elapsed": 0.086436, "cpu": 0.086128, "peak_rss": 8064}
+  }
+}

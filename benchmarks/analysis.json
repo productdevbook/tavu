@@ -1,0 +1,448 @@
+{
+  "elf_count": 14,
+  "files_with_possible_loop_calls": {
+    "allocate": 11,
+    "release": 10,
+    "copy": 11,
+    "io": 10,
+    "sync": 6
+  },
+  "files": [
+    {
+      "name": "gzip",
+      "bytes": 93424,
+      "sha256": "afea077ce127d4fa9ad410d3066ba2b54dea19c0b44f04adf56c72d5f7b7a9bb",
+      "format": "ELF",
+      "arch": "x86_64",
+      "build_id": "e3f0a01a2371f274f76cf92f1e025960f6c31557",
+      "symbols": false,
+      "relocations": false,
+      "static_counts": {
+        "instructions": 13608,
+        "calls": 676,
+        "branches": 2054,
+        "nop_sites": 429,
+        "back_edges": 966
+      },
+      "named_call_sites": {
+        "allocate": 27,
+        "release": 41,
+        "copy": 21,
+        "io": 7
+      },
+      "short_backward_edges_with_calls": {
+        "allocate": 30,
+        "release": 43,
+        "copy": 24,
+        "io": 6
+      }
+    },
+    {
+      "name": "sort",
+      "bytes": 105272,
+      "sha256": "0052ad741146f4c344e61a9606b37209df7113ae9d569c620d1640e176d982d3",
+      "format": "ELF",
+      "arch": "x86_64",
+      "build_id": "b001ef03a09fcac0509f0350ab0685957158031c",
+      "symbols": false,
+      "relocations": false,
+      "static_counts": {
+        "instructions": 15081,
+        "calls": 951,
+        "nop_sites": 403,
+        "branches": 2253,
+        "back_edges": 1083
+      },
+      "named_call_sites": {
+        "allocate": 34,
+        "release": 32,
+        "copy": 22,
+        "io": 5,
+        "sync": 5
+      },
+      "short_backward_edges_with_calls": {
+        "allocate": 21,
+        "release": 30,
+        "copy": 20,
+        "io": 2,
+        "sync": 7
+      }
+    },
+    {
+      "name": "mawk",
+      "bytes": 170768,
+      "sha256": "3850bf893d3f4f8ec462c8b59d6d66fdbbe8ddc0715b3d404d9cc574526b781c",
+      "format": "ELF",
+      "arch": "x86_64",
+      "build_id": "494bf68b5d79237540c361e7eea3d896e818ade1",
+      "symbols": false,
+      "relocations": false,
+      "static_counts": {
+        "instructions": 27833,
+        "calls": 1608,
+        "nop_sites": 940,
+        "branches": 4357,
+        "back_edges": 2172
+      },
+      "named_call_sites": {
+        "copy": 45,
+        "allocate": 41,
+        "release": 146,
+        "io": 18
+      },
+      "short_backward_edges_with_calls": {
+        "release": 124,
+        "io": 14,
+        "copy": 80,
+        "allocate": 43
+      }
+    },
+    {
+      "name": "sed",
+      "bytes": 113224,
+      "sha256": "23f70dd6496d75419823039e1cebf95a2fd0508c6dfec72ac2352f7e08391dd5",
+      "format": "ELF",
+      "arch": "x86_64",
+      "build_id": "6129d031484e5d6aa47d856763b37c6da90a863e",
+      "symbols": false,
+      "relocations": false,
+      "static_counts": {
+        "instructions": 17314,
+        "calls": 1276,
+        "branches": 2703,
+        "nop_sites": 603,
+        "back_edges": 1310
+      },
+      "named_call_sites": {
+        "release": 92,
+        "allocate": 72,
+        "copy": 24,
+        "io": 1
+      },
+      "short_backward_edges_with_calls": {
+        "release": 58,
+        "copy": 49,
+        "allocate": 72
+      }
+    },
+    {
+      "name": "zstd",
+      "bytes": 1022760,
+      "sha256": "5e7c73ad12dd7bac38a3aed9d803bf2c8be332e5b660bd394c855b830b30a902",
+      "format": "ELF",
+      "arch": "x86_64",
+      "build_id": "7cd35176b4635905c4417d647f7fff8889c0b5fa",
+      "symbols": false,
+      "relocations": false,
+      "static_counts": {
+        "instructions": 201263,
+        "calls": 7700,
+        "branches": 26466,
+        "nop_sites": 4345,
+        "back_edges": 9992
+      },
+      "named_call_sites": {
+        "allocate": 126,
+        "copy": 165,
+        "release": 204,
+        "io": 453,
+        "sync": 54
+      },
+      "short_backward_edges_with_calls": {
+        "copy": 159,
+        "release": 113,
+        "io": 348,
+        "allocate": 78,
+        "sync": 48
+      }
+    },
+    {
+      "name": "bzip2",
+      "bytes": 39296,
+      "sha256": "909769e6f36ab54e52f1099d59aec0e8d2f27b8c53f95c63429f5c571e027ada",
+      "format": "ELF",
+      "arch": "x86_64",
+      "build_id": "062194e52387d552d6926fe4d5016208c2f003f2",
+      "symbols": false,
+      "relocations": false,
+      "static_counts": {
+        "instructions": 3103,
+        "calls": 355,
+        "branches": 485,
+        "nop_sites": 91,
+        "back_edges": 214
+      },
+      "named_call_sites": {
+        "release": 2,
+        "io": 16,
+        "copy": 3,
+        "allocate": 2
+      },
+      "short_backward_edges_with_calls": {
+        "release": 2,
+        "io": 26,
+        "copy": 3
+      }
+    },
+    {
+      "name": "grep",
+      "bytes": 186824,
+      "sha256": "20a35a4c18f2fe9e6305c1cbf866b9c0fcc3f957132ae66028c99ec353bb0a80",
+      "format": "ELF",
+      "arch": "x86_64",
+      "build_id": "94e89ce001d1bd1b0067229744810d2e56c9b020",
+      "symbols": false,
+      "relocations": false,
+      "static_counts": {
+        "instructions": 31933,
+        "calls": 1857,
+        "branches": 5485,
+        "nop_sites": 913,
+        "back_edges": 2456
+      },
+      "named_call_sites": {
+        "allocate": 152,
+        "copy": 57,
+        "release": 152,
+        "io": 7
+      },
+      "short_backward_edges_with_calls": {
+        "allocate": 202,
+        "release": 174,
+        "copy": 63,
+        "io": 11
+      }
+    },
+    {
+      "name": "python3.12",
+      "bytes": 8014048,
+      "sha256": "665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a",
+      "format": "ELF",
+      "arch": "x86_64",
+      "build_id": "73ca4b3dab6a9e2545a8652cf61e505111844a3b",
+      "symbols": false,
+      "relocations": false,
+      "static_counts": {
+        "instructions": 772350,
+        "branches": 149390,
+        "calls": 56678,
+        "back_edges": 66330,
+        "jump_to_next": 25,
+        "nop_sites": 7107
+      },
+      "named_call_sites": {
+        "copy": 458,
+        "io": 30,
+        "allocate": 46,
+        "release": 15,
+        "sync": 9
+      },
+      "short_backward_edges_with_calls": {
+        "copy": 625,
+        "io": 24,
+        "allocate": 50,
+        "release": 28,
+        "sync": 2
+      }
+    },
+    {
+      "name": "java",
+      "bytes": 14456,
+      "sha256": "8fa62e1fd852e1b127dd3298ef276cb7ee12ad9d07f6c311dae1ae28ce896a5b",
+      "format": "ELF",
+      "arch": "x86_64",
+      "build_id": "7cf2e2c14d34a87fd6827ebf8d278b53adcd98a6",
+      "symbols": false,
+      "relocations": false,
+      "static_counts": {
+        "instructions": 175,
+        "calls": 19,
+        "branches": 19,
+        "nop_sites": 8,
+        "back_edges": 7
+      },
+      "named_call_sites": {},
+      "short_backward_edges_with_calls": {}
+    },
+    {
+      "name": "heap",
+      "bytes": 16288,
+      "sha256": "e2db461bfa8276e507c1d36ec523e49c0af8f7c9c54736b57d49c83c93f36ece",
+      "format": "ELF",
+      "arch": "x86_64",
+      "build_id": "e71496e5b8549ecf2f612c8becb7d642b88c12a4",
+      "symbols": true,
+      "relocations": false,
+      "static_counts": {
+        "instructions": 284,
+        "calls": 22,
+        "nop_sites": 15,
+        "branches": 23,
+        "back_edges": 14
+      },
+      "named_call_sites": {
+        "release": 6,
+        "allocate": 3
+      },
+      "short_backward_edges_with_calls": {
+        "release": 4,
+        "allocate": 3
+      }
+    },
+    {
+      "name": "arm",
+      "bytes": 9144,
+      "sha256": "fc1e9330f864af6d8643e877fbdac0d82d7fe2f103b1f0a3d278ad9964dd1430",
+      "format": "ELF",
+      "arch": "aarch64",
+      "build_id": "80a33bebf93426ae",
+      "symbols": true,
+      "relocations": true,
+      "static_counts": {
+        "instructions": 119,
+        "nop_sites": 8,
+        "calls": 7,
+        "branches": 15,
+        "back_edges": 2
+      },
+      "named_call_sites": {},
+      "short_backward_edges_with_calls": {}
+    },
+    {
+      "name": "rows.cjs",
+      "bytes": 359,
+      "sha256": "d364c247502a1d402ac5680ea01b83b109a10aa394cf6a45c484782ee617a7dd",
+      "format": "node",
+      "source": {
+        "lines": [
+          5
+        ],
+        "skip": false,
+        "type": "module",
+        "rule": "array-spread-to-push"
+      }
+    },
+    {
+      "name": "server.cjs",
+      "bytes": 721,
+      "sha256": "eea0425d2075d1a5f335a17a4c583df60c7c5edd0ea9d23de462f616efe9a3a2",
+      "format": "node",
+      "source": {
+        "lines": [
+          7
+        ],
+        "skip": false,
+        "type": "module",
+        "rule": "array-spread-to-push"
+      }
+    },
+    {
+      "name": "rows.py",
+      "bytes": 240,
+      "sha256": "d9d4daec0cf22aef5ef6eb1c2b8f8551cd506f54eb98587bf1da6c4643514a24",
+      "format": "python",
+      "source": {
+        "lines": [
+          7
+        ],
+        "skip": false,
+        "rule": "list-copy-to-append"
+      }
+    },
+    {
+      "name": "node",
+      "bytes": 126879696,
+      "sha256": "e32e2d16081cf644f88392934288086e7662529d0d43277c34f7aad2207cfafb",
+      "format": "ELF",
+      "arch": "x86_64",
+      "build_id": "5f8561a0db5b06f690174a3903e258e2918c27c6",
+      "symbols": true,
+      "relocations": false,
+      "static_counts": {
+        "instructions": 10559975,
+        "calls": 658341,
+        "nop_sites": 346794,
+        "branches": 1345818,
+        "back_edges": 578140,
+        "jump_to_next": 190
+      },
+      "named_call_sites": {
+        "allocate": 12946,
+        "release": 30029,
+        "copy": 11984,
+        "io": 776,
+        "sync": 83
+      },
+      "short_backward_edges_with_calls": {
+        "release": 33715,
+        "copy": 17040,
+        "allocate": 15122,
+        "io": 322,
+        "sync": 56
+      }
+    },
+    {
+      "name": "chrome",
+      "bytes": 301186376,
+      "sha256": "377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025",
+      "format": "ELF",
+      "arch": "x86_64",
+      "build_id": "fc60810c4d58c7f802755380c83160ad498fe0c8",
+      "symbols": false,
+      "relocations": false,
+      "static_counts": {
+        "instructions": 65686268,
+        "branches": 7519664,
+        "back_edges": 2595790,
+        "calls": 3952837,
+        "nop_sites": 19643,
+        "jump_to_next": 697,
+        "same_register_moves": 23
+      },
+      "named_call_sites": {
+        "copy": 26272,
+        "sync": 1025,
+        "allocate": 57,
+        "io": 294
+      },
+      "short_backward_edges_with_calls": {
+        "copy": 23478,
+        "sync": 602,
+        "io": 390,
+        "allocate": 33
+      }
+    },
+    {
+      "name": "chrome",
+      "bytes": 276421848,
+      "sha256": "85517a77ad576990d1c5b1c1d1be29c0a3518629d7d167cf8762975ed866e0dc",
+      "format": "ELF",
+      "arch": "x86_64",
+      "build_id": "2dc1ec8de89460b190f40091d233bc6b596d08bf",
+      "symbols": false,
+      "relocations": false,
+      "static_counts": {
+        "instructions": 60944189,
+        "branches": 6970964,
+        "calls": 3782680,
+        "back_edges": 2354112,
+        "nop_sites": 20766,
+        "jump_to_next": 714,
+        "same_register_moves": 23
+      },
+      "named_call_sites": {
+        "copy": 26350,
+        "sync": 1000,
+        "io": 281,
+        "allocate": 54
+      },
+      "short_backward_edges_with_calls": {
+        "copy": 23856,
+        "sync": 554,
+        "io": 397,
+        "allocate": 35
+      }
+    }
+  ],
+  "errors": []
+}

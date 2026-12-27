@@ -1,0 +1,163 @@
+{
+  "project": "epoberezkin/fast-deep-equal",
+  "commit": "d807ffc5013e710deb1c63d463a03f729bcd144d",
+  "file": "src/index.jst",
+  "function": "equal",
+  "cause": "equal enters recursion even for strictly identical property values. Read each side once and recurse only on inequality.",
+  "status": "confirmed",
+  "evidence": {
+    "hotspots": [
+      {
+        "function": "equal",
+        "file": "index.js",
+        "line": 7,
+        "samples": 102,
+        "sample_percent": 36.56
+      }
+    ],
+    "scale": [
+      {
+        "seconds": 0.082958824,
+        "cpu_seconds": 0.112442,
+        "peak_kib": 55260,
+        "stdout": "67554700430ddf1eac6f1081e9ca00db4a3d2e1e212c631a9031123f9297bc32",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.135044278,
+        "cpu_seconds": 0.163053,
+        "peak_kib": 55556,
+        "stdout": "fdfba4ff55af13ef7a162970ff5d6d100bfb15b737ea8ccfeea06b7a317b4ea6",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.265470014,
+        "cpu_seconds": 0.297128,
+        "peak_kib": 55040,
+        "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.478125021,
+        "cpu_seconds": 0.511116,
+        "peak_kib": 55340,
+        "stdout": "85ff9613c3701c0995bbc47d6611536b8d65b76dd4053e44f2c626cf3ff2d307",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "repetition": "32,000 page comparisons alternate two input states. All 100 objects are visited in reverse order, so 9,552,000 of 9,568,000 property comparisons are strict matches.",
+    "upstream": "Open #158 proposes broader changes to helpers and key iteration.",
+    "checks": [
+      "2d683fa02c615f5e2aa528b9056d40ed2827c994db1dfc82f95f9954f71e4649",
+      "0451dc92df6b1150b60395217eb4ac41897f65924d81643d9551ae89e89d5ab9"
+    ]
+  },
+  "before": [
+    {
+      "seconds": 0.370544315,
+      "cpu_seconds": 0.406684,
+      "peak_kib": 55704,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.269879926,
+      "cpu_seconds": 0.30195,
+      "peak_kib": 55736,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.26401128,
+      "cpu_seconds": 0.297874,
+      "peak_kib": 54960,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.334972826,
+      "cpu_seconds": 0.384461,
+      "peak_kib": 55320,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.319271898,
+      "cpu_seconds": 0.362673,
+      "peak_kib": 55024,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.254622652,
+      "cpu_seconds": 0.287217,
+      "peak_kib": 55532,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.291433873,
+      "cpu_seconds": 0.334901,
+      "peak_kib": 55144,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "after": [
+    {
+      "seconds": 0.237139218,
+      "cpu_seconds": 0.270916,
+      "peak_kib": 55600,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.239244849,
+      "cpu_seconds": 0.27142,
+      "peak_kib": 55696,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.289004887,
+      "cpu_seconds": 0.325574,
+      "peak_kib": 55536,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.296399823,
+      "cpu_seconds": 0.343522,
+      "peak_kib": 54980,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.276856857,
+      "cpu_seconds": 0.323287,
+      "peak_kib": 54976,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.264139114,
+      "cpu_seconds": 0.306014,
+      "peak_kib": 55288,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.278685069,
+      "cpu_seconds": 0.321839,
+      "peak_kib": 55188,
+      "stdout": "4937972623ae18e80e94628fa558e9f1904567e00575e5eafdd77cbb65a2aa64",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "tests": {
+    "before": "626 passed, lint and TypeScript passed",
+    "after": "626 passed, lint and TypeScript passed"
+  },
+  "reproduce": "bash scripts/ecosystem/reproduce.sh fast-deep-equal",
+  "limits": "The workload has plain objects, no getters or React elements. Console output accounts for 34.05% of samples. Rebuild generated files."
+}

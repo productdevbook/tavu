@@ -1,0 +1,669 @@
+{
+  "server_cpus": "0,1,2,6,7,8",
+  "client_cpus": "3,4,5,9,10,11",
+  "concurrency": 16,
+  "warmup_seconds": 1,
+  "trial_seconds": 5,
+  "routes": {
+    "products": {
+      "node": {
+        "trials": [
+          {
+            "errors": 0,
+            "ok": 65058,
+            "seconds": 5.001400856,
+            "pss_peak_kib": 29689,
+            "rss_peak_kib": 74984
+          },
+          {
+            "errors": 0,
+            "ok": 75502,
+            "seconds": 5.00124476,
+            "pss_peak_kib": 29524,
+            "rss_peak_kib": 74964
+          },
+          {
+            "errors": 0,
+            "ok": 89980,
+            "seconds": 5.000742787,
+            "pss_peak_kib": 28781,
+            "rss_peak_kib": 73892
+          },
+          {
+            "errors": 0,
+            "ok": 82408,
+            "seconds": 5.005988461,
+            "pss_peak_kib": 30508,
+            "rss_peak_kib": 76420
+          }
+        ],
+        "summary": {
+          "ok": 312948,
+          "errors": 0,
+          "rps": 15640.1,
+          "median_peak_pss_mib": 28.91,
+          "max_rss_mib": 74.63
+        }
+      },
+      "node+tavu": {
+        "trials": [
+          {
+            "errors": 0,
+            "ok": 78572,
+            "seconds": 5.001213104,
+            "pss_peak_kib": 29404,
+            "rss_peak_kib": 74800
+          },
+          {
+            "errors": 0,
+            "ok": 80806,
+            "seconds": 5.001464272,
+            "pss_peak_kib": 28750,
+            "rss_peak_kib": 74188
+          },
+          {
+            "errors": 0,
+            "ok": 80511,
+            "seconds": 5.000761497,
+            "pss_peak_kib": 28650,
+            "rss_peak_kib": 73800
+          },
+          {
+            "errors": 0,
+            "ok": 70565,
+            "seconds": 5.000960635,
+            "pss_peak_kib": 28982,
+            "rss_peak_kib": 74576
+          }
+        ],
+        "runtime": "node",
+        "recommended": "combined",
+        "settings": {
+          "MALLOC_ARENA_MAX": 2,
+          "MALLOC_MMAP_THRESHOLD_": 131072,
+          "MALLOC_TRIM_THRESHOLD_": 131072,
+          "MALLOC_TOP_PAD_": 65536
+        },
+        "comparison": {
+          "v8-small": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 0.7486798634175466,
+                "tree_pss_kib": 0.9159868666012253,
+                "cpu_seconds": 0.9512337506333595
+              },
+              "paired_wins": 3
+            }
+          ],
+          "v8-young": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 0.8363698683916743,
+                "tree_pss_kib": 1.00148935450022,
+                "cpu_seconds": 0.9622222105799665
+              },
+              "paired_wins": 1
+            }
+          ],
+          "arenas": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 0.8234057085167642,
+                "tree_pss_kib": 0.9457062586737975,
+                "cpu_seconds": 0.9514777390506456
+              },
+              "paired_wins": 3
+            }
+          ],
+          "trim": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 0.7945487024510766,
+                "tree_pss_kib": 0.9879159191686694,
+                "cpu_seconds": 0.9451295496168408
+              },
+              "paired_wins": 2
+            }
+          ],
+          "combined": [
+            {
+              "passes": true,
+              "ratios": {
+                "seconds": 0.812109436062699,
+                "tree_pss_kib": 0.9619199133466473,
+                "cpu_seconds": 0.9435975119168882
+              },
+              "paired_wins": 4
+            }
+          ]
+        },
+        "tuning_medians": {
+          "release": {
+            "seconds": 1.7719557685777545,
+            "cpu_seconds": 1.336129,
+            "tree_pss_kib": 29543
+          },
+          "v8-small": {
+            "seconds": 1.326627602800727,
+            "cpu_seconds": 1.2709709999999999,
+            "tree_pss_kib": 27061
+          },
+          "v8-young": {
+            "seconds": 1.4820104129612446,
+            "cpu_seconds": 1.285653,
+            "tree_pss_kib": 29587
+          },
+          "arenas": {
+            "seconds": 1.4590384950861335,
+            "cpu_seconds": 1.271297,
+            "tree_pss_kib": 27939
+          },
+          "trim": {
+            "seconds": 1.407905156724155,
+            "cpu_seconds": 1.2628149999999998,
+            "tree_pss_kib": 29186
+          },
+          "combined": {
+            "seconds": 1.4390219999477267,
+            "cpu_seconds": 1.2607679999999999,
+            "tree_pss_kib": 28418
+          }
+        },
+        "summary": {
+          "ok": 310454,
+          "errors": 0,
+          "rps": 15519.3,
+          "median_peak_pss_mib": 28.19,
+          "max_rss_mib": 73.05
+        }
+      },
+      "bun": {
+        "trials": [
+          {
+            "errors": 0,
+            "ok": 116119,
+            "seconds": 5.000593297,
+            "pss_peak_kib": 65999,
+            "rss_peak_kib": 68328
+          },
+          {
+            "errors": 0,
+            "ok": 103553,
+            "seconds": 5.001408752,
+            "pss_peak_kib": 68332,
+            "rss_peak_kib": 70364
+          },
+          {
+            "errors": 0,
+            "ok": 116374,
+            "seconds": 5.000487131,
+            "pss_peak_kib": 69668,
+            "rss_peak_kib": 72004
+          },
+          {
+            "errors": 0,
+            "ok": 107020,
+            "seconds": 5.000507717,
+            "pss_peak_kib": 70575,
+            "rss_peak_kib": 72772
+          }
+        ],
+        "summary": {
+          "ok": 443066,
+          "errors": 0,
+          "rps": 22150.0,
+          "median_peak_pss_mib": 67.38,
+          "max_rss_mib": 71.07
+        }
+      },
+      "bun+tavu": {
+        "trials": [
+          {
+            "errors": 0,
+            "ok": 103750,
+            "seconds": 5.000434613,
+            "pss_peak_kib": 69899,
+            "rss_peak_kib": 72056
+          },
+          {
+            "errors": 0,
+            "ok": 114832,
+            "seconds": 5.000323997,
+            "pss_peak_kib": 67872,
+            "rss_peak_kib": 69608
+          },
+          {
+            "errors": 0,
+            "ok": 91034,
+            "seconds": 5.000513743,
+            "pss_peak_kib": 67051,
+            "rss_peak_kib": 69012
+          },
+          {
+            "errors": 0,
+            "ok": 132653,
+            "seconds": 5.000377853,
+            "pss_peak_kib": 69303,
+            "rss_peak_kib": 71308
+          }
+        ],
+        "runtime": "elf",
+        "recommended": "release",
+        "settings": {},
+        "comparison": {
+          "arenas": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 1.3825029028390576,
+                "tree_pss_kib": 0.9833771064093572,
+                "cpu_seconds": 1.055539964188166
+              },
+              "paired_wins": 1
+            }
+          ],
+          "trim": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 0.9555784970250709,
+                "tree_pss_kib": 1.0077160242084142,
+                "cpu_seconds": 1.0029230519904024
+              },
+              "paired_wins": 2
+            }
+          ],
+          "combined": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 0.9448572248549169,
+                "tree_pss_kib": 0.9966884716399407,
+                "cpu_seconds": 0.9977271739087471
+              },
+              "paired_wins": 2
+            }
+          ]
+        },
+        "tuning_medians": {
+          "release": {
+            "seconds": 1.1069669630378485,
+            "cpu_seconds": 1.011956,
+            "tree_pss_kib": 61301
+          },
+          "arenas": {
+            "seconds": 1.5303850397467613,
+            "cpu_seconds": 1.0681599999999998,
+            "tree_pss_kib": 60282
+          },
+          "trim": {
+            "seconds": 1.0577938267961144,
+            "cpu_seconds": 1.0149139999999999,
+            "tree_pss_kib": 61774
+          },
+          "combined": {
+            "seconds": 1.0459257327020168,
+            "cpu_seconds": 1.009656,
+            "tree_pss_kib": 61098
+          }
+        },
+        "summary": {
+          "ok": 442269,
+          "errors": 0,
+          "rps": 22111.6,
+          "median_peak_pss_mib": 66.98,
+          "max_rss_mib": 70.37
+        }
+      }
+    },
+    "batch": {
+      "node": {
+        "trials": [
+          {
+            "errors": 0,
+            "ok": 1726,
+            "seconds": 5.045540081,
+            "pss_peak_kib": 85728,
+            "rss_peak_kib": 130796
+          },
+          {
+            "errors": 0,
+            "ok": 1978,
+            "seconds": 5.043935622,
+            "pss_peak_kib": 89406,
+            "rss_peak_kib": 134472
+          },
+          {
+            "errors": 0,
+            "ok": 1629,
+            "seconds": 5.041729672,
+            "pss_peak_kib": 89738,
+            "rss_peak_kib": 134808
+          },
+          {
+            "errors": 0,
+            "ok": 1357,
+            "seconds": 5.07293097,
+            "pss_peak_kib": 89670,
+            "rss_peak_kib": 134740
+          }
+        ],
+        "summary": {
+          "ok": 6690,
+          "errors": 0,
+          "rps": 331.1,
+          "median_peak_pss_mib": 87.44,
+          "max_rss_mib": 131.65
+        }
+      },
+      "node+tavu": {
+        "trials": [
+          {
+            "errors": 0,
+            "ok": 90777,
+            "seconds": 5.000779264,
+            "pss_peak_kib": 35549,
+            "rss_peak_kib": 80708
+          },
+          {
+            "errors": 0,
+            "ok": 65160,
+            "seconds": 5.000921271,
+            "pss_peak_kib": 35513,
+            "rss_peak_kib": 81348
+          },
+          {
+            "errors": 0,
+            "ok": 57387,
+            "seconds": 5.001289371,
+            "pss_peak_kib": 35614,
+            "rss_peak_kib": 81272
+          },
+          {
+            "errors": 0,
+            "ok": 79772,
+            "seconds": 5.000803157,
+            "pss_peak_kib": 35801,
+            "rss_peak_kib": 80772
+          }
+        ],
+        "runtime": "node",
+        "recommended": "source",
+        "settings": {},
+        "comparison": {
+          "v8-small": [
+            {
+              "passes": true,
+              "ratios": {
+                "seconds": 0.8679770197273747,
+                "tree_pss_kib": 0.5642111117977875,
+                "cpu_seconds": 0.9156195411668802
+              },
+              "paired_wins": 4
+            }
+          ],
+          "v8-young": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 0.9906420068692994,
+                "tree_pss_kib": 0.7563809406093567,
+                "cpu_seconds": 0.9572338030355965
+              },
+              "paired_wins": 3
+            }
+          ],
+          "arenas": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 0.9875673355061063,
+                "tree_pss_kib": 0.9864038069340585,
+                "cpu_seconds": 1.007015449710803
+              },
+              "paired_wins": 2
+            }
+          ],
+          "trim": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 1.014313541462696,
+                "tree_pss_kib": 1.0051912737160869,
+                "cpu_seconds": 1.0275668646403477
+              },
+              "paired_wins": 1
+            }
+          ],
+          "combined": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 1.0233904329162786,
+                "tree_pss_kib": 0.9852913911377541,
+                "cpu_seconds": 1.0405671363689297
+              },
+              "paired_wins": 2
+            }
+          ],
+          "source": [
+            {
+              "passes": true,
+              "ratios": {
+                "seconds": 0.06982034313742393,
+                "tree_pss_kib": 0.5279030962239664,
+                "cpu_seconds": 0.11702573657854895
+              },
+              "paired_wins": 5
+            }
+          ],
+          "source+arenas": [
+            {
+              "passes": true,
+              "ratios": {
+                "seconds": 0.07445820347732542,
+                "tree_pss_kib": 0.5227736233854521,
+                "cpu_seconds": 0.1188831955281239
+              },
+              "paired_wins": 5
+            }
+          ]
+        },
+        "tuning_medians": {
+          "release": {
+            "seconds": 1.0506753493100405,
+            "cpu_seconds": 1.03044,
+            "tree_pss_kib": 32362
+          },
+          "v8-small": {
+            "seconds": 0.9119620583951473,
+            "cpu_seconds": 0.943491,
+            "tree_pss_kib": 18259
+          },
+          "v8-young": {
+            "seconds": 1.0408431366086006,
+            "cpu_seconds": 0.986372,
+            "tree_pss_kib": 24478
+          },
+          "arenas": {
+            "seconds": 1.0376126552000642,
+            "cpu_seconds": 1.037669,
+            "tree_pss_kib": 31922
+          },
+          "trim": {
+            "seconds": 1.0657142344862223,
+            "cpu_seconds": 1.058846,
+            "tree_pss_kib": 32530
+          },
+          "combined": {
+            "seconds": 1.0752511005848646,
+            "cpu_seconds": 1.072242,
+            "tree_pss_kib": 31886
+          },
+          "source": {
+            "seconds": 0.07335851341485977,
+            "cpu_seconds": 0.12058799999999999,
+            "tree_pss_kib": 17084
+          },
+          "source+arenas": {
+            "seconds": 0.07823139894753695,
+            "cpu_seconds": 0.122502,
+            "tree_pss_kib": 16918
+          }
+        },
+        "summary": {
+          "ok": 293096,
+          "errors": 0,
+          "rps": 14652.0,
+          "median_peak_pss_mib": 34.75,
+          "max_rss_mib": 79.44
+        }
+      },
+      "bun": {
+        "trials": [
+          {
+            "errors": 0,
+            "ok": 1229,
+            "seconds": 5.067810141,
+            "pss_peak_kib": 73238,
+            "rss_peak_kib": 75120
+          },
+          {
+            "errors": 0,
+            "ok": 1426,
+            "seconds": 5.045964983,
+            "pss_peak_kib": 72220,
+            "rss_peak_kib": 73944
+          },
+          {
+            "errors": 0,
+            "ok": 1399,
+            "seconds": 5.063019351,
+            "pss_peak_kib": 72369,
+            "rss_peak_kib": 74172
+          },
+          {
+            "errors": 0,
+            "ok": 1067,
+            "seconds": 5.079690089,
+            "pss_peak_kib": 72894,
+            "rss_peak_kib": 74740
+          }
+        ],
+        "summary": {
+          "ok": 5121,
+          "errors": 0,
+          "rps": 252.8,
+          "median_peak_pss_mib": 70.93,
+          "max_rss_mib": 73.36
+        }
+      },
+      "bun+tavu": {
+        "trials": [
+          {
+            "errors": 0,
+            "ok": 1501,
+            "seconds": 5.073130173,
+            "pss_peak_kib": 70990,
+            "rss_peak_kib": 74104
+          },
+          {
+            "errors": 0,
+            "ok": 1452,
+            "seconds": 5.060018573,
+            "pss_peak_kib": 73558,
+            "rss_peak_kib": 75472
+          },
+          {
+            "errors": 0,
+            "ok": 1162,
+            "seconds": 5.074935118,
+            "pss_peak_kib": 72648,
+            "rss_peak_kib": 75104
+          },
+          {
+            "errors": 0,
+            "ok": 1079,
+            "seconds": 5.074399073,
+            "pss_peak_kib": 71545,
+            "rss_peak_kib": 73632
+          }
+        ],
+        "runtime": "elf",
+        "recommended": "release",
+        "settings": {},
+        "comparison": {
+          "arenas": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 0.9451795830155817,
+                "tree_pss_kib": 0.9878750513769009,
+                "cpu_seconds": 0.9766300748018839
+              },
+              "paired_wins": 3
+            }
+          ],
+          "trim": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 0.9923442725753909,
+                "tree_pss_kib": 0.9787694837016662,
+                "cpu_seconds": 0.9927975947753032
+              },
+              "paired_wins": 2
+            }
+          ],
+          "combined": [
+            {
+              "passes": false,
+              "ratios": {
+                "seconds": 1.0129983887702112,
+                "tree_pss_kib": 0.9941351291536248,
+                "cpu_seconds": 0.9843076780347407
+              },
+              "paired_wins": 2
+            }
+          ]
+        },
+        "tuning_medians": {
+          "release": {
+            "seconds": 1.7375977654010057,
+            "cpu_seconds": 1.853964,
+            "tree_pss_kib": 63258
+          },
+          "arenas": {
+            "seconds": 1.6423419313505292,
+            "cpu_seconds": 1.8106369999999998,
+            "tree_pss_kib": 62491
+          },
+          "trim": {
+            "seconds": 1.7242951905354857,
+            "cpu_seconds": 1.840611,
+            "tree_pss_kib": 61915
+          },
+          "combined": {
+            "seconds": 1.7601837366819382,
+            "cpu_seconds": 1.824871,
+            "tree_pss_kib": 62887
+          }
+        },
+        "summary": {
+          "ok": 5194,
+          "errors": 0,
+          "rps": 256.1,
+          "median_peak_pss_mib": 70.41,
+          "max_rss_mib": 73.7
+        }
+      }
+    }
+  },
+  "node": "v24.22.1",
+  "bun": "1.5.0",
+  "tavu": "1.0.0"
+}

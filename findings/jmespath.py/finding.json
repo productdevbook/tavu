@@ -1,0 +1,177 @@
+{
+  "project": "jmespath/jmespath.py",
+  "commit": "e600d11e5d4e90b0d7f67882756fffc90a52eb36",
+  "file": "jmespath/visitor.py",
+  "function": "visit",
+  "cause": "Visitor.visit unpacks positional and keyword arguments even for a single value. Call the cached handler directly in that case, retaining the generic fallback.",
+  "status": "confirmed",
+  "evidence": {
+    "hotspots": [
+      {
+        "file": "jmespath/visitor.py",
+        "line": 87,
+        "function": "visit",
+        "calls": 880002,
+        "self_ms": 321.238
+      },
+      {
+        "file": "jmespath/visitor.py",
+        "line": 140,
+        "function": "visit_comparator",
+        "calls": 160000,
+        "self_ms": 120.754
+      },
+      {
+        "file": "jmespath/visitor.py",
+        "line": 173,
+        "function": "visit_filter_projection",
+        "calls": 1,
+        "self_ms": 62.171
+      }
+    ],
+    "scale": [
+      {
+        "seconds": 0.10791014,
+        "cpu_seconds": 0.10773,
+        "peak_kib": 28272,
+        "stdout": "65dc213cfb43bed9f1fe60f30c751f92f0f959c34c7eb1c4c6fbbd003950ade8",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.193542889,
+        "cpu_seconds": 0.19335,
+        "peak_kib": 44444,
+        "stdout": "8aa91d8e584415da670446f439966343c1ee45013b767bde1d720ecbe7fca62c",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.379669464,
+        "cpu_seconds": 0.379347,
+        "peak_kib": 75564,
+        "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.72935961,
+        "cpu_seconds": 0.728852,
+        "peak_kib": 138956,
+        "stdout": "d7b7a28acef98ac19d539dfdf290124af06a99cffa21df5cd99b89cd9d943bb7",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "repetition": "880,002 visits. The same comparator and literal nodes each run 160,000 times with different records.",
+    "upstream": "Open #362 also targets dispatch with a fixed signature.",
+    "checks": [
+      "7a7574dc2357201eb970744854b0dec545e6e2cf80cc4b79f218d3ac8c375fed",
+      "6abdf0bb017a371844ddefa84490fada6dd94d741a03b3b822bebc3a66dd1238"
+    ]
+  },
+  "before": [
+    {
+      "seconds": 0.412711465,
+      "cpu_seconds": 0.412174,
+      "peak_kib": 75552,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.492014953,
+      "cpu_seconds": 0.491525,
+      "peak_kib": 75756,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.446438147,
+      "cpu_seconds": 0.44305,
+      "peak_kib": 75748,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.407459328,
+      "cpu_seconds": 0.406972,
+      "peak_kib": 75676,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.481609624,
+      "cpu_seconds": 0.479648,
+      "peak_kib": 75576,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.363992264,
+      "cpu_seconds": 0.361512,
+      "peak_kib": 75628,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.433966636,
+      "cpu_seconds": 0.433442,
+      "peak_kib": 75548,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "after": [
+    {
+      "seconds": 0.378152804,
+      "cpu_seconds": 0.377665,
+      "peak_kib": 75820,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.432792225,
+      "cpu_seconds": 0.428805,
+      "peak_kib": 75700,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.31834291,
+      "cpu_seconds": 0.317722,
+      "peak_kib": 75680,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.341821713,
+      "cpu_seconds": 0.341417,
+      "peak_kib": 75668,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.395232864,
+      "cpu_seconds": 0.39398,
+      "peak_kib": 75596,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.29716325,
+      "cpu_seconds": 0.296835,
+      "peak_kib": 75660,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.314275329,
+      "cpu_seconds": 0.31398,
+      "peak_kib": 75756,
+      "stdout": "9530fed862d493578648ce649704bb4b64a15ed23b55ddc0cf61e5eef6d4deb5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "tests": {
+    "before": "998 passed, 1 skipped",
+    "after": "998 passed, 1 skipped"
+  },
+  "reproduce": "bash scripts/ecosystem/reproduce.sh jmespath.py",
+  "limits": "One compiled filter and projection. Hypothesis produced 17 warnings before and 14 after, with identical test outcomes."
+}

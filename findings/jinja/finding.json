@@ -1,0 +1,286 @@
+{
+  "project": "pallets/jinja",
+  "commit": "15206881c006c79667fe5154fe80c01c65410679",
+  "file": "src/jinja2/environment.py",
+  "function": "getattr",
+  "cause": "Environment.getattr catches AttributeError before reading a dictionary key. Use a default on exact dictionaries, preserving attribute priority and the subclass path.",
+  "status": "confirmed",
+  "evidence": {
+    "hotspots": [
+      {
+        "file": "src/jinja2/environment.py",
+        "line": 485,
+        "function": "getattr",
+        "calls": 320000,
+        "self_ms": 84.744
+      },
+      {
+        "file": "src/jinja2/filters.py",
+        "line": 214,
+        "function": "do_upper",
+        "calls": 160000,
+        "self_ms": 64.585
+      },
+      {
+        "file": "src/jinja2/nodes.py",
+        "line": 59,
+        "function": "__new__",
+        "calls": 69,
+        "self_ms": 0.22
+      }
+    ],
+    "scale": [
+      {
+        "seconds": 0.131242461,
+        "cpu_seconds": 0.131092,
+        "peak_kib": 41720,
+        "stdout": "49448800ecd180ceddc0f3a52ff26ed15c3a00d9536bc23e67fcfaf8b120933d",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.205992626,
+        "cpu_seconds": 0.205728,
+        "peak_kib": 63088,
+        "stdout": "a837859c49762a71049fe8af64311e7c20cbfc503ff3fb36ca48dcaf897d5abc",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.421837939,
+        "cpu_seconds": 0.421396,
+        "peak_kib": 105456,
+        "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seconds": 0.864869475,
+        "cpu_seconds": 0.864334,
+        "peak_kib": 190800,
+        "stdout": "f5926ae169de296b1f4b78e8479376868ed8302ddec84e9beaf14fc85365bad7",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "repetition": "320,000 lookups for two absent attribute names across 160,000 distinct records. No repeated identical record/name pair.",
+    "upstream": "Related #2229 concerned a different lookup in _PassArg. No matching fix found.",
+    "checks": [
+      "98a5d949346c51b7d8abbae9bd34430f10e7b300f5a01dd586540c936af6f919",
+      "c7ae16f7657493d18576272a48a79f079bfa26240e69af6808c76dbb07afdc24"
+    ],
+    "discarded": {
+      "reason": "Membership followed by indexing could evaluate key equality twice.",
+      "before": [
+        {
+          "seconds": 0.598125088,
+          "cpu_seconds": 0.595119,
+          "peak_kib": 105660,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.418504443,
+          "cpu_seconds": 0.417913,
+          "peak_kib": 105408,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.51440226,
+          "cpu_seconds": 0.513298,
+          "peak_kib": 105412,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.505814964,
+          "cpu_seconds": 0.502545,
+          "peak_kib": 105396,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.578500818,
+          "cpu_seconds": 0.577956,
+          "peak_kib": 105588,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.603432598,
+          "cpu_seconds": 0.601944,
+          "peak_kib": 105660,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.43705936,
+          "cpu_seconds": 0.436477,
+          "peak_kib": 105388,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "after": [
+        {
+          "seconds": 0.28875075,
+          "cpu_seconds": 0.28828,
+          "peak_kib": 105588,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.289489026,
+          "cpu_seconds": 0.28923,
+          "peak_kib": 105452,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.462624151,
+          "cpu_seconds": 0.460106,
+          "peak_kib": 105584,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.584095594,
+          "cpu_seconds": 0.579585,
+          "peak_kib": 105832,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.508685847,
+          "cpu_seconds": 0.505644,
+          "peak_kib": 105552,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.559133272,
+          "cpu_seconds": 0.556122,
+          "peak_kib": 105832,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "seconds": 0.3070556,
+          "cpu_seconds": 0.306689,
+          "peak_kib": 105464,
+          "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "checks": [
+        "98a5d949346c51b7d8abbae9bd34430f10e7b300f5a01dd586540c936af6f919",
+        "c7ae16f7657493d18576272a48a79f079bfa26240e69af6808c76dbb07afdc24"
+      ]
+    }
+  },
+  "before": [
+    {
+      "seconds": 0.368900331,
+      "cpu_seconds": 0.368668,
+      "peak_kib": 105660,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.352746154,
+      "cpu_seconds": 0.352366,
+      "peak_kib": 105660,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.353767881,
+      "cpu_seconds": 0.353449,
+      "peak_kib": 105656,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.369202769,
+      "cpu_seconds": 0.368959,
+      "peak_kib": 105536,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.358758912,
+      "cpu_seconds": 0.358487,
+      "peak_kib": 105460,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.363806034,
+      "cpu_seconds": 0.363525,
+      "peak_kib": 105460,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.366960257,
+      "cpu_seconds": 0.366675,
+      "peak_kib": 105584,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "after": [
+    {
+      "seconds": 0.239817211,
+      "cpu_seconds": 0.239686,
+      "peak_kib": 105412,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.23735795,
+      "cpu_seconds": 0.2371,
+      "peak_kib": 105644,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.237045658,
+      "cpu_seconds": 0.23676,
+      "peak_kib": 105588,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.23188786,
+      "cpu_seconds": 0.231496,
+      "peak_kib": 105492,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.251019602,
+      "cpu_seconds": 0.250824,
+      "peak_kib": 105616,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.273307318,
+      "cpu_seconds": 0.273061,
+      "peak_kib": 105388,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seconds": 0.283480137,
+      "cpu_seconds": 0.283285,
+      "peak_kib": 105496,
+      "stdout": "e8e00d16778efa4fbf95da0aa8b21d54e91795cde71d0d9988180877006a12f5",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "tests": {
+    "before": "909 passed",
+    "after": "909 passed"
+  },
+  "reproduce": "bash scripts/ecosystem/reproduce.sh jinja",
+  "limits": "Product names and prices only. Object attributes and subclasses may behave differently in performance."
+}

@@ -1,0 +1,8 @@
+{
+  "architecture": "aarch64",
+  "runner": "qemu-user",
+  "matched": 128,
+  "stdout_sha256": "e14edb5964f21ff431fedc6fe455bf8ab5a01c6ffcb27711a53dcb1687e83a13",
+  "original_bytes": 9144,
+  "candidate_bytes": 333808
+}
