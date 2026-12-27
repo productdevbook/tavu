@@ -120,6 +120,12 @@ ELF bölüm adlarından Go çalışma ortamı tanınır. `GOMAXPROCS` ve `GOGC` 
 
 `--confirm-runs` ile normal komutlar ve dosya üreten işler [ikinci ölçümden](dogrulama.md) geçebilir. [Go deneyinde](go.md) paralellik sınırları çöp toplama ayarıyla birlikte denendi. HTML seçim gerekçesinde aday adı yerine p99 alanının görünmesi düzeltildi.
 
+## 2.0.0-dev.13 · Range üreteçlerinde ara listeyi kaldırma
+
+Tek dönüş deyimindeki `sum([ifade for i in range(...)])` kalıbı, tek bir filtresiz ve eşzamansız olmayan üreteçte, bir ila üç `range` argümanı için `sum(ifade for i in range(...))` adayına dönüştürülür. İfade yalnız tamsayı sabitleri, sayaç ve tamsayı işlemlerinden oluşmalıdır. `sum` veya `range` adı bağlanmışsa dönüşüm yapılmaz. Öğeler aynı sırayla üretilip toplanır; liste oluşturma kaynaklı bellek yetersizliği davranışı eşdeğerlik kapsamı dışındadır.
+
+[Yedi tekrarlı yerel ölçümde](../benchmarks/range-comprehension-python.json) bir milyon öğeli artan aralıkta medyan süre 195,0 ms’den 155,9 ms’ye, tepe RSS 44,1 MiB’den 5,9 MiB’ye indi. Bir buçuk milyon öğeli azalan aralıkta süre 254,7 ms’den 203,4 ms’ye, tepe RSS 63,2 MiB’den 5,9 MiB’ye indi. Kaynak adayı hız ve bellek koşullarını iki girdide de eşleşmiş turların 7/7’sinde birlikte geçti. İki küçük doğrulama girdisinin çıktıları da eşleşti. Bu sonuçlar bu makineye ve örneğe özgüdür.
+
 ## Açık çalışmalar
 
 1. Gerçekçi yükte yavaş yanıtları karşılaştırırken bellek kazancının gecikme bedelini incele.

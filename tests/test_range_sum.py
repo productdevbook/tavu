@@ -30,6 +30,26 @@ class RangeSumTests(unittest.TestCase):
                         subprocess.check_output([sys.executable, output]),
                     )
 
+    def test_streams_one_to_three_argument_comprehensions(self):
+        for args in ("11", "-4, 17", "31, -8, -3"):
+            with self.subTest(args=args):
+                source, output, details = self.rewrite(
+                    f"def total(): return sum([i * 3 + 1 for i in range({args})])\nprint(total())\n"
+                )
+                self.assertEqual(details["rules"], ["stream-sum"])
+                self.assertIn(f"sum((i * 3 + 1 for i in range({args})))", output.read_text())
+                self.assertEqual(
+                    subprocess.check_output([sys.executable, source]),
+                    subprocess.check_output([sys.executable, output]),
+                )
+
+    def test_comprehension_rejects_bad_range_arity(self):
+        for expr in ("range(stop=4)", "range()", "range(1, 2, 3, 4)"):
+            with self.subTest(expr=expr):
+                self.assertIsNone(
+                    self.rewrite(f"def f(): return sum([i for i in {expr}])\n")[1]
+                )
+
     def test_shadowing_and_unsupported_ranges(self):
         for prefix in (
             "list = tuple",

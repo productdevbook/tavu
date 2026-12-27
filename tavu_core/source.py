@@ -172,7 +172,7 @@ def materialized_sum(seq):
         or not isinstance(gen.iter, ast.Call)
         or not is_name(gen.iter.func, "range")
         or gen.iter.keywords
-        or len(gen.iter.args) != 1
+        or not 1 <= len(gen.iter.args) <= 3
     ):
         return None
     for part in ast.walk(seq.elt):
