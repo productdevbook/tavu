@@ -43,4 +43,4 @@ Use an installed Chrome or Chromium executable. Both commands require fresh outp
 
 The [Memory Saver selector](chromium-patch.md) checks the oldest four candidates first and scans for replacements when protected tabs leave gaps. The patch applied and reversed cleanly on the two policy files from Chromium revision `4cb81f66587504ba944af308d98bd9d21b2cb335` on Linux and macOS.
 
-A full Chromium build remains unverified. The Chrome measurements above used the stock executable and cannot establish the impact of the source patch.
+A separate [Chromium 159 experiment](renderer-release.md) used the patched browser on Apple Silicon. The Chrome measurements above used the stock executable and cannot establish the impact of the source patch.

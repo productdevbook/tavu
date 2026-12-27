@@ -1,0 +1,91 @@
+{
+  "version": "Chrome/159.0.8154.113",
+  "flags": [
+    "--disable-features=TavuTabBudget"
+  ],
+  "memory": "footprint_kib",
+  "before": {
+    "renderers": 11,
+    "footprint_kib": 459443,
+    "processes": 15,
+    "cpu_seconds": 2.6435493749999996
+  },
+  "samples": [
+    {
+      "renderers": 11,
+      "footprint_kib": 458195,
+      "processes": 15,
+      "cpu_seconds": 2.746011583333333
+    },
+    {
+      "renderers": 11,
+      "footprint_kib": 455827,
+      "processes": 15,
+      "cpu_seconds": 2.784765583333333
+    },
+    {
+      "renderers": 11,
+      "footprint_kib": 455795,
+      "processes": 15,
+      "cpu_seconds": 2.8185899166666664
+    },
+    {
+      "renderers": 11,
+      "footprint_kib": 452083,
+      "processes": 15,
+      "cpu_seconds": 2.984878208333333
+    },
+    {
+      "renderers": 11,
+      "footprint_kib": 451411,
+      "processes": 15,
+      "cpu_seconds": 3.049561833333333
+    }
+  ],
+  "final_median_kib": 452083,
+  "shutdown_histograms": {
+    "BrowserRenderProcessHost.FastShutdownIfPossible.DelayReason": [
+      {
+        "low": 7,
+        "high": 8,
+        "count": 52
+      }
+    ],
+    "Discarding.AttemptFastKillForDiscardResult": [
+      {
+        "low": 1,
+        "high": 2,
+        "count": 4
+      }
+    ],
+    "Discarding.DiscardTabOutcome": [
+      {
+        "low": 0,
+        "high": 1,
+        "count": 4
+      }
+    ]
+  },
+  "returns": [
+    {
+      "seconds": 0.07426391702028923,
+      "discarded": true,
+      "reloaded": true
+    },
+    {
+      "seconds": 0.05017750000115484,
+      "discarded": true,
+      "reloaded": true
+    },
+    {
+      "seconds": 0.04608579201158136,
+      "discarded": true,
+      "reloaded": true
+    },
+    {
+      "seconds": 0.0516037920024246,
+      "discarded": true,
+      "reloaded": true
+    }
+  ]
+}

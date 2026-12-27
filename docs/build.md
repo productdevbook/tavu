@@ -185,7 +185,7 @@ You need a prepared Chromium src checkout and depot_tools. The [Linux build guid
 
 With desktop Memory Saver enabled, Chromium counts loaded, idle hidden tabs every 30 seconds. Above six tabs it discards up to four of the oldest tabs Chromium allows. Reopening may reload the page. Protected, recently hidden and loading tabs can leave the count above target. Chromium’s existing timers also run.
 
-See the [verified source revisions and paired experiment](chromium-patch.md#tested-source-revisions). We tested the selection method with mock Chromium objects. We did not verify a full Chromium build or browser performance.
+See the [verified source revisions and paired experiment](chromium-patch.md#tested-source-revisions). We tested the selection method with mock Chromium objects. The [Apple Silicon build](renderer-release.md) passed a smoke test and four long trials.
 
 [BOLT documentation](https://github.com/llvm/llvm-project/blob/main/bolt/README.md)
 

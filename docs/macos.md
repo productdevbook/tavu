@@ -46,4 +46,4 @@ With 24 tabs on three sites, median CPU time fell from 3.045 to 1.662 seconds an
 
 The test sampled the browser and its descendants every 250 ms during a two-second settling window. macOS reports physical footprint through libproc. Linux reports anonymous RSS, so compare results within each platform. CPU counters use the host Mach timebase. Short spikes can fall between samples.
 
-These headless runs used a development snapshot reporting version 0.1.0. They measure stock Chrome on synthetic pages. The [Chromium source patch](chromium-patch.md) needs a separate Chromium build to measure its effect.
+These headless runs used a development snapshot reporting version 0.1.0. They measure stock Chrome on synthetic pages. The [patched Chromium results](renderer-release.md) cover a separate build and workload.

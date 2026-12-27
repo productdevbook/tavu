@@ -8,7 +8,7 @@ The selector ranks the four oldest tabs by the time their visibility last change
 
 With 1,000 eligible synthetic tabs, the previous selector made 1,000 eligibility calls when the graph visited newest tabs first. The revised selector made four. Both made four when visiting oldest tabs first. When every tab was protected, both made 1,000 calls and selected no pages.
 
-The second pass adds traversal work when the oldest batch cannot fill the requested slots. These counts measure calls to the policy from the selector. They exclude any checks performed by Chromium’s discard helper. Browser CPU, RAM and tab switching costs remain unmeasured for this patch.
+The second pass adds traversal work when the oldest batch cannot fill the requested slots. These counts measure calls to the policy from the selector. They exclude any checks performed by Chromium’s discard helper. The [Apple Silicon measurements](renderer-release.md) cover the full browser.
 
 ## Verification
 

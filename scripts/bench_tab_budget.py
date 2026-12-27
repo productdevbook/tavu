@@ -17,6 +17,40 @@ from tavu_core.chromium import Chromium, Handler, page_titles
 from tavu_core.optimize import resolve_command
 
 
+class TrackingHandler(Handler):
+    def do_GET(self):
+        if self.path.startswith("/?") and self.path[2:].isdigit():
+            self.server.requests.append((time.monotonic(), int(self.path[2:])))
+        super().do_GET()
+
+
+def feature_flags(enabled, release_renderers):
+    disabled = [] if enabled else ["TavuTabBudget"]
+    if release_renderers:
+        disabled.append("TransientKeepAlivePolicy")
+    flags = ["--enable-features=TavuTabBudget"] if enabled else []
+    if disabled:
+        flags.append("--disable-features=" + ",".join(disabled))
+    return flags
+
+
+def shutdown_histograms(browser):
+    names = (
+        "BrowserRenderProcessHost.FastShutdownIfPossible.DelayReason",
+        "Discarding.AttemptFastKillForDiscardResult",
+        "Discarding.DiscardTabOutcome",
+    )
+    return {
+        name: [
+            bucket
+            for hist in browser.call("Browser.getHistograms", {"query": name})["histograms"]
+            if hist["name"] == name
+            for bucket in hist["buckets"]
+        ]
+        for name in names
+    }
+
+
 def restore(browser, url, index, original):
     def lookup():
         targets = browser.call("Target.getTargets")["targetInfos"]
@@ -59,7 +93,9 @@ def restore(browser, url, index, original):
         browser.call("Target.detachFromTarget", {"sessionId": session})
 
 
-def trial(program, port, enabled, seconds):
+def trial(program, server, enabled, seconds, release_renderers=False):
+    port = server.server_port
+    server.requests = []
     with tempfile.TemporaryDirectory() as work:
         root = Path(work)
         profile = root / "profile"
@@ -68,7 +104,8 @@ def trial(program, port, enabled, seconds):
         pref = {"state": 2, "aggressiveness": 1}
         state.write_text(json.dumps({"performance_tuning": {"high_efficiency_mode": pref}}))
         flag = "enable" if enabled else "disable"
-        browser = Chromium(program, root, [f"--{flag}-features=TavuTabBudget"])
+        flags = feature_flags(enabled, release_renderers)
+        browser = Chromium(program, root, flags)
         try:
             pages = {}
             expected = {}
@@ -91,6 +128,8 @@ def trial(program, port, enabled, seconds):
                 if elapsed >= seconds:
                     break
                 time.sleep(min(5, seconds - elapsed))
+            histograms = shutdown_histograms(browser)
+            activation = time.monotonic()
             returns = [
                 restore(browser, url, i, titles[key]) for i, (key, url) in enumerate(pages.items())
             ]
@@ -105,6 +144,22 @@ def trial(program, port, enabled, seconds):
         return dict(
             version=browser.version,
             requested=flag,
+            flags=flags,
+            shutdown_histograms=histograms,
+            requests=[
+                dict(
+                    tab=tab,
+                    elapsed=timestamp - start,
+                    phase=(
+                        "load"
+                        if timestamp < start
+                        else "idle"
+                        if timestamp < activation
+                        else "return"
+                    ),
+                )
+                for timestamp, tab in sorted(server.requests)
+            ],
             samples=samples,
             memory=metric,
             final_median_kib=statistics.median(
@@ -121,16 +176,25 @@ def main():
     parser.add_argument("browser")
     parser.add_argument("output", type=Path)
     parser.add_argument("--smoke", action="store_true", help="Only check the harness and pages")
+    parser.add_argument(
+        "--release-renderers",
+        action="store_true",
+        help="Disable TransientKeepAlivePolicy in both arms of the comparison",
+    )
     args = parser.parse_args()
     program = resolve_command([args.browser])[0]
     args.output.mkdir()
-    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), TrackingHandler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            for index, enabled in enumerate(
-                [False, True] if args.smoke else [False, True, True, False]
-            ):
-                result = trial(program, server.server_port, enabled, 1 if args.smoke else 705)
+            first = args.release_renderers
+            order = [first, not first]
+            if not args.smoke:
+                order += order[::-1]
+            for index, enabled in enumerate(order):
+                result = trial(
+                    program, server, enabled, 1 if args.smoke else 705, args.release_renderers
+                )
                 result["smoke"] = args.smoke
                 path = args.output / f"{index}-{result['requested']}.json"
                 path.write_text(json.dumps(result, indent=2) + "\n")
