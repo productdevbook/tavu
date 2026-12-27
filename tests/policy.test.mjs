@@ -127,7 +127,7 @@ test("read-only inspection protects custom ARIA inputs and busy updates", () => 
     assert.equal(readOnlyDocument(site), true)
     assert.equal(readOnlyDocument("https://other.example"), false)
     for (const role of [
-      "textbox", "searchbox", "combobox", "spinbutton", "slider",
+      "textbox", "searchbox", "combobox", "listbox", "spinbutton", "slider",
       "checkbox", "radio", "switch"
     ]) {
       page.querySelector = selector => selector.includes("role~=" + role) ? {} : null

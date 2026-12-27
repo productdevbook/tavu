@@ -89,7 +89,7 @@ export function readOnlyDocument(expectedOrigin) {
     !document.fullscreenElement && !document.querySelector(
       "form,input,textarea,select,[contenteditable]," +
       "[role~=textbox i],[role~=searchbox i],[role~=combobox i]," +
-      "[role~=spinbutton i],[role~=slider i],[role~=checkbox i]," +
+      "[role~=listbox i],[role~=spinbutton i],[role~=slider i],[role~=checkbox i]," +
       "[role~=radio i],[role~=switch i]," +
       "[aria-busy=true i],iframe,frame,video,audio,canvas,embed,object")
 }
