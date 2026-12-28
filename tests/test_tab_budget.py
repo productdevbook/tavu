@@ -90,6 +90,26 @@ class TabBudgetTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     summarize(target)
 
+    def test_automatic_sample_timeline_must_increase(self):
+        source = Path(__file__).resolve().parents[1] / "benchmarks/macos/tab-budget-release"
+        for kind in ("equal", "backward", "infinite", "boolean"):
+            with self.subTest(kind=kind), TemporaryDirectory() as work:
+                target = Path(work)
+                for path in source.glob("[0-3]-*.json"):
+                    (target / path.name).write_text(path.read_text())
+                changed = next(target.glob("0-*.json"))
+                row = json.loads(changed.read_text())
+                first = row["samples"][0]["elapsed"]
+                row["samples"][1]["elapsed"] = {
+                    "equal": first,
+                    "backward": first - 1,
+                    "infinite": float("inf"),
+                    "boolean": True,
+                }[kind]
+                changed.write_text(json.dumps(row))
+                with self.assertRaisesRegex(ValueError, "timeline"):
+                    summarize(target)
+
     def test_process_counts_must_be_consistent(self):
         source = Path(__file__).resolve().parents[1] / "benchmarks/macos/renderer-release"
         for kind in ("process-boolean", "process-negative", "renderer-over", "renderer-negative"):

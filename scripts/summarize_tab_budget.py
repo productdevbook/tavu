@@ -80,7 +80,13 @@ def summarize(directory):
                 or ("TavuTabBudget" in disabled) != (arm == "disable")
             ):
                 raise ValueError("Tab budget flags disagree with the trial label")
-            if rows[-1]["elapsed"] < 705:
+            elapsed = [row.get("elapsed") if isinstance(row, dict) else None for row in rows]
+            if not elapsed or not all(
+                type(value) in (int, float) and math.isfinite(value) and value >= 0
+                for value in elapsed
+            ) or any(after <= before for before, after in zip(elapsed, elapsed[1:])):
+                raise ValueError("Invalid sample timeline")
+            if elapsed[-1] < 705:
                 raise ValueError("Incomplete observation window")
             cpu = [rows[0].get("cpu_seconds"), rows[-1].get("cpu_seconds")]
             if not all(

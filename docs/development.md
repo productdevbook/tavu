@@ -220,6 +220,12 @@ Chromium summaries now require the final browser process count to be a positive,
 
 The archived explicit experiment still reports 11 → 7 renderer processes when transient retention is disabled. Regression checks reject boolean and negative process counts, plus negative and excessive renderer counts. Browser behavior, samples and selection thresholds did not change.
 
+## 2.0.0-dev.32 · Validating Chromium sample timelines
+
+Automatic Chromium summaries now require every elapsed sample time to be a finite, non-negative number and the sequence to increase strictly. The final observation must still reach 705 seconds. We intentionally do not require a fixed cadence or exact sample count because collection work can vary between samples.
+
+The archived four-trial experiment still reports the previous RAM, CPU and return metrics. Regression checks reject equal, backward, infinite and boolean elapsed values. The final-window boundary, browser behavior and selection thresholds did not change.
+
 ## Open work
 
 1. Develop a candidate reducing cache cost at one concurrent request on the products API.
