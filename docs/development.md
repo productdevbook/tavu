@@ -226,6 +226,12 @@ Automatic Chromium summaries now require every elapsed sample time to be a finit
 
 The archived four-trial experiment still reports the previous RAM, CPU and return metrics. Regression checks reject equal, backward, infinite and boolean elapsed values. The final-window boundary, browser behavior and selection thresholds did not change.
 
+## 2.0.0-dev.33 · Requiring final-window coverage
+
+Automatic Chromium summaries now require the samples used for the final memory median to span at least 20 seconds of the nominal last-30-second window. This prevents a single late sample, or a tight cluster near 705 seconds, from being presented as a window median. The check does not require a fixed cadence or exact sample count.
+
+The archived experiments contain seven final samples per trial and cover 25.79–27.15 seconds. Their RAM results remain unchanged. A regression check removes samples before 695 seconds, recomputes the recorded median and confirms that the shortened archive is still rejected. Browser behavior and selection thresholds did not change.
+
 ## Open work
 
 1. Develop a candidate reducing cache cost at one concurrent request on the products API.

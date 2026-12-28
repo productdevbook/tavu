@@ -96,6 +96,8 @@ def summarize(directory):
                 raise ValueError("Invalid cumulative CPU measurement")
             idle_cpu = cpu[1] - cpu[0]
             final = [row for row in rows if row["elapsed"] >= 675]
+            if final[-1]["elapsed"] - final[0]["elapsed"] < 20:
+                raise ValueError("Final memory window is too short")
         processes = rows[-1].get("processes") if isinstance(rows[-1], dict) else None
         if type(processes) is not int or processes <= 0:
             raise ValueError("Invalid browser process count")

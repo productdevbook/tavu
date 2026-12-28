@@ -1,4 +1,5 @@
 import json
+import statistics
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -89,6 +90,22 @@ class TabBudgetTests(unittest.TestCase):
                 changed.write_text(json.dumps(row))
                 with self.assertRaisesRegex(ValueError, message):
                     summarize(target)
+
+    def test_final_memory_window_must_cover_twenty_seconds(self):
+        source = Path(__file__).resolve().parents[1] / "benchmarks/macos/tab-budget-release"
+        with TemporaryDirectory() as work:
+            target = Path(work)
+            for path in source.glob("[0-3]-*.json"):
+                (target / path.name).write_text(path.read_text())
+            changed = next(target.glob("0-*.json"))
+            row = json.loads(changed.read_text())
+            metric = row["memory"]
+            row["samples"] = [sample for sample in row["samples"] if sample["elapsed"] >= 695]
+            final = [sample[metric] for sample in row["samples"] if sample["elapsed"] >= 675]
+            row["final_median_kib"] = statistics.median(final)
+            changed.write_text(json.dumps(row))
+            with self.assertRaisesRegex(ValueError, "window"):
+                summarize(target)
 
     def test_automatic_sample_timeline_must_increase(self):
         source = Path(__file__).resolve().parents[1] / "benchmarks/macos/tab-budget-release"
