@@ -232,8 +232,15 @@ Automatic Chromium summaries now require the samples used for the final memory m
 
 The archived experiments contain seven final samples per trial and cover 25.79–27.15 seconds. Their RAM results remain unchanged. A regression check removes samples before 695 seconds, recomputes the recorded median and confirms that the shortened archive is still rejected. Browser behavior and selection thresholds did not change.
 
+## 2.0.0-dev.34 · Restricting Chromium memory metrics
+
+Chromium summaries now accept only the two memory fields emitted by the benchmark harness: macOS process footprint in `footprint_kib` and Linux anonymous RSS in `anon_rss_kib`. Previously four consistently relabelled trials could select another positive numeric field such as cumulative CPU seconds, recompute the recorded median and present that value as KiB.
+
+All three archived experiment sets still summarize to their previous RAM, CPU and return values. A regression check relabels all four automatic trials as `cpu_seconds`, recomputes each recorded median from that field and requires the summary to reject the archive. Browser behavior and selection thresholds did not change.
+
 ## Open work
 
 1. Develop a candidate reducing cache cost at one concurrent request on the products API.
 2. Repeat single-process memory measurements over longer load and idle intervals.
 3. Develop measured candidates for runtimes beyond Node.js and Bun.
+4. Record elapsed time in future explicit renderer trials and validate the post-discard sampling window; the legacy archive cannot prove its cadence retroactively.

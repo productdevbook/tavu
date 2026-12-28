@@ -33,6 +33,8 @@ def summarize(directory):
     runs = [json.loads(p.read_text()) for p in paths]
     if len({(r["version"], r["memory"]) for r in runs}) != 1:
         raise ValueError("Browser version and memory metric must match")
+    if runs[0]["memory"] not in {"footprint_kib", "anon_rss_kib"}:
+        raise ValueError("Unsupported memory metric")
     identity = {}
     for field, label in (("binary_sha256", "binary"), ("framework_sha256", "framework")):
         hashes = [run.get(field) for run in runs]

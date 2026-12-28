@@ -91,6 +91,24 @@ class TabBudgetTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     summarize(target)
 
+    def test_memory_metric_must_be_supported(self):
+        source = Path(__file__).resolve().parents[1] / "benchmarks/macos/tab-budget-release"
+        with TemporaryDirectory() as temporary:
+            target = Path(temporary)
+            for path in source.glob("*.json"):
+                changed = target / path.name
+                row = json.loads(path.read_text())
+                row["memory"] = "cpu_seconds"
+                final = [
+                    sample["cpu_seconds"]
+                    for sample in row["samples"]
+                    if sample["elapsed"] >= 675
+                ]
+                row["final_median_kib"] = statistics.median(final)
+                changed.write_text(json.dumps(row))
+            with self.assertRaisesRegex(ValueError, "memory metric"):
+                summarize(target)
+
     def test_final_memory_window_must_cover_twenty_seconds(self):
         source = Path(__file__).resolve().parents[1] / "benchmarks/macos/tab-budget-release"
         with TemporaryDirectory() as work:
